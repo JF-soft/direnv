@@ -21,8 +21,8 @@ usable as a `direnv` replacement for the upstream bash and stdlib test suites.
   `dotenv`, `watch`, `watch-dir`, `watch-list`, `watch-print`, `current`,
   `dump`, `apply_dump`, `show_dump`, `check-required`, `fetchurl`, `prune`,
   `edit`, `log`, `version`, `help`.
-- [x] Add shell support for bash, zsh, fish, elvish, json, gzenv, tcsh, and a
-  basic pwsh implementation.
+- [x] Add shell support for bash, zsh, fish, elvish, json, gzenv, tcsh, a
+  basic pwsh implementation, and the xonsh hook (#15).
 - [x] Reuse `upstream/stdlib.sh` without modifications.
 - [x] Run `upstream/test/direnv-test.bash` successfully.
 - [x] Run `upstream/test/stdlib.bash` successfully.
@@ -63,12 +63,13 @@ usable as a `direnv` replacement for the upstream bash and stdlib test suites.
   `systemd`.
 - [ ] #12 Add tests for `direnv exec`, `direnv status`, and `direnv prune` beyond
   the upstream coverage.
-- [ ] #13 Add a real xonsh integration test when xonsh is available.
-- [ ] #15 Add a first-class xonsh hook: `hook xonsh` generates Python code
+- [x] #13 Add a real xonsh integration test when xonsh is available.
+- [x] #15 Add a first-class xonsh hook: `hook xonsh` generates Python code
   (subprocess `export json`, apply the diff to `XSH.env`, `events.on_chdir`
   plus one run at startup), self-path substitution, `export xonsh` rejects
   with a clear message, docs in man/README/AGENTS, and the integration test
-  from #13 validated with the system xonsh.
+  from #13 validated with the system xonsh (implemented and verified in
+  v2.38.2-2).
 - [ ] #14 Review `direnv edit` behavior against upstream in interactive use.
 
 Issue tracking lives in https://github.com/JF-soft/direnv/issues; this file is
