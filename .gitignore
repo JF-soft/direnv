@@ -1,4 +1,5 @@
 upstream/
+aur/direnv-*.tar.gz
 direnv-*.pkg.tar.*
 pkg/
 src/

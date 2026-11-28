@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Build the source tarball consumed by aur/PKGBUILD.
+#
+# The AUR package must build from a source tarball, not from a working tree.
+# Until the project is published (GitHub release / PyPI), this script creates
+# the tarball next to the PKGBUILD and refreshes its sha256sum. Run it as the
+# first step of every packaging iteration:
+#
+#     tools/make-dist.sh
+#     (cd aur && makepkg -si)
+#
+# When a release is published, aur/PKGBUILD switches `source` to the release
+# URL and this script keeps working as a local source snapshot.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+PKGVER=$(sed -n 's/^pkgver=//p' aur/PKGBUILD)
+NAME="direnv-$PKGVER"
+OUT="aur/$NAME.tar.gz"
+
+# Keep the embedded version and the package version in sync.
+if ! grep -q "^VERSION = \"$PKGVER\"$" bin/direnv; then
+  echo "error: VERSION in bin/direnv does not match pkgver=$PKGVER in aur/PKGBUILD" >&2
+  exit 1
+fi
+
+# Files included in the source distribution.
+FILES=(bin/direnv stdlib.sh LICENSE README.md AGENTS.md BASELINE.md PLANNING.md tests)
+
+# Deterministic tarball: fixed metadata and gzip -n (no timestamp) so the
+# sha256 is stable across rebuilds of the same tree.
+MTIME=$(git log -1 --format=%ct 2>/dev/null || date +%s)
+tar -cf - \
+    --transform "s,^,$NAME/," \
+    --exclude='__pycache__' --exclude='*.pyc' \
+    --sort=name \
+    --owner=0 --group=0 --numeric-owner \
+    --mtime="@$MTIME" \
+    --mode='u+rwX,go+rX,go-w' \
+    "${FILES[@]}" | gzip -n > "$OUT"
+
+SUM=$(sha256sum "$OUT" | cut -d' ' -f1)
+sed -i "s/^sha256sums=.*/sha256sums=('$SUM')/" aur/PKGBUILD
+echo "created $OUT (sha256: $SUM)"

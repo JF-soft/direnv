@@ -36,11 +36,12 @@ and commented out.
 ```
 bin/direnv      # the clone, executable, named `direnv` (tests invoke it by name)
 tests/          # project tests (unittest) used while building the clone
+tools/          # helper scripts (make-dist.sh builds the source tarball)
+aur/            # AUR packaging: PKGBUILD, builds from the source tarball
 upstream/       # read-only git clone of direnv/direnv (acceptance suite)
 README.md       # user-facing documentation
 BASELINE.md     # results of the suite against the real direnv under msys
 PLANNING.md     # project status and pending work, with checkboxes
-PKGBUILD        # msys package: arch=any, installs bin/direnv into /usr/bin
 AGENTS.md
 ```
 
@@ -156,8 +157,19 @@ hierarchy and no state is loaded, exit without launching bash.
 
 ## Packaging
 
-`makepkg -si` from a `msys` shell, with a project PKGBUILD that installs the
-clone into `/usr/bin/direnv`.
+The AUR package lives in `aur/PKGBUILD` and builds from a source tarball, not
+from the working tree:
+
+```bash
+tools/make-dist.sh          # creates aur/direnv-$pkgver.tar.gz and refreshes sha256sums
+(cd aur && makepkg -si)     # check() runs the test suite before packaging
+```
+
+`tools/make-dist.sh` refuses to build if `VERSION` in `bin/direnv` does not
+match `pkgver` in `aur/PKGBUILD`. When the project gets published (GitHub
+release or PyPI), the `source` array in `aur/PKGBUILD` changes to the release
+URL and `prepare()` is the place for any post-extraction adjustment; the rest
+of the packaging flow stays the same.
 
 ## Rules for agents
 

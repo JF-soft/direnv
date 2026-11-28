@@ -29,10 +29,12 @@ The package declares `python>=3.11` in its `depends` (see `PKGBUILD`).
 
 ## Installation
 
-Arch / MSYS2 (from a `msys` shell):
+Arch (builds the package from the source tarball; `check()` runs the test
+suite):
 
 ```bash
-makepkg -si
+tools/make-dist.sh
+(cd aur && makepkg -si)
 ```
 
 This installs `direnv` into `/usr/bin` and `stdlib.sh` into

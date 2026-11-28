@@ -1,0 +1,42 @@
+# Maintainer: JF-soft
+pkgname=direnv
+pkgver=2.38.2
+pkgrel=1
+pkgdesc="Compatible direnv clone written in Python (standard library only)"
+arch=('any')
+url="https://github.com/JF-soft/direnv"
+license=('MIT')
+depends=('python>=3.11' 'bash')
+# The source tarball is generated with tools/make-dist.sh from the project
+# root; run it as the first step of every packaging iteration:
+#
+#     tools/make-dist.sh
+#     (cd aur && makepkg -si)
+#
+# It creates direnv-$pkgver.tar.gz here and refreshes the sha256 below.
+# When the project is published, point `source` at the release artifact (or a
+# PyPI sdist) and adjust prepare() for any post-extraction step that switch
+# requires.
+source=("$pkgname-$pkgver.tar.gz")
+sha256sums=('682a36a3903b6cc9e9982e4e468f0e11bd9416a1a6ce4ce7423339dfbb184bb9')
+
+prepare() {
+  # makepkg extracts the source tarball automatically; nothing to do while we
+  # build from the locally generated tarball. Reserved for the future switch
+  # to the published source.
+  true
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  python3 -m unittest discover tests
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 bin/direnv "$pkgdir/usr/bin/direnv"
+  install -Dm644 stdlib.sh "$pkgdir/usr/share/direnv/stdlib.sh"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -dm755 "$pkgdir/usr/share/direnv/tests"
+  install -m644 tests/*.py "$pkgdir/usr/share/direnv/tests/"
+}
