@@ -1,0 +1,133 @@
+# AGENTS.md — direnv clone in Python for MSYS2
+
+## Goal
+
+A compatible direnv clone written in Python, intended for use with xonsh (and
+bash) inside the MSYS2 `msys` environment.
+
+**Acceptance criterion:** pass the upstream test suite that applies to a clone
+without exceptions, run **without modifying it** against this program:
+
+- `test/direnv-test.bash`
+- the stdlib tests (`test/stdlib.bash`, `test/strict_env_test.bash`, and any
+  others under `test/`)
+- `test/direnv-test.fish` and `test/direnv-test.elv` only if fish and elvish
+  can be installed and run under msys; they are optional
+
+Not applicable: `go test`, `go fmt`, and shellcheck for Go code (they test Go
+internals). Upstream has no zsh tests (missing) and the tcsh test is broken
+and commented out.
+
+## Environment constraints
+
+- Everything runs in the MSYS2 `msys` environment with the msys Python
+  (`pacman -S python`). The clone uses neither Go nor native `.exe` binaries.
+  Exception: for the baseline step the real direnv may be compiled with the
+  UCRT64 Go (see below); that is only a reference, not a dependency.
+- Python standard library only.
+- `.envrc` files are evaluated with the msys `bash`. POSIX paths.
+- A child process cannot modify the environment of the shell that launched it:
+  the program prints the changes and the shell hook applies them.
+- License: direnv is MIT. If `stdlib.sh` or any upstream test is reused, keep
+  its copyright and license notice.
+
+## Structure
+
+```
+bin/direnv      # the clone, executable, named `direnv` (tests invoke it by name)
+tests/          # project tests (unittest) used while building the clone
+upstream/       # read-only git clone of direnv/direnv (acceptance suite)
+BASELINE.md     # results of the suite against the real direnv under msys
+PLANNING.md     # project status and pending work, with checkboxes
+PKGBUILD        # msys package: arch=any, installs bin/direnv into /usr/bin
+AGENTS.md
+```
+
+## direnv compatibility
+
+Replicate direnv behavior unless a test requires otherwise:
+
+- CLI: `hook`, `export` (`bash` and `json` formats first), `allow`, `deny`
+  (with the `block` and `revoke` aliases), `status`, `reload`, `exec`,
+  `dotenv`, `watch`, `fetchurl`, `expand_path`, `stdlib`, `version`, and
+  anything else found while reading the tests. The definitive list comes from
+  reading `upstream/test/` and the manual (`man direnv`).
+- Files: `$XDG_CONFIG_HOME/direnv/direnv.toml`,
+  `$XDG_CONFIG_HOME/direnv/direnvrc`, `$XDG_CONFIG_HOME/direnv/lib/*.sh`,
+  and authorizations in `$XDG_DATA_HOME/direnv/allow` (by default
+  `$HOME/.local/share`).
+- State variables: use the same ones as direnv (`DIRENV_DIR`, `DIRENV_DIFF`,
+  `DIRENV_WATCHES`, ...). Verify the exact names and formats against the tests
+  and the real direnv, not from memory.
+- stdlib: reuse `stdlib.sh` from upstream without modifying it, and implement
+  the subcommands it calls.
+- Authorization: a `.envrc` (or `.env`) only runs if it was authorized with
+  `allow`; if its content changes, it must be authorized again.
+
+## Work process
+
+1. **Baseline.** Clone `direnv/direnv` into `upstream/`. Build the real direnv
+   (`CGO_ENABLED=0`, with the UCRT64 Go) and run
+   `bash upstream/test/direnv-test.bash` and the stdlib tests against it under
+   msys. Record in `BASELINE.md` what passes and what fails, and why.
+2. **Read the tests.** Before writing code, read `upstream/test/` and determine
+   how the executable is located (through `PATH` or a relative path) so that
+   `bin/direnv` can be exposed without editing the tests.
+3. **Advance test by test.** Pick one failing test, implement the minimum,
+   run the full suite, repeat.
+4. **Project tests** in `tests/` for anything the upstream suite does not cover
+   (for example, the xonsh hook).
+
+Run the suite against the clone from the repository root in a `msys` shell
+(adjust according to what step 2 finds):
+
+```bash
+chmod +x bin/direnv
+PATH="$PWD/bin:$PATH" bash upstream/test/direnv-test.bash
+python -m unittest discover tests
+```
+
+## xonsh integration
+
+```python
+# ~/.xonshrc
+import json, subprocess
+from xonsh.built_ins import XSH
+
+def _direnv():
+    r = subprocess.run(["direnv", "export", "json"],
+                       capture_output=True, text=True)
+    if r.stdout.strip():
+        for k, v in json.loads(r.stdout).items():
+            if v is None: XSH.env.pop(k, None)
+            else: XSH.env[k] = v
+
+@events.on_chdir
+def _(olddir, newdir, **kw): _direnv()
+_direnv()
+```
+
+Performance: creating processes in msys is slow. If there is no `.envrc` in the
+hierarchy and no state is loaded, exit without launching bash.
+
+## Packaging
+
+`makepkg -si` from a `msys` shell, with a project PKGBUILD that installs the
+clone into `/usr/bin/direnv`.
+
+## Rules for agents
+
+- **Do not modify, skip, or mark as expected any upstream test.** If a test
+  fails with the real direnv under msys (according to `BASELINE.md`), it is not
+  an exception that may be decided unilaterally: report it and wait for
+  confirmation.
+- Never run an `.envrc` without prior authorization.
+- Do not write outside the repository or direnv's data and configuration
+  directories.
+- Do not add external dependencies.
+- Do not assume output formats, variable names, or direnv behavior: verify them
+  by reading the tests and trying the real direnv.
+- Small changes, with the full suite run after each one.
+- **Development artifacts must be in English:** code comments, docstrings,
+  console messages, commit messages, and documentation (including `AGENTS.md`,
+  `BASELINE.md`, and `PLANNING.md`).

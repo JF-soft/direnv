@@ -1,0 +1,245 @@
+"""Project tests for the direnv clone.
+
+Run with:
+
+    python -m unittest discover tests
+
+The acceptance suite is still the upstream one (see AGENTS.md); these tests
+cover what the upstream suite does not, in particular the JSON flow used by
+the xonsh hook and the .env parser.
+"""
+
+from __future__ import annotations
+
+import importlib.machinery
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DIRENV = ROOT / "bin" / "direnv"
+
+
+def load_module():
+    loader = importlib.machinery.SourceFileLoader("direnv_clone", str(DIRENV))
+    spec = importlib.util.spec_from_loader("direnv_clone", loader)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    loader.exec_module(module)
+    return module
+
+
+direnv_module = load_module()
+
+
+class DirenvTestCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory(prefix="direnv-test-")
+        self.addCleanup(self.temp.cleanup)
+        self.base = Path(self.temp.name)
+        self.project = self.base / "project"
+        self.project.mkdir()
+        self.env = {
+            "PATH": f"{ROOT / 'bin'}:{os.environ.get('PATH', '')}",
+            "HOME": str(self.base / "home"),
+            "XDG_CONFIG_HOME": str(self.base / "config"),
+            "XDG_DATA_HOME": str(self.base / "data"),
+            "XDG_CACHE_HOME": str(self.base / "cache"),
+            "TERM": "dumb",
+            "LANG": "C.UTF-8",
+        }
+        (self.base / "home").mkdir()
+
+    def run_direnv(self, *args: str, cwd: Path | None = None, env: dict | None = None, check: bool = True):
+        result = subprocess.run(
+            [sys.executable, str(DIRENV), *args],
+            cwd=str(cwd or self.project),
+            env=env or self.env,
+            capture_output=True,
+            text=True,
+        )
+        if check and result.returncode != 0:
+            self.fail(
+                f"direnv {' '.join(args)} failed with {result.returncode}\n"
+                f"stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+            )
+        return result
+
+    def export_json(self, env: dict, cwd: Path | None = None) -> dict:
+        result = self.run_direnv("export", "json", cwd=cwd, env=env)
+        data = json.loads(result.stdout or "{}")
+        for key, value in data.items():
+            if value is None:
+                env.pop(key, None)
+            else:
+                env[key] = value
+        return data
+
+    def allow(self, env: dict | None = None) -> None:
+        self.run_direnv("allow", env=env)
+
+    # ------------------------------------------------------------------
+    # Basic commands
+    # ------------------------------------------------------------------
+
+    def test_version(self) -> None:
+        result = self.run_direnv("version")
+        self.assertEqual(result.stdout.strip(), "2.38.2")
+
+    def test_hook_bash(self) -> None:
+        result = self.run_direnv("hook", "bash")
+        self.assertIn("_direnv_hook", result.stdout)
+        self.assertIn("export bash", result.stdout)
+        self.assertIn(str(DIRENV.resolve()), result.stdout)
+
+    def test_hook_json_no_soportado(self) -> None:
+        result = self.run_direnv("hook", "json", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not supported", result.stderr)
+
+    def test_stdlib_reemplaza_ruta(self) -> None:
+        result = self.run_direnv("stdlib")
+        self.assertIn("__main__", result.stdout)
+        self.assertIn(str(DIRENV.resolve()), result.stdout)
+        self.assertNotIn('direnv="$(command -v direnv)"', result.stdout)
+
+    # ------------------------------------------------------------------
+    # Loading flow (the same one used by the xonsh hook)
+    # ------------------------------------------------------------------
+
+    def test_allow_export_reload_unload(self) -> None:
+        envrc = self.project / ".envrc"
+        envrc.write_text("export HELLO=world\n", encoding="utf-8")
+
+        self.allow()
+
+        data = self.export_json(self.env)
+        self.assertEqual(self.env.get("HELLO"), "world")
+        self.assertIn("DIRENV_DIFF", data)
+        self.assertIn("DIRENV_WATCHES", data)
+
+        # No changes should produce no diff.
+        second = self.export_json(self.env)
+        self.assertEqual(second, {})
+
+        # Touching the .envrc (same content) must reload.
+        future = time.time() + 5
+        os.utime(envrc, (future, future))
+        touched = self.export_json(self.env)
+        self.assertIn("DIRENV_WATCHES", touched)
+        self.assertEqual(self.env.get("HELLO"), "world")
+
+        # Changing the content requires authorizing it again.
+        envrc.write_text("export HELLO=goodbye\n", encoding="utf-8")
+        future = time.time() + 10
+        os.utime(envrc, (future, future))
+        blocked = self.run_direnv("export", "json", env=self.env, check=False)
+        self.assertNotEqual(blocked.returncode, 0)
+
+        self.allow()
+        self.export_json(self.env)
+        self.assertEqual(self.env.get("HELLO"), "goodbye")
+
+        # Leaving the project unloads the environment.
+        self.export_json(self.env, cwd=self.base)
+        self.assertNotIn("HELLO", self.env)
+
+    def test_deny_descarga(self) -> None:
+        (self.project / ".envrc").write_text("export HELLO=world\n", encoding="utf-8")
+        self.allow()
+        self.export_json(self.env)
+        self.assertEqual(self.env.get("HELLO"), "world")
+
+        self.run_direnv("deny")
+        data = self.export_json(self.env)
+        self.assertIsNone(data.get("HELLO"))
+        self.assertNotIn("HELLO", self.env)
+
+    def test_export_bash(self) -> None:
+        (self.project / ".envrc").write_text("export HELLO=world\n", encoding="utf-8")
+        self.allow()
+        result = self.run_direnv("export", "bash")
+        self.assertIn("export HELLO=$'world';", result.stdout)
+
+    def test_disable(self) -> None:
+        (self.project / ".envrc").write_text("export HELLO=world\n", encoding="utf-8")
+        self.allow()
+        env = dict(self.env)
+        env["DIRENV_DISABLE"] = "1"
+        result = self.run_direnv("export", "json", env=env)
+        self.assertEqual(result.stdout, "")
+
+    # ------------------------------------------------------------------
+    # .env parser and utilities
+    # ------------------------------------------------------------------
+
+    def test_dotenv(self) -> None:
+        (self.project / ".env").write_text(
+            "A=uno\n"
+            "export B='dos palabras'\n"
+            "C=\"tres\\ncuatro\"\n"
+            "D=$A-mas\n"
+            "E=${NO_EXISTE:-defecto}\n",
+            encoding="utf-8",
+        )
+        result = self.run_direnv("dotenv", "json")
+        parsed = json.loads(result.stdout)
+        self.assertEqual(parsed["A"], "uno")
+        self.assertEqual(parsed["B"], "dos palabras")
+        self.assertEqual(parsed["C"], "tres\ncuatro")
+        self.assertEqual(parsed["D"], "uno-mas")
+        self.assertEqual(parsed["E"], "defecto")
+
+    def test_dump_apply_dump(self) -> None:
+        dump_file = self.base / "dump"
+        env = dict(self.env)
+        env["FOO"] = "bar"
+        env["DIRENV_DUMP_FILE_PATH"] = str(dump_file)
+        self.run_direnv("dump", env=env)
+        self.assertTrue(dump_file.exists())
+
+        result = self.run_direnv("apply_dump", str(dump_file), env={**self.env, "FOO": "old"})
+        self.assertIn("export FOO=$'bar';", result.stdout)
+
+    def test_bash_escape(self) -> None:
+        escape = direnv_module.bash_escape
+        self.assertEqual(escape(""), "''")
+        self.assertEqual(escape("SIMPLE"), "SIMPLE")
+        self.assertEqual(escape("simple"), "$'simple'")
+        self.assertEqual(escape("dos palabras"), "$'dos palabras'")
+        self.assertEqual(escape("a'b"), "$'a\\'b'")
+        self.assertEqual(escape("linea\nnueva"), "$'linea\\nnueva'")
+
+    def test_check_required_seguridad(self) -> None:
+        (self.project / ".envrc").write_text("require_allowed ../secreto\n", encoding="utf-8")
+        self.allow()
+        result = self.run_direnv("check-required", "bash", str(self.project / ".envrc"), "../secreto")
+        self.assertIn("path must not contain", result.stdout)
+        self.assertIn("exit 1;", result.stdout)
+
+    def test_requiere_aprobacion_de_archivo(self) -> None:
+        (self.project / "config.toml").write_text("valor = 1\n", encoding="utf-8")
+        (self.project / ".envrc").write_text(
+            "require_allowed config.toml\nexport OK=1\n",
+            encoding="utf-8",
+        )
+        self.allow()
+        self.export_json(self.env)
+        self.assertNotIn("OK", self.env)
+        self.assertEqual(self.env.get("DIRENV_REQUIRED"), "config.toml")
+
+        # The second allow approves the required file.
+        self.allow(env=self.env)
+        self.export_json(self.env)
+        self.assertEqual(self.env.get("OK"), "1")
+        self.assertNotIn("DIRENV_REQUIRED", self.env)
+
+
+if __name__ == "__main__":
+    unittest.main()
