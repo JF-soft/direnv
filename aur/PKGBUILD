@@ -9,23 +9,16 @@ license=('MIT')
 depends=('python>=3.11' 'bash')
 provides=('direnv')
 conflicts=('direnv')
-# The source tarball is generated with tools/make-dist.sh from the project
-# root; run it as the first step of every packaging iteration:
-#
-#     tools/make-dist.sh
-#     (cd aur && makepkg -si)
-#
-# It creates direnv-$pkgver.tar.gz here and refreshes the sha256 below.
-# When the project is published, point `source` at the release artifact (or a
-# PyPI sdist) and adjust prepare() for any post-extraction step that switch
-# requires.
-source=("$pkgname-$pkgver.tar.gz")
+# The source tarball is the release asset. Regenerate it locally with
+# tools/make-dist.sh when iterating on unreleased changes (it also refreshes
+# the sha256 below). When upstream publishes a new stable release, bump
+# pkgver/VERSION, re-tag, and update this URL and checksum.
+source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
 sha256sums=('61eeb76716b2f51208ebfda4251c865611fe070bb4b47cb25573dd1d4d16702c')
 
 prepare() {
-  # makepkg extracts the source tarball automatically; nothing to do while we
-  # build from the locally generated tarball. Reserved for the future switch
-  # to the published source.
+  # makepkg extracts the release tarball automatically; nothing to patch.
+  # This hook stays in place for any future post-extraction adjustment.
   true
 }
 
