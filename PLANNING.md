@@ -64,6 +64,11 @@ usable as a `direnv` replacement for the upstream bash and stdlib test suites.
 - [ ] #12 Add tests for `direnv exec`, `direnv status`, and `direnv prune` beyond
   the upstream coverage.
 - [ ] #13 Add a real xonsh integration test when xonsh is available.
+- [ ] #15 Add a first-class xonsh hook: `hook xonsh` generates Python code
+  (subprocess `export json`, apply the diff to `XSH.env`, `events.on_chdir`
+  plus one run at startup), self-path substitution, `export xonsh` rejects
+  with a clear message, docs in man/README/AGENTS, and the integration test
+  from #13 validated with the system xonsh.
 - [ ] #14 Review `direnv edit` behavior against upstream in interactive use.
 
 Issue tracking lives in https://github.com/JF-soft/direnv/issues; this file is

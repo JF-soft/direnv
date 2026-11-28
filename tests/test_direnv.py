@@ -123,6 +123,15 @@ class DirenvTestCase(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("not supported", result.stderr)
 
+    def test_hook_xonsh(self) -> None:
+        result = self.run_direnv("hook", "xonsh")
+        self.assertIn("_DIRENV_EXE", result.stdout)
+        self.assertIn(str(DIRENV.resolve()), result.stdout)
+        self.assertIn("events.on_chdir", result.stdout)
+        self.assertIn("detype()", result.stdout)
+        # The generated hook must be valid Python code.
+        compile(result.stdout, "<hook>", "exec")
+
     def test_stdlib_reemplaza_ruta(self) -> None:
         result = self.run_direnv("stdlib")
         self.assertIn("__main__", result.stdout)
@@ -259,6 +268,38 @@ class DirenvTestCase(unittest.TestCase):
         self.export_json(self.env)
         self.assertEqual(self.env.get("OK"), "1")
         self.assertNotIn("DIRENV_REQUIRED", self.env)
+
+    @unittest.skipUnless(shutil.which("xonsh"), "xonsh is not installed")
+    def test_xonsh_hook_integration(self) -> None:
+        """Real integration test through the generated hook (issue #15/#13)."""
+        (self.project / ".envrc").write_text("export XHELLO=world\n", encoding="utf-8")
+        self.allow()
+
+        hook_file = self.base / "direnv-hook.py"
+        hook_file.write_text(self.run_direnv("hook", "xonsh").stdout, encoding="utf-8")
+
+        script = self.base / "flow.xsh"
+        script.write_text(
+            "from xonsh.built_ins import XSH\n"
+            f"execx(open(r'{hook_file}').read())\n"
+            f'cd "{self.project}"\n'
+            'print("LOADED=" + str(XSH.env.get("XHELLO", "unset")))\n'
+            f'cd "{self.base}"\n'
+            'print("UNLOADED=" + str(XSH.env.get("XHELLO", "unset")))\n',
+            encoding="utf-8",
+        )
+
+        result = subprocess.run(
+            ["xonsh", "--no-rc", str(script)],
+            cwd=str(self.project),
+            env=self.env,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("LOADED=world", result.stdout)
+        self.assertIn("UNLOADED=unset", result.stdout)
 
 
 if __name__ == "__main__":

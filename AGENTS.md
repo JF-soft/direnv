@@ -136,23 +136,16 @@ version is published, follow this policy:
 
 ## xonsh integration
 
+`direnv hook xonsh` generates the Python hook; wire it in `~/.xonshrc` with:
+
 ```python
-# ~/.xonshrc
-import json, subprocess
-from xonsh.built_ins import XSH
-
-def _direnv():
-    r = subprocess.run(["direnv", "export", "json"],
-                       capture_output=True, text=True)
-    if r.stdout.strip():
-        for k, v in json.loads(r.stdout).items():
-            if v is None: XSH.env.pop(k, None)
-            else: XSH.env[k] = v
-
-@events.on_chdir
-def _(olddir, newdir, **kw): _direnv()
-_direnv()
+execx($(direnv hook xonsh))
 ```
+
+The hook runs `direnv export json`, applies the diff to `XSH.env`, and
+updates on `events.on_chdir`. It passes `XSH.env.detype()` to the subprocess:
+xonsh does not sync `XSH.env` into `os.environ`, so without it direnv would
+not see `DIRENV_DIFF`/`DIRENV_WATCHES` and would never unload or reload.
 
 Performance: creating processes in msys is slow. If there is no `.envrc` in the
 hierarchy and no state is loaded, exit without launching bash.

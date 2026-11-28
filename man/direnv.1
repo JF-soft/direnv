@@ -120,6 +120,19 @@ Add the following line to your \fB$PROFILE\fR:
 Invoke-Expression "$(direnv hook pwsh)"
 .EE
 
+.SS Xonsh
+Add the following line to your \fB~/.xonshrc\fR file:
+
+.EX
+execx($(direnv hook xonsh))
+.EE
+
+.PP
+The generated hook runs \fBdirenv export json\fR, applies the diff to
+\fBXSH.env\fR, and updates on every directory change. It passes
+\fBXSH.env.detype()\fR to the subprocess because xonsh does not sync
+\fBXSH.env\fR into \fBos.environ\fR.
+
 .SH COMMANDS
 .TP
 \fBdirenv allow [PATH_TO_RC]\fR
