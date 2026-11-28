@@ -7,6 +7,9 @@ on:
   push:
     tags:
       - "v*"
+  # Manual fallback: re-generate a release without re-pushing the tag
+  # (gh workflow run release --ref v<pkgver>-<pkgrel>).
+  workflow_dispatch:
 
 permissions:
   contents: write
