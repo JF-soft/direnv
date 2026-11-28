@@ -7,6 +7,8 @@ arch=('any')
 url="https://github.com/JF-soft/direnv"
 license=('MIT')
 depends=('python>=3.11' 'bash')
+provides=('direnv')
+conflicts=('direnv')
 # The source tarball is generated with tools/make-dist.sh from the project
 # root; run it as the first step of every packaging iteration:
 #
