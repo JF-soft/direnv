@@ -37,32 +37,35 @@ usable as a `direnv` replacement for the upstream bash and stdlib test suites.
 
 ### Acceptance and baseline
 
-- [ ] Run the upstream suite against the real direnv binary on MSYS2 and record
+- [ ] #1 Run the upstream suite against the real direnv binary on MSYS2 and record
   the baseline in `BASELINE.md`.
-- [ ] Run `upstream/test/direnv-test.fish` with fish installed.
-- [ ] Run `upstream/test/direnv-test.elv` with elvish installed.
-- [ ] Confirm the fish and elvish ports against their upstream test suites.
-- [ ] Confirm the zsh port if zsh becomes available in the target environment.
-- [ ] Confirm the tcsh port if the upstream tcsh test is re-enabled.
+- [ ] #2 Run `upstream/test/direnv-test.fish` with fish installed.
+- [ ] #3 Run `upstream/test/direnv-test.elv` with elvish installed.
+- [ ] #2, #3 Confirm the fish and elvish ports against their upstream test suites.
+- [ ] #4 Confirm the zsh port if zsh becomes available in the target environment.
+- [ ] #5 Confirm the tcsh port if the upstream tcsh test is re-enabled.
 
 ### Windows / MSYS2
 
-- [ ] Validate path handling in the MSYS2 `msys` environment, including paths
+- [ ] #6 Validate path handling in the MSYS2 `msys` environment, including paths
   containing `\b` and `\r`.
-- [ ] Validate command lookup and `exec` on Windows (`PATHEXT`, `.exe`).
-- [ ] Replace or adapt `os.execve` for Windows if needed.
-- [ ] Complete the PowerShell (`pwsh`) export escaping and hook.
-- [ ] Validate the package installation under MSYS2 (`makepkg -si`).
-- [ ] Verify that `stdlib.sh` is found after installation in MSYS2.
+- [ ] #7 Validate command lookup and `exec` on Windows (`PATHEXT`, `.exe`).
+- [ ] #8 Replace or adapt `os.execve` for Windows if needed.
+- [ ] #9 Complete the PowerShell (`pwsh`) export escaping and hook.
+- [ ] #10 Validate the package installation under MSYS2 (`makepkg -si`) and
+  verify that `stdlib.sh` is found after installation.
 
 ### Remaining compatibility work
 
-- [ ] Implement the remaining upstream shells: `gha`, `murex`, `vim`,
+- [ ] #11 Implement the remaining upstream shells: `gha`, `murex`, `vim`,
   `systemd`.
-- [ ] Add tests for `direnv exec`, `direnv status`, and `direnv prune` beyond
+- [ ] #12 Add tests for `direnv exec`, `direnv status`, and `direnv prune` beyond
   the upstream coverage.
-- [ ] Add a real xonsh integration test when xonsh is available.
-- [ ] Review `direnv edit` behavior against upstream in interactive use.
+- [ ] #13 Add a real xonsh integration test when xonsh is available.
+- [ ] #14 Review `direnv edit` behavior against upstream in interactive use.
+
+Issue tracking lives in https://github.com/JF-soft/direnv/issues; this file is
+the project plan, and each pending item is mirrored in its issue.
 
 ## Known limitations
 

@@ -37,6 +37,7 @@ and commented out.
 bin/direnv      # the clone, executable, named `direnv` (tests invoke it by name)
 tests/          # project tests (unittest) used while building the clone
 upstream/       # read-only git clone of direnv/direnv (acceptance suite)
+README.md       # user-facing documentation
 BASELINE.md     # results of the suite against the real direnv under msys
 PLANNING.md     # project status and pending work, with checkboxes
 PKGBUILD        # msys package: arch=any, installs bin/direnv into /usr/bin
@@ -86,6 +87,36 @@ chmod +x bin/direnv
 PATH="$PWD/bin:$PATH" bash upstream/test/direnv-test.bash
 python -m unittest discover tests
 ```
+
+## Upstream version updates
+
+Upstream `direnv/direnv` releases are the source of truth. When a new stable
+version is published, follow this policy:
+
+1. **Watch.** Periodically check upstream releases
+   (`git ls-remote --tags upstream/` or `gh release list -R direnv/direnv`).
+   The current compatible version lives in `VERSION` inside `bin/direnv` and
+   `pkgver` in `PKGBUILD`; they must stay in sync with the upstream stable
+   release the clone tracks.
+2. **Sync the reference.** On each new stable release, update the read-only
+   `upstream/` clone (`git -C upstream fetch && git -C upstream checkout
+   <tag>`). `upstream/` is never modified beyond that.
+3. **Diff-driven review.** Diff the old and new tags to find behavior changes:
+   `internal/cmd/`, `internal/gzenv/`, `pkg/dotenv/`, and `stdlib.sh`. Port the
+   relevant behavior to `bin/direnv` in small steps, rerunning the full
+   acceptance suite after each one.
+4. **stdlib.sh is replaced verbatim.** If `stdlib.sh` changed upstream, copy
+   the new file over `stdlib.sh` unmodified (keeping its copyright notice) and
+   adapt `bin/direnv` to any new subcommands it calls. Never hand-edit it.
+5. **Bump the version.** Update `VERSION` in `bin/direnv` and `pkgver` in
+   `PKGBUILD` to match the upstream stable version only after the full suite
+   passes; one commit per version bump.
+6. **Record the outcome.** Update `BASELINE.md` (what passes/fails against the
+   new version) and check off the relevant items in `PLANNING.md`.
+7. **If a test breaks.** Do not modify, skip, or mark upstream tests as
+   expected; report the mismatch, implement the upstream behavior, and keep
+   the suite green. If the failure is platform-specific, document it in
+   `BASELINE.md` and open an issue.
 
 ## xonsh integration
 
