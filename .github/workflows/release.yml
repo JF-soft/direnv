@@ -20,6 +20,10 @@ jobs:
     steps:
       - name: Checkout the tagged commit
         uses: actions/checkout@v4
+        with:
+          # Full history: make-dist derives the tarball mtime from the last
+          # commit that touched the packed files.
+          fetch-depth: 0
 
       # The upstream acceptance suite is not part of this repository (see
       # AGENTS.md); clone it at the release the clone tracks (VERSION in
@@ -54,18 +58,11 @@ jobs:
       - name: Build the source tarball
         run: tools/make-dist.sh
 
-      # make-dist is deterministic (commit timestamp mtime, gzip -n, fixed
-      # order): the tarball must hash exactly to the sha256sums committed in
-      # the PKGBUILD.
+      # tools/make-dist.sh rewrites the sha256sums line in the PKGBUILD; it
+      # must produce the exact checksum that is already committed there. Any
+      # diff means the committed sha does not match the deterministic tarball.
       - name: Verify the tarball checksum against the PKGBUILD
-        run: |
-          source aur/PKGBUILD
-          expected="${sha256sums[0]}"
-          actual=$(sha256sum "aur/direnv-$pkgver.tar.gz" | cut -d' ' -f1)
-          if [ "$expected" != "$actual" ]; then
-            echo "checksum mismatch: PKGBUILD expects $expected, tarball is $actual"
-            exit 1
-          fi
+        run: git diff --exit-code -- aur/PKGBUILD
 
       - name: Create the release
         env:

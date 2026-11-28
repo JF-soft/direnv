@@ -32,8 +32,15 @@ fi
 FILES=(bin/direnv stdlib.sh LICENSE man tests)
 
 # Deterministic tarball: fixed metadata and gzip -n (no timestamp) so the
-# sha256 is stable across rebuilds of the same tree.
-MTIME=$(git log -1 --format=%ct 2>/dev/null || date +%s)
+# sha256 is stable across rebuilds of the same tree. The mtime is the
+# SOURCE_DATE_EPOCH of the packed files: the timestamp of the last commit
+# that touched them, so the sha only changes when the content changes (not
+# on every unrelated commit).
+MTIME=$(git log -1 --format=%ct -- bin/direnv stdlib.sh LICENSE man tests)
+if [ -z "$MTIME" ]; then
+  echo "error: could not determine the packed files' last-commit timestamp" >&2
+  exit 1
+fi
 tar -cf - \
     --transform "s,^,$NAME/," \
     --exclude='__pycache__' --exclude='*.pyc' \
