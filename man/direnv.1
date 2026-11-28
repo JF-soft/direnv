@@ -84,6 +84,13 @@ set -g direnv_fish_mode eval_after_arrow # trigger direnv at prompt, and only af
 set -g direnv_fish_mode disable_arrow    # trigger direnv at prompt only, this is similar functionality to the original behavior
 .EE
 
+.PP
+Do not use \fBeval (direnv hook fish)\fR: fish command substitution splits the
+hook output into arguments and \fBeval\fR joins them with spaces, so the
+comments inside the hook swallow the \fBend\fR closing its \fBfor\fR loops and
+fish fails with "Missing end to balance this for loop". Use
+\fBdirenv hook fish | source\fR instead.
+
 .SS TCSH
 Add the following line at the end of the \fB~/.cshrc\fR file:
 

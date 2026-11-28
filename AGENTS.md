@@ -111,8 +111,8 @@ version is published, follow this policy:
 1. **Watch.** Periodically check upstream releases
    (`git ls-remote --tags upstream/` or `gh release list -R direnv/direnv`).
    The current compatible version lives in `VERSION` inside `bin/direnv` and
-   `pkgver` in `PKGBUILD`; they must stay in sync with the upstream stable
-   release the clone tracks.
+   `pkgver` in `aur/PKGBUILD`; they must stay in sync with the upstream stable
+   release the clone tracks, and git tags follow that same version.
 2. **Sync the reference.** On each new stable release, update the read-only
    `upstream/` clone (`git -C upstream fetch && git -C upstream checkout
    <tag>`). `upstream/` is never modified beyond that.
@@ -124,8 +124,9 @@ version is published, follow this policy:
    the new file over `stdlib.sh` unmodified (keeping its copyright notice) and
    adapt `bin/direnv` to any new subcommands it calls. Never hand-edit it.
 5. **Bump the version.** Update `VERSION` in `bin/direnv` and `pkgver` in
-   `PKGBUILD` to match the upstream stable version only after the full suite
-   passes; one commit per version bump.
+   `aur/PKGBUILD` to the new upstream stable version only after the full suite
+   passes; one commit per version bump, and tag the release with the same
+   version (`v<version>`).
 6. **Record the outcome.** Update `BASELINE.md` (what passes/fails against the
    new version) and check off the relevant items in `PLANNING.md`.
 7. **If a test breaks.** Do not modify, skip, or mark upstream tests as
@@ -174,6 +175,9 @@ of the packaging flow stays the same.
 
 ## Rules for agents
 
+- **Do not rush into implementation.** Plan first and discuss the approach
+  with the user before writing code; even well-intentioned quick changes may
+  need to be undone.
 - **Do not modify, skip, or mark as expected any upstream test.** If a test
   fails with the real direnv under msys (according to `BASELINE.md`), it is not
   an exception that may be decided unilaterally: report it and wait for

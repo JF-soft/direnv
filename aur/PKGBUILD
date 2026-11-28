@@ -20,7 +20,7 @@ conflicts=('direnv')
 # PyPI sdist) and adjust prepare() for any post-extraction step that switch
 # requires.
 source=("$pkgname-$pkgver.tar.gz")
-sha256sums=('3a76d477863c2d583a09975227d3e0521197928ed46df0de4722c940c99b36a5')
+sha256sums=('61eeb76716b2f51208ebfda4251c865611fe070bb4b47cb25573dd1d4d16702c')
 
 prepare() {
   # makepkg extracts the source tarball automatically; nothing to do while we

@@ -19,7 +19,9 @@ PKGVER=$(sed -n 's/^pkgver=//p' aur/PKGBUILD)
 NAME="direnv-$PKGVER"
 OUT="aur/$NAME.tar.gz"
 
-# Keep the embedded version and the package version in sync.
+# The package version and the embedded VERSION are one and the same: the
+# clone tracks the upstream stable release, and stdlib's direnv_version()
+# compares against it.
 if ! grep -q "^VERSION = \"$PKGVER\"$" bin/direnv; then
   echo "error: VERSION in bin/direnv does not match pkgver=$PKGVER in aur/PKGBUILD" >&2
   exit 1

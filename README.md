@@ -29,8 +29,15 @@ The package declares `python>=3.11` in its `depends` (see `PKGBUILD`).
 
 ## Installation
 
-Arch (builds the package from the source tarball; `check()` runs the test
-suite):
+Arch: the `aur/PKGBUILD` downloads the source tarball from the GitHub
+releases and builds the package (`check()` runs the test suite):
+
+```bash
+(cd aur && makepkg -si)
+```
+
+To package local changes that are not released yet, generate the tarball
+first (it also refreshes the `sha256sums` in the PKGBUILD):
 
 ```bash
 tools/make-dist.sh
@@ -71,6 +78,19 @@ Add to `~/.bashrc`:
 ```bash
 eval "$(direnv hook bash)"
 ```
+
+### fish
+
+Add to your fish configuration (`~/.config/fish/config.fish`):
+
+```fish
+direnv hook fish | source
+```
+
+**Warning:** do *not* use `eval (direnv hook fish)`. Fish command substitution
+splits the hook output into arguments and `eval` joins them with spaces, so
+the comments inside the hook swallow the `end` that closes its `for` loops and
+fish fails with `Missing end to balance this for loop`.
 
 ### xonsh
 
