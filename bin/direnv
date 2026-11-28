@@ -910,8 +910,7 @@ class BashShell(Shell):
     name = "bash"
 
     def hook(self) -> str:
-        return """
-_direnv_hook() {
+        return """_direnv_hook() {
   local previous_exit_status=$?;
   local previous_sigint_trap="$(trap -p SIGINT)";
   vars="$({{.BashSelfPath}} export bash)";
@@ -948,8 +947,7 @@ class ZshShell(BashShell):
     name = "zsh"
 
     def hook(self) -> str:
-        return """
-_direnv_hook() {
+        return """_direnv_hook() {
   setopt localoptions localtraps
   if [[ ! -o interactive || $ZSH_SUBSHELL -ne 0 ]]; then
     return

@@ -44,8 +44,9 @@ usable as a `direnv` replacement for the upstream bash and stdlib test suites.
 - [x] #2 Run `upstream/test/direnv-test.fish` with fish installed (passes, exit 0).
 - [x] #3 Run `upstream/test/direnv-test.elv` with elvish installed (passes, exit 0).
 - [x] #2, #3 Confirm the fish and elvish ports against their upstream test suites.
-- [ ] #4 Confirm the zsh port if zsh becomes available in the target environment.
-- [ ] #5 Confirm the tcsh port if the upstream tcsh test is re-enabled.
+- [x] #4 Confirm the zsh port (manual validation; upstream has no zsh tests).
+- [x] #5 Confirm the tcsh port (manual validation; the upstream tcsh test is
+  broken and commented out upstream).
 
 ### Windows / MSYS2
 
@@ -82,7 +83,9 @@ the project plan, and each pending item is mirrored in its issue.
 - The upstream Go unit tests do not apply to this clone.
 - The real direnv baseline has not been run because Go is not installed in the
   current environment.
-- zsh and tcsh are not installed in the current environment.
+- zsh and tcsh validation is manual (upstream has no zsh tests; the upstream
+  tcsh test is broken). Both hooks and exports were validated in real shell
+  sessions.
 
 ## Verification commands
 
