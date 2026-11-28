@@ -1,0 +1,76 @@
+# Release workflow: runs the acceptance suites on the tagged commit and
+# generates the source tarball deterministically with tools/make-dist.sh, so
+# the release asset always matches the tag and the PKGBUILD sha256sums.
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout the tagged commit
+        uses: actions/checkout@v4
+
+      # The upstream acceptance suite is not part of this repository (see
+      # AGENTS.md); clone it at the release the clone tracks (VERSION in
+      # bin/direnv).
+      - name: Clone upstream at the tracked release
+        run: |
+          VERSION=$(sed -n 's/^VERSION = "//p' bin/direnv | tr -d '"')
+          git clone --depth 1 --branch "v$VERSION" \
+            https://github.com/direnv/direnv upstream/
+
+      - name: Install fish for the fish suite
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fish
+
+      - name: Run the upstream bash suite
+        run: |
+          chmod +x bin/direnv
+          PATH="$PWD/bin:$PATH" bash upstream/test/direnv-test.bash
+
+      - name: Run the upstream stdlib suite
+        run: PATH="$PWD/bin:$PATH" bash upstream/test/stdlib.bash
+
+      # elvish is not packaged for ubuntu; the elvish suite stays part of the
+      # local acceptance flow (see BASELINE.md).
+      - name: Run the upstream fish suite
+        run: PATH="$PWD/bin:$PATH" fish upstream/test/direnv-test.fish
+
+      - name: Run the project tests
+        run: python3 -m unittest discover tests
+
+      - name: Build the source tarball
+        run: tools/make-dist.sh
+
+      # make-dist is deterministic (commit timestamp mtime, gzip -n, fixed
+      # order): the tarball must hash exactly to the sha256sums committed in
+      # the PKGBUILD.
+      - name: Verify the tarball checksum against the PKGBUILD
+        run: |
+          source aur/PKGBUILD
+          expected="${sha256sums[0]}"
+          actual=$(sha256sum "aur/direnv-$pkgver.tar.gz" | cut -d' ' -f1)
+          if [ "$expected" != "$actual" ]; then
+            echo "checksum mismatch: PKGBUILD expects $expected, tarball is $actual"
+            exit 1
+          fi
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PKGVER=$(sed -n 's/^pkgver=//p' aur/PKGBUILD)
+          PKGREL=$(sed -n 's/^pkgrel=//p' aur/PKGBUILD)
+          gh release create "$GITHUB_REF_NAME" "aur/direnv-$PKGVER.tar.gz" \
+            --title "v$PKGVER-$PKGREL" \
+            --generate-notes \
+            || gh release upload "$GITHUB_REF_NAME" "aur/direnv-$PKGVER.tar.gz" --clobber
