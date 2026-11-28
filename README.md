@@ -20,8 +20,12 @@ from upstream without modifications.
 
 ## Requirements
 
-- Python 3.11+ (`tomllib` is needed to read `direnv.toml`)
+- Python 3.11+ — needed to read `direnv.toml` via `tomllib`. If you do not use
+  a TOML configuration file, Python 3.10 also works (`bin/direnv` only imports
+  `tomllib` when a `direnv.toml` or `config.toml` exists).
 - `bash`
+
+The package declares `python>=3.11` in its `depends` (see `PKGBUILD`).
 
 ## Installation
 

@@ -44,6 +44,19 @@ PKGBUILD        # msys package: arch=any, installs bin/direnv into /usr/bin
 AGENTS.md
 ```
 
+## The upstream/ directory
+
+`upstream/` is **not part of this repository**. It must be created locally with
+a plain clone of direnv/direnv (see Work process, step 1):
+
+```bash
+git clone https://github.com/direnv/direnv upstream/
+```
+
+It is never tracked: `.gitignore` already excludes it and it must never be
+`git add`-ed or pushed. It stays read-only; only `git fetch` / `git checkout`
+inside it to move between upstream versions (see Upstream version updates).
+
 ## direnv compatibility
 
 Replicate direnv behavior unless a test requires otherwise:

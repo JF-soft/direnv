@@ -6,7 +6,7 @@ pkgdesc="Compatible direnv clone written in Python (standard library only)"
 arch=('any')
 url="https://github.com/direnv/direnv"
 license=('MIT')
-depends=('python' 'bash')
+depends=('python>=3.11' 'bash')
 source=()
 sha256sums=()
 
