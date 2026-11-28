@@ -301,6 +301,114 @@ class DirenvTestCase(unittest.TestCase):
         self.assertIn("LOADED=world", result.stdout)
         self.assertIn("UNLOADED=unset", result.stdout)
 
+    # ------------------------------------------------------------------
+    # exec, status, and prune beyond upstream coverage (issue #12)
+    # ------------------------------------------------------------------
+
+    def test_exec_loads_the_environment(self) -> None:
+        (self.project / ".envrc").write_text("export EXECVAR=loaded\n", encoding="utf-8")
+        self.allow()
+        result = self.run_direnv(
+            "exec", str(self.project), "bash", "-c", "echo $EXECVAR"
+        )
+        self.assertEqual(result.stdout.strip(), "loaded")
+
+    def test_exec_with_a_command_file(self) -> None:
+        (self.project / ".envrc").write_text("export EXECVAR=file\n", encoding="utf-8")
+        self.allow()
+        script = self.project / "run.sh"
+        script.write_text("#!/bin/bash\necho \"$EXECVAR\"\n", encoding="utf-8")
+        script.chmod(0o755)
+        result = self.run_direnv("exec", str(script))
+        self.assertEqual(result.stdout.strip(), "file")
+
+    def test_exec_refuses_unauthorized_envrc(self) -> None:
+        (self.project / ".envrc").write_text("export EXECVAR=blocked\n", encoding="utf-8")
+        result = self.run_direnv(
+            "exec", str(self.project), "bash", "-c", "echo hi", check=False
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("blocked", result.stderr)
+
+    def test_exec_missing_command(self) -> None:
+        result = self.run_direnv(
+            "exec", str(self.project), "definitely-not-a-command", check=False
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not found", result.stderr)
+
+    def test_status_text(self) -> None:
+        result = self.run_direnv("status")
+        self.assertIn("direnv exec path", result.stdout)
+        self.assertIn("DIRENV_CONFIG", result.stdout)
+        self.assertIn("No .envrc or .env loaded", result.stdout)
+        self.assertIn("No .envrc or .env found", result.stdout)
+
+    def test_status_after_loading(self) -> None:
+        (self.project / ".envrc").write_text("export STATUSVAR=1\n", encoding="utf-8")
+        self.allow()
+        self.export_json(self.env)
+        result = self.run_direnv("status", env=self.env)
+        self.assertIn("Loaded RC path", result.stdout)
+        self.assertIn("RC allowed 0", result.stdout)
+        self.assertIn(str(self.project / ".envrc"), result.stdout)
+
+    def test_status_json(self) -> None:
+        (self.project / ".envrc").write_text("export STATUSVAR=1\n", encoding="utf-8")
+        self.allow()
+        self.export_json(self.env)
+        result = self.run_direnv("status", "--json", env=self.env)
+        data = json.loads(result.stdout)
+        self.assertEqual(
+            data["config"]["ConfigDir"],
+            str(Path(self.env["XDG_CONFIG_HOME"]) / "direnv"),
+        )
+        self.assertEqual(
+            data["state"]["loadedRC"]["path"], str(self.project / ".envrc")
+        )
+        self.assertEqual(data["state"]["loadedRC"]["allowed"], 0)
+        self.assertEqual(data["state"]["foundRC"]["allowed"], 0)
+
+    def test_prune_keeps_valid_allow_records(self) -> None:
+        (self.project / ".envrc").write_text("export PRUNE=keep\n", encoding="utf-8")
+        self.allow()
+        digest = direnv_module.file_hash(str(self.project / ".envrc"))
+        allow_file = Path(self.env["XDG_DATA_HOME"]) / "direnv" / "allow" / digest
+        self.assertTrue(allow_file.exists())
+        self.run_direnv("prune")
+        self.assertTrue(allow_file.exists())
+
+    def test_prune_removes_records_for_missing_files(self) -> None:
+        (self.project / ".envrc").write_text("export PRUNE=1\n", encoding="utf-8")
+        self.allow()
+        digest = direnv_module.file_hash(str(self.project / ".envrc"))
+        allow_file = Path(self.env["XDG_DATA_HOME"]) / "direnv" / "allow" / digest
+        os.remove(self.project / ".envrc")
+        self.run_direnv("prune")
+        self.assertFalse(allow_file.exists())
+
+    def test_prune_removes_orphan_allowed_required_dirs(self) -> None:
+        (self.project / ".envrc").write_text("export PRUNE=1\n", encoding="utf-8")
+        self.allow()
+        required_root = Path(self.env["XDG_DATA_HOME"]) / "direnv" / "allowed-required"
+        orphan = required_root / "deadbeef"
+        orphan.mkdir(parents=True)
+        self.run_direnv("prune")
+        self.assertFalse(orphan.exists())
+
+    def test_prune_removes_stale_allowed_required_files(self) -> None:
+        (self.project / ".envrc").write_text("export PRUNE=1\n", encoding="utf-8")
+        self.allow()
+        path_hash = direnv_module.path_hash(str(self.project / ".envrc"))
+        stale_dir = (
+            Path(self.env["XDG_DATA_HOME"]) / "direnv" / "allowed-required" / path_hash
+        )
+        stale_dir.mkdir(parents=True)
+        (stale_dir / "deadbeef").write_text("whatever\n", encoding="utf-8")
+        self.run_direnv("prune")
+        self.assertFalse((stale_dir / "deadbeef").exists())
+        self.assertTrue(stale_dir.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
