@@ -34,7 +34,7 @@ PATH="$PWD/bin:$PATH" bash upstream/test/stdlib.bash
 | `test/direnv-test.fish` | passes, exit 0 (fish 4.9.3) |
 | `test/direnv-test.elv` | passes, exit 0 (elvish 0.21.0) |
 | zsh validation (manual; upstream has no zsh tests) | `hook zsh` is byte-equal to the upstream template modulo the self-path substitution; `eval "$(direnv hook zsh)"` + load/unload/reload in a real `zsh -f -i` session, including values with hex escapes (`\x1f`), quotes, backslashes, and newlines (zsh 5.9.2) |
-| tcsh validation (manual; the upstream tcsh test is broken and commented out) | hook + load/unload/reload in a real `tcsh -f -i` session (tcsh 6.24.16); escape is byte-equal to upstream. Newlines inside values reach tcsh as `n` — inherited from the upstream escape, which emits `\n` that tcsh does not honor on the command line |
+| tcsh validation (manual; the upstream tcsh test is broken and commented out) | hook + load/unload/reload in a real `tcsh -f -i` session (tcsh 6.24.16); escape is byte-equal to upstream. The tcsh escape defect (control chars, UTF-8, and `"` values corrupted; a `"` makes the whole export unparseable) is inherited from upstream and is tracked in issue #16 / upstream PR direnv/direnv#1672. Reproduce with `tools/tcsh-escape-check.sh [PATH_TO_DIRENV]`: PART A documents tcsh quoting semantics, PART B round-trips `export tcsh` byte-exactly. Upstream real binary: B fails; `direnv-go` fork @ fix-tcsh-escape: all pass; this clone: B fails until the upstream fix is ported |
 | project tests (`python -m unittest discover tests`) | pass |
 
 ## Known differences
@@ -44,7 +44,8 @@ PATH="$PWD/bin:$PATH" bash upstream/test/stdlib.bash
 - No platform-specific failures were observed on Linux. MSYS2/Windows-specific
   cases (for example paths containing `\b`/`\r`, `cygpath`, `.exe` executables,
   and PowerShell) will be addressed in the Windows stage.
-- In tcsh, newlines inside environment values are not preserved (they reach
-  the variable as `n`). The upstream Go implementation behaves identically; it
-  is a limitation of tcsh's command-line escape handling, not a divergence of
-  this clone.
+- In tcsh, control characters, non-ASCII values, and values containing `"`
+  are corrupted (and a `"` makes the whole export unparseable). This is
+  inherited from the upstream Go implementation; see issue #16, the upstream
+  PR direnv/direnv#1672, and `tools/tcsh-escape-check.sh` for the executable
+  byte-level analysis and reproduction instructions.

@@ -37,7 +37,8 @@ and commented out.
 bin/direnv      # the clone, executable, named `direnv` (tests invoke it by name)
 tests/          # project tests (unittest) used while building the clone
 man/            # man pages (direnv.1 adapted from upstream; stdlib/fetchurl copied)
-tools/          # helper scripts (make-dist.sh builds the source tarball)
+tools/          # helper scripts (make-dist.sh builds the source tarball;
+                # tcsh-escape-check.sh reproduces the tcsh escape analysis)
 aur/            # AUR packaging: PKGBUILD, builds from the source tarball
 .github/        # CI: release workflow (runs suites, generates the release asset)
 upstream/       # read-only git clone of direnv/direnv (acceptance suite)
