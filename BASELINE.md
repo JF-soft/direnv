@@ -6,7 +6,8 @@
 - Python 3.14.8 (`/usr/bin/python3`)
 - Arch Bash 5.x
 - Ruby and uv installed (so `ruby-layout` and `uv-layout` run)
-- fish, elvish, zsh, and tcsh are **not** installed
+- fish 4.9.3 and elvish 0.21.0 installed (their suites run)
+- zsh and tcsh are **not** installed
 
 The original target environment in `AGENTS.md` is the MSYS2 `msys`
 environment. This first implementation was developed and validated on Linux
@@ -30,8 +31,8 @@ PATH="$PWD/bin:$PATH" bash upstream/test/stdlib.bash
 | --- | --- |
 | `test/direnv-test.bash` | passes, exit 0 |
 | `test/stdlib.bash` (includes `strict_env_test.bash`) | passes, exit 0; `OK (5 tests)` and `OK` |
-| `test/direnv-test.fish` | not run: fish is not installed |
-| `test/direnv-test.elv` | not run: elvish is not installed |
+| `test/direnv-test.fish` | passes, exit 0 (fish 4.9.3) |
+| `test/direnv-test.elv` | passes, exit 0 (elvish 0.21.0) |
 | project tests (`python -m unittest discover tests`) | pass, 13 tests |
 
 ## Known differences

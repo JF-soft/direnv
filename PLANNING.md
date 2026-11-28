@@ -26,6 +26,8 @@ usable as a `direnv` replacement for the upstream bash and stdlib test suites.
 - [x] Reuse `upstream/stdlib.sh` without modifications.
 - [x] Run `upstream/test/direnv-test.bash` successfully.
 - [x] Run `upstream/test/stdlib.bash` successfully.
+- [x] Run `upstream/test/direnv-test.fish` successfully (fish 4.9.3).
+- [x] Run `upstream/test/direnv-test.elv` successfully (elvish 0.21.0).
 - [x] Add project tests in `tests/test_direnv.py` (13 tests, including the
   JSON flow used by the xonsh hook).
 - [x] Add `PKGBUILD` and verify that `makepkg` builds the package.
@@ -39,9 +41,9 @@ usable as a `direnv` replacement for the upstream bash and stdlib test suites.
 
 - [ ] #1 Run the upstream suite against the real direnv binary on MSYS2 and record
   the baseline in `BASELINE.md`.
-- [ ] #2 Run `upstream/test/direnv-test.fish` with fish installed.
-- [ ] #3 Run `upstream/test/direnv-test.elv` with elvish installed.
-- [ ] #2, #3 Confirm the fish and elvish ports against their upstream test suites.
+- [x] #2 Run `upstream/test/direnv-test.fish` with fish installed (passes, exit 0).
+- [x] #3 Run `upstream/test/direnv-test.elv` with elvish installed (passes, exit 0).
+- [x] #2, #3 Confirm the fish and elvish ports against their upstream test suites.
 - [ ] #4 Confirm the zsh port if zsh becomes available in the target environment.
 - [ ] #5 Confirm the tcsh port if the upstream tcsh test is re-enabled.
 
@@ -74,7 +76,7 @@ the project plan, and each pending item is mirrored in its issue.
 - The upstream Go unit tests do not apply to this clone.
 - The real direnv baseline has not been run because Go is not installed in the
   current environment.
-- fish, elvish, zsh, and tcsh are not installed in the current environment.
+- zsh and tcsh are not installed in the current environment.
 
 ## Verification commands
 
