@@ -4,6 +4,10 @@ Run with:
 
     python -m unittest discover tests
 
+or from an installed package:
+
+    python -m unittest discover /usr/share/direnv/tests
+
 The acceptance suite is still the upstream one (see AGENTS.md); these tests
 cover what the upstream suite does not, in particular the JSON flow used by
 the xonsh hook and the .env parser.
@@ -15,6 +19,7 @@ import importlib.machinery
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -23,7 +28,22 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DIRENV = ROOT / "bin" / "direnv"
+REPO_DIRENV = ROOT / "bin" / "direnv"
+
+# Locate the executable to test: the repository checkout when the tests run
+# from the source tree, or the installed `direnv` from PATH when the tests run
+# from the package (/usr/share/direnv/tests). DIRENV_TEST_BIN overrides both.
+if os.environ.get("DIRENV_TEST_BIN"):
+    DIRENV = Path(os.environ["DIRENV_TEST_BIN"])
+elif REPO_DIRENV.exists():
+    DIRENV = REPO_DIRENV
+else:
+    _found = shutil.which("direnv")
+    if _found is None:
+        raise RuntimeError(
+            "no direnv executable found; set DIRENV_TEST_BIN or put direnv on PATH"
+        )
+    DIRENV = Path(_found)
 
 
 def load_module():
@@ -46,7 +66,7 @@ class DirenvTestCase(unittest.TestCase):
         self.project = self.base / "project"
         self.project.mkdir()
         self.env = {
-            "PATH": f"{ROOT / 'bin'}:{os.environ.get('PATH', '')}",
+            "PATH": f"{DIRENV.resolve().parent}:{os.environ.get('PATH', '')}",
             "HOME": str(self.base / "home"),
             "XDG_CONFIG_HOME": str(self.base / "config"),
             "XDG_DATA_HOME": str(self.base / "data"),

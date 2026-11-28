@@ -149,13 +149,19 @@ chmod +x bin/direnv
 PATH="$PWD/bin:$PATH" bash upstream/test/direnv-test.bash
 PATH="$PWD/bin:$PATH" bash upstream/test/stdlib.bash
 
-# Project tests
+# Project tests (from the source tree)
 python -m unittest discover tests
+
+# Project tests against the installed package
+python -m unittest discover /usr/share/direnv/tests
 ```
 
-`upstream/` is a read-only clone of direnv/direnv used as reference and as the
-acceptance suite. `PLANNING.md` tracks pending work; `AGENTS.md` documents the
-conventions for contributing.
+`makepkg` runs the test suite automatically in its `check()` step, so
+`makepkg -f` (or `makepkg -si`) builds, tests, and installs in one go. To run
+the upstream acceptance suites against the clone you still need `upstream/`,
+a read-only clone of direnv/direnv (see `AGENTS.md` for how to create it).
+`PLANNING.md` tracks pending work; `AGENTS.md` documents the conventions for
+contributing.
 
 ## License
 

@@ -1,1 +1,6 @@
 upstream/
+direnv-*.pkg.tar.*
+pkg/
+src/
+__pycache__/
+*.pyc

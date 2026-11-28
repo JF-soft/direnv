@@ -14,4 +14,11 @@ package() {
   install -Dm755 "$startdir/bin/direnv" "$pkgdir/usr/bin/direnv"
   install -Dm644 "$startdir/stdlib.sh" "$pkgdir/usr/share/direnv/stdlib.sh"
   install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -dm755 "$pkgdir/usr/share/direnv/tests"
+  install -m644 "$startdir/tests/"*.py "$pkgdir/usr/share/direnv/tests/"
+}
+
+check() {
+  cd "$startdir"
+  python3 -m unittest discover tests -v
 }
