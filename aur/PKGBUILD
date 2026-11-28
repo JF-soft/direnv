@@ -20,7 +20,7 @@ conflicts=('direnv')
 # PyPI sdist) and adjust prepare() for any post-extraction step that switch
 # requires.
 source=("$pkgname-$pkgver.tar.gz")
-sha256sums=('682a36a3903b6cc9e9982e4e468f0e11bd9416a1a6ce4ce7423339dfbb184bb9')
+sha256sums=('3a76d477863c2d583a09975227d3e0521197928ed46df0de4722c940c99b36a5')
 
 prepare() {
   # makepkg extracts the source tarball automatically; nothing to do while we
@@ -31,7 +31,7 @@ prepare() {
 
 check() {
   cd "$pkgname-$pkgver"
-  python3 -m unittest discover tests
+  python3 -m unittest discover tests -v
 }
 
 package() {
@@ -39,6 +39,9 @@ package() {
   install -Dm755 bin/direnv "$pkgdir/usr/bin/direnv"
   install -Dm644 stdlib.sh "$pkgdir/usr/share/direnv/stdlib.sh"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  for page in man/*.1; do
+    install -Dm644 "$page" "$pkgdir/usr/share/man/man1/$(basename "$page")"
+  done
   install -dm755 "$pkgdir/usr/share/direnv/tests"
   install -m644 tests/*.py "$pkgdir/usr/share/direnv/tests/"
 }

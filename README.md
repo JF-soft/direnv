@@ -37,8 +37,9 @@ tools/make-dist.sh
 (cd aur && makepkg -si)
 ```
 
-This installs `direnv` into `/usr/bin` and `stdlib.sh` into
-`/usr/share/direnv/`.
+This installs `direnv` into `/usr/bin`, `stdlib.sh` into `/usr/share/direnv/`,
+and the man pages into `/usr/share/man/man1/` (`direnv(1)`, `direnv-stdlib(1)`,
+`direnv-fetchurl(1)`).
 
 Manual: copy `bin/direnv` somewhere in your `PATH` and keep `stdlib.sh` next to
 it (or in `/usr/share/direnv/`).

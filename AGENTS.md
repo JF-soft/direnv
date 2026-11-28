@@ -36,6 +36,7 @@ and commented out.
 ```
 bin/direnv      # the clone, executable, named `direnv` (tests invoke it by name)
 tests/          # project tests (unittest) used while building the clone
+man/            # man pages (direnv.1 adapted from upstream; stdlib/fetchurl copied)
 tools/          # helper scripts (make-dist.sh builds the source tarball)
 aur/            # AUR packaging: PKGBUILD, builds from the source tarball
 upstream/       # read-only git clone of direnv/direnv (acceptance suite)

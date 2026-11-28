@@ -25,8 +25,9 @@ if ! grep -q "^VERSION = \"$PKGVER\"$" bin/direnv; then
   exit 1
 fi
 
-# Files included in the source distribution.
-FILES=(bin/direnv stdlib.sh LICENSE README.md AGENTS.md BASELINE.md PLANNING.md tests)
+# Files included in the source distribution: the runtime, the stdlib, the
+# license, the man pages, and the tests (needed by check()).
+FILES=(bin/direnv stdlib.sh LICENSE man tests)
 
 # Deterministic tarball: fixed metadata and gzip -n (no timestamp) so the
 # sha256 is stable across rebuilds of the same tree.
