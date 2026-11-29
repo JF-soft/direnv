@@ -118,7 +118,7 @@ class DirenvTestCase(unittest.TestCase):
         self.assertIn("export bash", result.stdout)
         self.assertIn(str(DIRENV.resolve()), result.stdout)
 
-    def test_hook_json_no_soportado(self) -> None:
+    def test_hook_json_unsupported(self) -> None:
         result = self.run_direnv("hook", "json", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("not supported", result.stderr)
@@ -132,7 +132,7 @@ class DirenvTestCase(unittest.TestCase):
         # The generated hook must be valid Python code.
         compile(result.stdout, "<hook>", "exec")
 
-    def test_stdlib_reemplaza_ruta(self) -> None:
+    def test_stdlib_replaces_path(self) -> None:
         result = self.run_direnv("stdlib")
         self.assertIn("__main__", result.stdout)
         self.assertIn(str(DIRENV.resolve()), result.stdout)
@@ -179,7 +179,7 @@ class DirenvTestCase(unittest.TestCase):
         self.export_json(self.env, cwd=self.base)
         self.assertNotIn("HELLO", self.env)
 
-    def test_deny_descarga(self) -> None:
+    def test_deny_unloads(self) -> None:
         (self.project / ".envrc").write_text("export HELLO=world\n", encoding="utf-8")
         self.allow()
         self.export_json(self.env)
@@ -245,14 +245,14 @@ class DirenvTestCase(unittest.TestCase):
         self.assertEqual(escape("a'b"), "$'a\\'b'")
         self.assertEqual(escape("linea\nnueva"), "$'linea\\nnueva'")
 
-    def test_check_required_seguridad(self) -> None:
+    def test_check_required_security(self) -> None:
         (self.project / ".envrc").write_text("require_allowed ../secreto\n", encoding="utf-8")
         self.allow()
         result = self.run_direnv("check-required", "bash", str(self.project / ".envrc"), "../secreto")
         self.assertIn("path must not contain", result.stdout)
         self.assertIn("exit 1;", result.stdout)
 
-    def test_requiere_aprobacion_de_archivo(self) -> None:
+    def test_requires_file_approval(self) -> None:
         (self.project / "config.toml").write_text("valor = 1\n", encoding="utf-8")
         (self.project / ".envrc").write_text(
             "require_allowed config.toml\nexport OK=1\n",

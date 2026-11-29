@@ -28,15 +28,16 @@ if ! grep -q "^VERSION = \"$PKGVER\"$" bin/direnv; then
 fi
 
 # Files included in the source distribution: the runtime, the stdlib, the
-# license, the man pages, and the tests (needed by check()).
-FILES=(bin/direnv stdlib.sh LICENSE man tests)
+# license, the man pages, the project and vendored upstream tests, and the
+# runner used by check().
+FILES=(bin/direnv stdlib.sh LICENSE man tests tools/run-upstream-tests.sh)
 
 # Deterministic tarball: fixed metadata and gzip -n (no timestamp) so the
 # sha256 is stable across rebuilds of the same tree. The mtime is the
 # SOURCE_DATE_EPOCH of the packed files: the timestamp of the last commit
 # that touched them, so the sha only changes when the content changes (not
 # on every unrelated commit).
-MTIME=$(git log -1 --format=%ct -- bin/direnv stdlib.sh LICENSE man tests)
+MTIME=$(git log -1 --format=%ct -- "${FILES[@]}")
 if [ -z "$MTIME" ]; then
   echo "error: could not determine the packed files' last-commit timestamp" >&2
   exit 1

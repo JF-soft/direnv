@@ -25,32 +25,34 @@ jobs:
           # commit that touched the packed files.
           fetch-depth: 0
 
-      # The upstream acceptance suite is not part of this repository (see
-      # AGENTS.md); clone it at the release the clone tracks (VERSION in
-      # bin/direnv).
+      # The acceptance suite is vendored in tests/upstream/test. Clone the
+      # tracked upstream release to verify that the vendored copy has not
+      # drifted from the tag.
       - name: Clone upstream at the tracked release
         run: |
           VERSION=$(sed -n 's/^VERSION = "//p' bin/direnv | tr -d '"')
           git clone --depth 1 --branch "v$VERSION" \
             https://github.com/direnv/direnv upstream/
 
+      - name: Verify the vendored suite matches the tracked release
+        run: |
+          rm -rf /tmp/upstream-test
+          mkdir -p /tmp/upstream-test
+          git -C upstream archive HEAD test | tar -x -C /tmp/upstream-test
+          diff -r --no-dereference /tmp/upstream-test/test tests/upstream/test
+
       - name: Install fish for the fish suite
         run: |
           sudo apt-get update
           sudo apt-get install -y fish
 
-      - name: Run the upstream bash suite
+      # Runs stdlib and bash, plus zsh/fish/tcsh when available. elvish is not
+      # packaged for ubuntu; that suite stays part of the local flow (see
+      # BASELINE.md).
+      - name: Run the vendored upstream suites
         run: |
-          chmod +x bin/direnv
-          PATH="$PWD/bin:$PATH" bash upstream/test/direnv-test.bash
-
-      - name: Run the upstream stdlib suite
-        run: PATH="$PWD/bin:$PATH" bash upstream/test/stdlib.bash
-
-      # elvish is not packaged for ubuntu; the elvish suite stays part of the
-      # local acceptance flow (see BASELINE.md).
-      - name: Run the upstream fish suite
-        run: PATH="$PWD/bin:$PATH" fish upstream/test/direnv-test.fish
+          chmod +x bin/direnv tools/run-upstream-tests.sh
+          tools/run-upstream-tests.sh all
 
       - name: Run the project tests
         run: python3 -m unittest discover tests

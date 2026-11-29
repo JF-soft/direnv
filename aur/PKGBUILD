@@ -1,7 +1,7 @@
 # Maintainer: JF-soft
 pkgname=direnv
 pkgver=2.38.2
-pkgrel=2
+pkgrel=3
 pkgdesc="Compatible direnv clone written in Python (standard library only)"
 arch=('any')
 url="https://github.com/JF-soft/direnv"
@@ -16,7 +16,7 @@ conflicts=('direnv')
 # the sha256 below). When upstream publishes a new stable release, bump
 # pkgver/VERSION; for clone-only changes, bump pkgrel.
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver-$pkgrel/$pkgname-$pkgver.tar.gz")
-sha256sums=('bd5f852be9fc0b1fafc258b696ef6f1e2d5b9763f0e37b7148d19859a67d50a4')
+sha256sums=('0389fe7c6bcfaa8351834397fbd86f33dd3e4b3e3ffd70cbef884b83e181093a')
 
 prepare() {
   # makepkg extracts the release tarball automatically; nothing to patch.
@@ -27,6 +27,9 @@ prepare() {
 check() {
   cd "$pkgname-$pkgver"
   python3 -m unittest discover tests -v
+  # The required upstream suites (stdlib and bash) run from a staged copy of
+  # the vendored tests; see tests/upstream/README.md.
+  bash tools/run-upstream-tests.sh
 }
 
 package() {

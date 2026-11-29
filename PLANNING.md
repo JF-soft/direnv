@@ -2,12 +2,12 @@
 
 ## Current status
 
-Initial implementation is complete and validated on Linux/Omarchy. The clone is
-usable as a `direnv` replacement for the upstream bash and stdlib test suites.
+Initial implementation is complete and validated on Linux/Omarchy. The clone
+passes the upstream bash, stdlib, fish, elvish, zsh, and tcsh suites.
 
 ## Completed
 
-- [x] Clone upstream direnv into `upstream/` for reference and acceptance tests.
+- [x] Clone upstream direnv into `upstream/` as the reference and sync source.
 - [x] Implement `bin/direnv` in Python using only the standard library.
 - [x] Implement the direnv state protocol: `DIRENV_DIR`, `DIRENV_FILE`,
   `DIRENV_WATCHES`, `DIRENV_DIFF`, `DIRENV_REQUIRED`.
@@ -24,14 +24,20 @@ usable as a `direnv` replacement for the upstream bash and stdlib test suites.
 - [x] Add shell support for bash, zsh, fish, elvish, json, gzenv, tcsh, a
   basic pwsh implementation, and the xonsh hook (#15).
 - [x] Reuse `upstream/stdlib.sh` without modifications.
-- [x] Run `upstream/test/direnv-test.bash` successfully.
-- [x] Run `upstream/test/stdlib.bash` successfully.
-- [x] Run `upstream/test/direnv-test.fish` successfully (fish 4.9.3).
-- [x] Run `upstream/test/direnv-test.elv` successfully (elvish 0.21.0).
-- [x] Add project tests in `tests/test_direnv.py` (13 tests, including the
+- [x] Run the upstream bash suite successfully.
+- [x] Run the upstream stdlib suite successfully.
+- [x] Run the upstream fish suite successfully (fish 4.9.3).
+- [x] Run the upstream elvish suite successfully (elvish 0.21.0).
+- [x] Run the upstream zsh suite successfully (zsh 5.9.2).
+- [x] Run the upstream tcsh suite successfully (tcsh 6.24.16).
+- [x] Add project tests in `tests/test_direnv.py` (26 tests, including the
   JSON flow used by the xonsh hook).
 - [x] Add `PKGBUILD` and verify that `makepkg` builds the package.
 - [x] Add `LICENSE` and `BASELINE.md`.
+- [x] Run the upstream suites against the real direnv v2.38.2 on Linux and
+  record the baseline in `BASELINE.md`.
+- [x] Vendor the upstream acceptance suite in `tests/upstream/test` and run it
+  from `PKGBUILD` `check()` through `tools/run-upstream-tests.sh`.
 - [x] Translate development artifacts (comments, console messages, docs) to
   English.
 
@@ -39,14 +45,17 @@ usable as a `direnv` replacement for the upstream bash and stdlib test suites.
 
 ### Acceptance and baseline
 
-- [ ] #1 Run the upstream suite against the real direnv binary on MSYS2 and record
-  the baseline in `BASELINE.md`.
-- [x] #2 Run `upstream/test/direnv-test.fish` with fish installed (passes, exit 0).
-- [x] #3 Run `upstream/test/direnv-test.elv` with elvish installed (passes, exit 0).
+- [x] #1 Run the upstream suite against the real direnv v2.38.2 on Linux and
+  record the baseline in `BASELINE.md`.
+- [ ] #1b Run the upstream suite against the real direnv binary on MSYS2 and
+  complete the baseline in `BASELINE.md`.
+- [x] #2 Run `test/direnv-test.fish` with fish installed (passes, exit 0).
+- [x] #3 Run `test/direnv-test.elv` with elvish installed (passes, exit 0).
 - [x] #2, #3 Confirm the fish and elvish ports against their upstream test suites.
-- [x] #4 Confirm the zsh port (manual validation; upstream has no zsh tests).
-- [x] #5 Confirm the tcsh port (manual validation; the upstream tcsh test is
-  broken and commented out upstream).
+- [x] #4 Confirm the zsh port (`test/direnv-test.zsh` passes, exit 0).
+- [x] #5 Confirm the tcsh port (`test/direnv-test.tcsh` passes, exit 0; the
+  escape defect for control characters, UTF-8, and `"` values is tracked
+  separately in issue #16).
 
 ### Windows / MSYS2
 
@@ -62,7 +71,7 @@ usable as a `direnv` replacement for the upstream bash and stdlib test suites.
 
 - [ ] #11 Implement the remaining upstream shells: `gha`, `murex`, `vim`,
   `systemd`.
-- [ ] #12 Add tests for `direnv exec`, `direnv status`, and `direnv prune` beyond
+- [x] #12 Add tests for `direnv exec`, `direnv status`, and `direnv prune` beyond
   the upstream coverage.
 - [x] #13 Add a real xonsh integration test when xonsh is available.
 - [x] #15 Add a first-class xonsh hook: `hook xonsh` generates Python code
@@ -81,17 +90,21 @@ the project plan, and each pending item is mirrored in its issue.
 - `pwsh` support is minimal.
 - `gha`, `murex`, `vim`, and `systemd` shells are not implemented.
 - The upstream Go unit tests do not apply to this clone.
-- The real direnv baseline has not been run because Go is not installed in the
-  current environment.
-- zsh and tcsh validation is manual (upstream has no zsh tests; the upstream
-  tcsh test is broken). Both hooks and exports were validated in real shell
-  sessions.
+- The real direnv baseline on Linux is recorded in `BASELINE.md`; the MSYS2
+  baseline is still pending.
+- The upstream zsh and tcsh suites pass. The tcsh escape defect for control
+  characters, UTF-8, and `"` values is inherited from upstream and tracked in
+  issue #16; it is not covered by `test/direnv-test.tcsh`.
 
 ## Verification commands
 
 ```bash
-chmod +x bin/direnv
-PATH="$PWD/bin:$PATH" bash upstream/test/direnv-test.bash
-PATH="$PWD/bin:$PATH" bash upstream/test/stdlib.bash
+# Required upstream suites (stdlib + bash), from the vendored copy
+tools/run-upstream-tests.sh
+
+# Every suite whose shell is installed
+tools/run-upstream-tests.sh all
+
+# Project tests
 python3 -m unittest discover tests
 ```
