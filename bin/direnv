@@ -219,20 +219,45 @@ def stdlib_text() -> str:
     raise DirenvError("could not find stdlib.sh")
 
 
-def write_stdlib_file(config: "Config") -> str:
-    """Write the stdlib with the self path substituted to a temporary file.
+def stdlib_file(config: "Config") -> "tuple[str, bool]":
+    """Return a path to the stdlib with the self path substituted, and
+    whether the caller must delete it.
 
-    Sourcing this file avoids a second Python process (``direnv stdlib``) for
-    every export. That extra process is cheap on Linux but significant under
-    MSYS2, where the upstream process-fork test allows only one second.
+    The substituted copy lives in direnv's cache directory and is rewritten
+    atomically only when its content changes, so evaluating an .envrc does
+    not spawn a second Python process (``direnv stdlib``). That process is
+    cheap on Linux but significant under MSYS2, where the upstream
+    process-fork test allows only one second. Falls back to a temporary file
+    when the cache directory is not usable (the caller then deletes it).
     """
     text = stdlib_text().replace(
         '"$(command -v direnv)"', bash_escape(config.self_path), 1
     )
-    fd, path = tempfile.mkstemp(prefix="direnv-stdlib-", suffix=".sh")
-    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(text)
-    return path
+    try:
+        os.makedirs(config.cache_dir, mode=0o755, exist_ok=True)
+        path = os.path.join(config.cache_dir, "stdlib.sh")
+        if _file_has_content(path, text):
+            return path, False
+        fd, tmp_path = tempfile.mkstemp(
+            prefix="direnv-stdlib-", suffix=".sh", dir=config.cache_dir
+        )
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+        os.replace(tmp_path, path)
+        return path, False
+    except OSError:
+        fd, path = tempfile.mkstemp(prefix="direnv-stdlib-", suffix=".sh")
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+        return path, True
+
+
+def _file_has_content(path: str, text: str) -> bool:
+    try:
+        with open(path, "r", encoding="utf-8", newline="") as fh:
+            return fh.read() == text
+    except OSError:
+        return False
 
 
 # ---------------------------------------------------------------------------
@@ -837,6 +862,7 @@ class RC:
         new_env[DIRENV_WATCHES] = self.times.marshal()
         err: Optional[Exception] = None
         stdlib_path: Optional[str] = None
+        stdlib_is_temp = False
 
         try:
             status = self.allowed()
@@ -849,7 +875,7 @@ class RC:
             fn = "dotenv" if os.path.basename(self.path) == ".env" else "source_env"
             prelude = "set -euo pipefail && " if config.strict_env else ""
             rc_path = self.path.replace("\\", "/")
-            stdlib_path = write_stdlib_file(config)
+            stdlib_path, stdlib_is_temp = stdlib_file(config)
             arg = (
                 f"{prelude}source {bash_escape(stdlib_path)} && "
                 f"__main__ {fn} {bash_escape(rc_path)}"
@@ -891,7 +917,7 @@ class RC:
 
             return new_env, err
         finally:
-            if stdlib_path is not None:
+            if stdlib_path is not None and stdlib_is_temp:
                 try:
                     os.unlink(stdlib_path)
                 except OSError:
