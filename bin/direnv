@@ -25,7 +25,6 @@ import subprocess
 import sys
 import tempfile
 import time
-import urllib.request
 import zlib
 from dataclasses import dataclass
 from typing import Optional
@@ -218,6 +217,22 @@ def stdlib_text() -> str:
             with open(candidate, "r", encoding="utf-8") as fh:
                 return fh.read()
     raise DirenvError("could not find stdlib.sh")
+
+
+def write_stdlib_file(config: "Config") -> str:
+    """Write the stdlib with the self path substituted to a temporary file.
+
+    Sourcing this file avoids a second Python process (``direnv stdlib``) for
+    every export. That extra process is cheap on Linux but significant under
+    MSYS2, where the upstream process-fork test allows only one second.
+    """
+    text = stdlib_text().replace(
+        '"$(command -v direnv)"', bash_escape(config.self_path), 1
+    )
+    fd, path = tempfile.mkstemp(prefix="direnv-stdlib-", suffix=".sh")
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(text)
+    return path
 
 
 # ---------------------------------------------------------------------------
@@ -821,6 +836,7 @@ class RC:
         new_env = dict(previous_env)
         new_env[DIRENV_WATCHES] = self.times.marshal()
         err: Optional[Exception] = None
+        stdlib_path: Optional[str] = None
 
         try:
             status = self.allowed()
@@ -833,8 +849,9 @@ class RC:
             fn = "dotenv" if os.path.basename(self.path) == ".env" else "source_env"
             prelude = "set -euo pipefail && " if config.strict_env else ""
             rc_path = self.path.replace("\\", "/")
+            stdlib_path = write_stdlib_file(config)
             arg = (
-                f"{prelude}eval \"$({bash_escape(config.self_path)} stdlib)\" && "
+                f"{prelude}source {bash_escape(stdlib_path)} && "
                 f"__main__ {fn} {bash_escape(rc_path)}"
             )
 
@@ -874,6 +891,11 @@ class RC:
 
             return new_env, err
         finally:
+            if stdlib_path is not None:
+                try:
+                    os.unlink(stdlib_path)
+                except OSError:
+                    pass
             # Record the context even if loading was denied or failed.
             new_env[DIRENV_DIR] = "-" + os.path.dirname(self.path)
             new_env[DIRENV_FILE] = self.path
@@ -1875,6 +1897,11 @@ def cmd_fetchurl(env: dict[str, str], args: list[str], config: Config) -> None:
         if file_exists(cached):
             print(cached)
             return
+
+    # Deferred import: urllib.request is expensive to import and only
+    # fetchurl needs it. Startup time matters on every export (see the
+    # process-fork performance note).
+    import urllib.request
 
     os.makedirs(cas_dir, mode=0o755, exist_ok=True)
     fd, tmp_path = tempfile.mkstemp(prefix="tmp", dir=cas_dir)
