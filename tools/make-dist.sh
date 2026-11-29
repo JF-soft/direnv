@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
-# Build the source tarball consumed by aur/PKGBUILD.
+# Build the source tarball consumed by aur/PKGBUILD and msys2/PKGBUILD.
 #
-# The AUR package must build from a source tarball, not from a working tree.
+# Both packages must build from a source tarball, not from a working tree.
 # Until the project is published (GitHub release / PyPI), this script creates
-# the tarball next to the PKGBUILD and refreshes its sha256sum. Run it as the
-# first step of every packaging iteration:
+# the tarball next to the AUR PKGBUILD and refreshes the sha256sum in both
+# PKGBUILDs (the MSYS2 package mirrors the AUR source URL and checksum). Run
+# it as the first step of every packaging iteration:
 #
 #     tools/make-dist.sh
-#     (cd aur && makepkg -si)
+#     (cd aur && makepkg -si)   # Linux/AUR
+#     (cd msys2 && makepkg -si) # MSYS2, from an MSYSTEM=MSYS shell
 #
-# When a release is published, aur/PKGBUILD switches `source` to the release
-# URL and this script keeps working as a local source snapshot.
+# When a release is published, the source URL in both PKGBUILDs switches to
+# the release asset and this script keeps working as a local source snapshot.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 PKGVER=$(sed -n 's/^pkgver=//p' aur/PKGBUILD)
+PKGREL=$(sed -n 's/^pkgrel=//p' aur/PKGBUILD)
 NAME="direnv-$PKGVER"
 OUT="aur/$NAME.tar.gz"
 
@@ -24,6 +27,19 @@ OUT="aur/$NAME.tar.gz"
 # compares against it.
 if ! grep -q "^VERSION = \"$PKGVER\"$" bin/direnv; then
   echo "error: VERSION in bin/direnv does not match pkgver=$PKGVER in aur/PKGBUILD" >&2
+  exit 1
+fi
+
+# The MSYS2 package is an exact mirror: same pkgver and pkgrel (the release
+# tag is v<pkgver>-<pkgrel>, so the source URL resolves to the same asset).
+MSYS2_PKGVER=$(sed -n 's/^pkgver=//p' msys2/PKGBUILD)
+MSYS2_PKGREL=$(sed -n 's/^pkgrel=//p' msys2/PKGBUILD)
+if [ "$MSYS2_PKGVER" != "$PKGVER" ]; then
+  echo "error: pkgver=$MSYS2_PKGVER in msys2/PKGBUILD does not match pkgver=$PKGVER in aur/PKGBUILD" >&2
+  exit 1
+fi
+if [ "$MSYS2_PKGREL" != "$PKGREL" ]; then
+  echo "error: pkgrel=$MSYS2_PKGREL in msys2/PKGBUILD does not match pkgrel=$PKGREL in aur/PKGBUILD" >&2
   exit 1
 fi
 
@@ -63,5 +79,5 @@ tar -C "$STAGE" -cf - \
     "$NAME" | gzip -n > "$OUT"
 
 SUM=$(sha256sum "$OUT" | cut -d' ' -f1)
-sed -i "s/^sha256sums=.*/sha256sums=('$SUM')/" aur/PKGBUILD
+sed -i "s/^sha256sums=.*/sha256sums=('$SUM')/" aur/PKGBUILD msys2/PKGBUILD
 echo "created $OUT (sha256: $SUM)"

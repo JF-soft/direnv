@@ -60,11 +60,12 @@ jobs:
       - name: Build the source tarball
         run: tools/make-dist.sh
 
-      # tools/make-dist.sh rewrites the sha256sums line in the PKGBUILD; it
-      # must produce the exact checksum that is already committed there. Any
-      # diff means the committed sha does not match the deterministic tarball.
-      - name: Verify the tarball checksum against the PKGBUILD
-        run: git diff --exit-code -- aur/PKGBUILD
+      # tools/make-dist.sh rewrites the sha256sums line in both PKGBUILDs; it
+      # must produce the exact checksums that are already committed there.
+      # Any diff means a committed sha does not match the deterministic
+      # tarball.
+      - name: Verify the tarball checksum against the PKGBUILDs
+        run: git diff --exit-code -- aur/PKGBUILD msys2/PKGBUILD
 
       - name: Create the release
         env:

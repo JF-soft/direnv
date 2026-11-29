@@ -1,5 +1,6 @@
 /upstream/
 aur/direnv-*.tar.gz
+msys2/direnv-*.tar.gz
 direnv-*.pkg.tar.*
 pkg/
 src/
