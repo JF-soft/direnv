@@ -3,7 +3,9 @@
 ## Current status
 
 Initial implementation is complete and validated on Linux/Omarchy. The clone
-passes the upstream bash, stdlib, fish, elvish, zsh, and tcsh suites.
+passes the upstream bash, stdlib, fish, elvish, zsh, and tcsh suites. The
+MSYS2 `msys` port now also passes the required stdlib and bash suites and the
+project tests (see BASELINE.md).
 
 ## Completed
 
@@ -30,9 +32,17 @@ passes the upstream bash, stdlib, fish, elvish, zsh, and tcsh suites.
 - [x] Run the upstream elvish suite successfully (elvish 0.21.0).
 - [x] Run the upstream zsh suite successfully (zsh 5.9.2).
 - [x] Run the upstream tcsh suite successfully (tcsh 6.24.16).
-- [x] Add project tests in `tests/test_direnv.py` (26 tests, including the
+- [x] Add project tests in `tests/test_direnv.py` (30 tests, including the
   JSON flow used by the xonsh hook).
 - [x] Add `PKGBUILD` and verify that `makepkg` builds the package.
+- [x] Add the MSYS2 packaging in `msys2/PKGBUILD` for the `MSYSTEM=MSYS`
+  environment (mirrors the AUR layout: `/usr/bin/direnv`,
+  `/usr/share/direnv/stdlib.sh`, man pages, tests).
+- [x] Port the clone to the MSYS2 `msys` environment: force real Cygwin
+  symlinks for the upstream symlink tests (`MSYS=winsymlinks:sys`) and avoid
+  the extra `direnv stdlib` process per export (cached substituted stdlib) so
+  the upstream `process-fork` timing test passes. Validated on Linux and
+  MSYS2.
 - [x] Add `LICENSE` and `BASELINE.md`.
 - [x] Run the upstream suites against the real direnv v2.38.2 on Linux and
   record the baseline in `BASELINE.md`.
@@ -58,10 +68,14 @@ passes the upstream bash, stdlib, fish, elvish, zsh, and tcsh suites.
 
 ### Windows / MSYS2
 
-- [ ] #6 Validate path handling in the MSYS2 `msys` environment, including paths
-  containing `\b` and `\r`.
-- [ ] #7 Validate command lookup and `exec` on Windows (`PATHEXT`, `.exe`).
-- [ ] #8 Replace or adapt `os.execve` for Windows if needed.
+- [x] #6 Validate path handling in the MSYS2 `msys` environment, including paths
+  containing `\b` and `\r` (the upstream
+  `special-characters/backspace/return` test passes in MSYS2).
+- [x] #7 Validate command lookup and `exec` on Windows: `direnv exec` resolves
+  commands with and without the `.exe` extension under the msys Python
+  (Cygwin stat appends it).
+- [x] #8 `os.execve` replaces the process correctly under the msys Python;
+  validated with the project `exec` tests and a `cmd //c` run.
 - [ ] #9 Complete the PowerShell (`pwsh`) export escaping and hook.
 - [ ] #10 Validate the package installation under MSYS2 (`makepkg -si`) and
   verify that `stdlib.sh` is found after installation.
@@ -92,7 +106,8 @@ the project plan, and each pending item is mirrored in its issue.
 - `gha`, `murex`, `vim`, and `systemd` shells are not implemented.
 - The upstream Go unit tests do not apply to this clone.
 - The real direnv baseline on Linux is recorded in `BASELINE.md`; the MSYS2
-  baseline is still pending.
+  baseline covers the clone only (the reference direnv build under MSYS2
+  still needs the UCRT64 Go).
 - The upstream zsh and tcsh suites pass. The tcsh escape defect for control
   characters, UTF-8, and `"` values is inherited from upstream and tracked in
   issue #16; it is not covered by `test/direnv-test.tcsh`.
