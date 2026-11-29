@@ -5,3 +5,4 @@ pkg/
 src/
 __pycache__/
 *.pyc
+direnv-go/
