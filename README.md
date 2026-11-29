@@ -177,7 +177,9 @@ python -m unittest discover /usr/share/direnv/tests
 ```
 
 The upstream suite is a verbatim copy in `tests/upstream/test`; the runner
-stages a temporary copy with the layout the upstream tests expect. To compare
+stages a temporary copy with the layout the upstream tests expect. The suite
+deliberately triggers failure paths, so red `direnv: ...` lines are expected;
+the runner confirms each suite with `== <suite>: passed ==`. To compare
 against the real direnv, build it from the `upstream/` reference clone and run
 `DIRENV_BIN=/path/to/direnv tools/run-upstream-tests.sh all` (see
 `BASELINE.md`).

@@ -23,6 +23,14 @@ git -C upstream archive "v$VERSION" test | tar -x -C tests/upstream
 `VERSION` is the value in `bin/direnv`; it must match the upstream tag and
 `pkgver` in `aur/PKGBUILD`. Update the tag and commit above when it changes.
 
+## Expected output
+
+The suite deliberately exercises failure paths: missing files, unauthorized
+`.envrc` files, and scripts that exit non-zero. Red `direnv: ...` lines during
+a run are therefore expected, not a sign that the clone is broken. The runner
+prints a note at the start and `== <suite>: passed ==` after each suite; only a
+non-zero exit status is a real failure.
+
 ## Running
 
 Use the staging runner; it recreates the upstream repository layout expected by

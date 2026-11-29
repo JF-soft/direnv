@@ -41,20 +41,31 @@ ln -s "$ROOT/stdlib.sh" "$STAGE/stdlib.sh"
 ln -s "$DIRENV_BIN" "$STAGE/direnv"
 export PATH="$STAGE:$PATH"
 
+run() {
+  local label=$1
+  shift
+  local status=0
+  echo "== $label =="
+  "$@" || status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "== $label: FAILED (exit $status) ==" >&2
+    exit "$status"
+  fi
+  echo "== $label: passed =="
+}
+
 run_stdlib() {
-  echo "== stdlib =="
-  bash "$STAGE/test/stdlib.bash"
+  run stdlib bash "$STAGE/test/stdlib.bash"
 }
 
 run_suite() {
   local suite=$1
-  echo "== $suite =="
   case "$suite" in
-    bash) bash "$STAGE/test/direnv-test.bash" ;;
-    zsh) zsh "$STAGE/test/direnv-test.zsh" ;;
-    fish) fish "$STAGE/test/direnv-test.fish" ;;
-    elv) elvish "$STAGE/test/direnv-test.elv" ;;
-    tcsh) tcsh "$STAGE/test/direnv-test.tcsh" ;;
+    bash) run bash bash "$STAGE/test/direnv-test.bash" ;;
+    zsh) run zsh zsh "$STAGE/test/direnv-test.zsh" ;;
+    fish) run fish fish "$STAGE/test/direnv-test.fish" ;;
+    elv) run elv elvish "$STAGE/test/direnv-test.elv" ;;
+    tcsh) run tcsh tcsh "$STAGE/test/direnv-test.tcsh" ;;
     *)
       echo "error: unknown suite '$suite'" >&2
       return 2
@@ -70,6 +81,14 @@ elif [ "$1" = all ]; then
 else
   suites=("$@")
 fi
+
+cat <<'EOF'
+== upstream acceptance suite ==
+These are direnv's own tests, run unmodified against this clone. They
+deliberately exercise failure paths (missing files, unauthorized .envrc,
+scripts that exit non-zero), so red "direnv: ..." messages below are
+expected. A suite fails only if it exits non-zero.
+EOF
 
 run_stdlib
 for suite in "${suites[@]}"; do
@@ -90,3 +109,5 @@ for suite in "${suites[@]}"; do
   fi
   run_suite "$suite"
 done
+
+echo "== upstream acceptance suite: all run suites passed =="
