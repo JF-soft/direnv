@@ -24,6 +24,18 @@ depends=('python' 'bash')
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver-$pkgrel/$pkgname-$pkgver.tar.gz")
 sha256sums=('7f385e1060d30d2710be5b10490b8171919ddc0c9241920f031a15bf137d2935')
 
+# The release tarball contains the vendored suite's POSIX symlinks. makepkg
+# extracts with bsdtar (libarchive), which cannot create symlinks on Windows
+# without symlink privileges; the msys tar (Cygwin) can, so skip the default
+# extraction and do it in prepare() with MSYS=winsymlinks:sys. On Linux this
+# behaves like the regular extraction.
+noextract=("$pkgname-$pkgver.tar.gz")
+
+prepare() {
+  export MSYS=winsymlinks:sys
+  tar -xf "$srcdir/$pkgname-$pkgver.tar.gz" -C "$srcdir"
+}
+
 check() {
   cd "$pkgname-$pkgver"
   python3 -m unittest discover tests -v

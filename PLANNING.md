@@ -83,8 +83,12 @@ project tests (see BASELINE.md).
 - [x] #8 `os.execve` replaces the process correctly under the msys Python;
   validated with the project `exec` tests and a `cmd //c` run.
 - [ ] #9 Complete the PowerShell (`pwsh`) export escaping and hook.
-- [ ] #10 Validate the package installation under MSYS2 (`makepkg -si`) and
-  verify that `stdlib.sh` is found after installation.
+- [x] #10 Validate the package installation under MSYS2 (`makepkg -si`) and
+  verify that `stdlib.sh` is found after installation (installed
+  direnv-2.38.2-4 from the release asset; `check()` runs the project and
+  upstream suites from the tarball, and the installed binary finds
+  `/usr/share/direnv/stdlib.sh`, generates the hook and `exec`s with the
+  loaded environment).
 
 ### Remaining compatibility work
 
