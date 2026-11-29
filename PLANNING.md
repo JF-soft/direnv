@@ -79,7 +79,9 @@ passes the upstream bash, stdlib, fish, elvish, zsh, and tcsh suites.
   with a clear message, docs in man/README/AGENTS, and the integration test
   from #13 validated with the system xonsh (implemented and verified in
   v2.38.2-2).
-- [ ] #14 Review `direnv edit` behavior against upstream in interactive use.
+- [x] #14 Review `direnv edit` behavior against upstream in interactive use
+  (editor fallback, allow-after-edit timing, and editor exit status match
+  upstream; covered by four tests in `tests/test_direnv.py`).
 
 Issue tracking lives in https://github.com/JF-soft/direnv/issues; this file is
 the project plan, and each pending item is mirrored in its issue.
