@@ -45,13 +45,12 @@ passes the upstream bash, stdlib, fish, elvish, zsh, and tcsh suites.
 
 ### Acceptance and baseline
 
-- [x] #1 Run the upstream suite against the real direnv v2.38.2 on Linux and
+- [x] #1 (Linux) Run the upstream suite against the real direnv v2.38.2 and
   record the baseline in `BASELINE.md`.
-- [ ] #1b Run the upstream suite against the real direnv binary on MSYS2 and
+- [ ] #1 (MSYS2) Run the upstream suite against the real direnv binary and
   complete the baseline in `BASELINE.md`.
 - [x] #2 Run `test/direnv-test.fish` with fish installed (passes, exit 0).
 - [x] #3 Run `test/direnv-test.elv` with elvish installed (passes, exit 0).
-- [x] #2, #3 Confirm the fish and elvish ports against their upstream test suites.
 - [x] #4 Confirm the zsh port (`test/direnv-test.zsh` passes, exit 0).
 - [x] #5 Confirm the tcsh port (`test/direnv-test.tcsh` passes, exit 0; the
   escape defect for control characters, UTF-8, and `"` values is tracked

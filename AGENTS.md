@@ -145,6 +145,7 @@ version is published, follow this policy:
    Replace `tests/upstream/test` with the new tag's `test/` tree:
 
    ```bash
+   VERSION=$(sed -n 's/^VERSION = "//p' bin/direnv | tr -d '"')
    rm -rf tests/upstream/test
    mkdir -p tests/upstream
    git -C upstream archive "v$VERSION" test | tar -x -C tests/upstream
