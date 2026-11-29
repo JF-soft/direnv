@@ -17,6 +17,14 @@
 # ../README.md; direnv-test-common.sh prepends ../ to PATH.
 set -euo pipefail
 
+# MSYS2 emulates symlinks by copying the target by default, which breaks the
+# upstream symlink tests: a copy keeps the target's mtime, so the
+# symlink-changed watch never fires, and a copied bash cannot find its root.
+# Ask for real Cygwin symlinks there; the variable is ignored on Linux.
+if [ "${OSTYPE:-}" = cygwin ]; then
+  export MSYS=winsymlinks:sys
+fi
+
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TEST_SRC="$ROOT/tests/upstream/test"
 DIRENV_BIN=${DIRENV_BIN:-"$ROOT/bin/direnv"}

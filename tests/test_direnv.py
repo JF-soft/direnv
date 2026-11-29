@@ -27,6 +27,12 @@ import time
 import unittest
 from pathlib import Path
 
+if sys.platform == "cygwin":
+    # MSYS2 copies the target when creating symlinks by default, which breaks
+    # the symlink fixtures below (a copy keeps the target's mtime). Ask for
+    # real Cygwin symlinks; the variable is ignored on Linux.
+    os.environ.setdefault("MSYS", "winsymlinks:sys")
+
 ROOT = Path(__file__).resolve().parent.parent
 REPO_DIRENV = ROOT / "bin" / "direnv"
 
@@ -56,6 +62,36 @@ def load_module():
 
 
 direnv_module = load_module()
+
+
+_XONSH_USABLE: bool | None = None
+
+
+def _xonsh_usable() -> bool:
+    """Report whether a working xonsh can be run.
+
+    Presence on PATH is not enough: WSL may expose the Windows-side MSYS2
+    install through its interop PATH, and that xonsh cannot run under the
+    Linux python. Probe the interpreter once and cache the result.
+    """
+    global _XONSH_USABLE
+    if _XONSH_USABLE is None:
+        if shutil.which("xonsh") is None:
+            _XONSH_USABLE = False
+        else:
+            try:
+                probe = subprocess.run(
+                    ["xonsh", "--no-rc", "-c", "print('direnv-probe')"],
+                    capture_output=True,
+                    text=True,
+                    timeout=120,
+                )
+                _XONSH_USABLE = (
+                    probe.returncode == 0 and "direnv-probe" in probe.stdout
+                )
+            except (OSError, subprocess.TimeoutExpired):
+                _XONSH_USABLE = False
+    return _XONSH_USABLE
 
 
 class DirenvTestCase(unittest.TestCase):
@@ -342,7 +378,7 @@ class DirenvTestCase(unittest.TestCase):
         self.assertEqual(self.env.get("OK"), "1")
         self.assertNotIn("DIRENV_REQUIRED", self.env)
 
-    @unittest.skipUnless(shutil.which("xonsh"), "xonsh is not installed")
+    @unittest.skipUnless(_xonsh_usable(), "a working xonsh is not installed")
     def test_xonsh_hook_integration(self) -> None:
         """Real integration test through the generated hook (issue #15/#13)."""
         (self.project / ".envrc").write_text("export XHELLO=world\n", encoding="utf-8")
