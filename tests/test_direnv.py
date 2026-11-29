@@ -205,6 +205,79 @@ class DirenvTestCase(unittest.TestCase):
         self.assertEqual(result.stdout, "")
 
     # ------------------------------------------------------------------
+    # direnv edit
+    # ------------------------------------------------------------------
+
+    def fake_editor(self, body: str) -> Path:
+        editor = self.base / "editor.sh"
+        editor.write_text("#!/bin/sh\n" + body, encoding="utf-8")
+        editor.chmod(0o755)
+        return editor
+
+    def age_file(self, path: Path) -> None:
+        old = time.time() - 60
+        os.utime(path, (old, old))
+
+    def test_edit_allows_after_change(self) -> None:
+        envrc = self.project / ".envrc"
+        envrc.write_text("export EDIT_RESULT=before\n", encoding="utf-8")
+        self.age_file(envrc)
+        editor = self.fake_editor('printf "export EDIT_RESULT=after\\n" > "$1"\n')
+        env = dict(self.env, EDITOR=str(editor))
+
+        result = self.run_direnv("edit", env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(envrc.read_text(encoding="utf-8"), "export EDIT_RESULT=after\n")
+
+        data = self.export_json(dict(env))
+        self.assertEqual(data.get("EDIT_RESULT"), "after")
+
+    def test_edit_editor_failure_does_not_allow(self) -> None:
+        envrc = self.project / ".envrc"
+        envrc.write_text("export EDIT_RESULT=before\n", encoding="utf-8")
+        self.age_file(envrc)
+        editor = self.fake_editor("exit 1\n")
+        env = dict(self.env, EDITOR=str(editor))
+
+        result = self.run_direnv("edit", env=env, check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("direnv: error", result.stderr)
+        digest = direnv_module.file_hash(str(envrc))
+        allow_file = Path(self.env["XDG_DATA_HOME"]) / "direnv" / "allow" / digest
+        self.assertFalse(allow_file.exists())
+
+    def test_edit_directory_argument(self) -> None:
+        editor = self.fake_editor('printf "export EDIT_NEW=1\\n" > "$1"\n')
+        env = dict(self.env, EDITOR=str(editor))
+
+        result = self.run_direnv("edit", str(self.project), env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        envrc = self.project / ".envrc"
+        self.assertEqual(envrc.read_text(encoding="utf-8"), "export EDIT_NEW=1\n")
+        data = self.export_json(dict(env))
+        self.assertEqual(data.get("EDIT_NEW"), "1")
+
+    def test_edit_falls_back_to_default_editor(self) -> None:
+        bin_dir = self.base / "bin"
+        bin_dir.mkdir()
+        nano = bin_dir / "nano"
+        nano.write_text(
+            '#!/bin/sh\nprintf "export EDIT_FALLBACK=1\\n" > "$1"\n',
+            encoding="utf-8",
+        )
+        nano.chmod(0o755)
+        (bin_dir / "bash").symlink_to(shutil.which("bash"))
+        (bin_dir / "python3").symlink_to(sys.executable)
+        env = dict(self.env)
+        env.pop("EDITOR", None)
+        env["PATH"] = str(bin_dir)
+
+        result = self.run_direnv("edit", ".", env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = self.export_json(dict(env))
+        self.assertEqual(data.get("EDIT_FALLBACK"), "1")
+
+    # ------------------------------------------------------------------
     # .env parser and utilities
     # ------------------------------------------------------------------
 
