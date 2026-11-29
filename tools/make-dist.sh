@@ -11,9 +11,23 @@
 #     (cd aur && makepkg -si)   # Linux/AUR
 #     (cd msys2 && makepkg -si) # MSYS2, from an MSYSTEM=MSYS shell
 #
+# The tarball is deterministic across Linux machines, but not across file
+# systems: the worktree of a Windows checkout cannot reproduce the Linux
+# file modes (the vendored test files' exec bits are emulated by content on
+# NTFS), so on Windows build it from a git clone inside WSL2 instead and
+# copy the resulting sha256 into the two PKGBUILDs.
+#
 # When a release is published, the source URL in both PKGBUILDs switches to
 # the release asset and this script keeps working as a local source snapshot.
 set -euo pipefail
+
+if [ "${OSTYPE:-}" = cygwin ]; then
+  echo "error: this script must run on Linux; on Windows use a git clone in" >&2
+  echo "       WSL2 (the NTFS checkout cannot reproduce the Linux tarball):" >&2
+  echo "         git clone <this repo> ~/devel/direnv && cd ~/devel/direnv" >&2
+  echo "         tools/make-dist.sh" >&2
+  exit 1
+fi
 
 cd "$(dirname "$0")/.."
 
@@ -40,6 +54,16 @@ if [ "$MSYS2_PKGVER" != "$PKGVER" ]; then
 fi
 if [ "$MSYS2_PKGREL" != "$PKGREL" ]; then
   echo "error: pkgrel=$MSYS2_PKGREL in msys2/PKGBUILD does not match pkgrel=$PKGREL in aur/PKGBUILD" >&2
+  exit 1
+fi
+
+# The vendored suite ships symlinks; the tarball must be identical to the one
+# the release workflow builds on Linux. A checkout without them (for example
+# copied from Windows with core.symlinks=false) produces a different tarball.
+if [ "$(readlink tests/upstream/test/scenarios/symlink-dir/bar 2>/dev/null)" != foo ]; then
+  echo "error: tests/upstream/test/scenarios/symlink-dir/bar is not a symlink" >&2
+  echo "       recreate the checkout symlinks before building the tarball:" >&2
+  echo "         git config core.symlinks true && git checkout -- tests/upstream/test" >&2
   exit 1
 fi
 
