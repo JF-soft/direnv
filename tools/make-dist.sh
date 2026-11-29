@@ -42,14 +42,25 @@ if [ -z "$MTIME" ]; then
   echo "error: could not determine the packed files' last-commit timestamp" >&2
   exit 1
 fi
-tar -cf - \
-    --transform "s,^,$NAME/," \
+# Stage the packed files under a directory named after the package. This keeps
+# symlink targets intact: `tar --transform` would also rewrite the target of
+# each symlink (for example scenarios/symlink-dir/bar -> foo).
+STAGE=$(mktemp -d)
+trap 'rm -rf "$STAGE"' EXIT
+mkdir "$STAGE/$NAME"
+for path in "${FILES[@]}"; do
+  mkdir -p "$STAGE/$NAME/$(dirname "$path")"
+  cp -a "$path" "$STAGE/$NAME/$path"
+done
+
+tar -C "$STAGE" -cf - \
     --exclude='__pycache__' --exclude='*.pyc' \
+    --exclude='.direnv' --exclude='.venv' \
     --sort=name \
     --owner=0 --group=0 --numeric-owner \
     --mtime="@$MTIME" \
     --mode='u+rwX,go+rX,go-w' \
-    "${FILES[@]}" | gzip -n > "$OUT"
+    "$NAME" | gzip -n > "$OUT"
 
 SUM=$(sha256sum "$OUT" | cut -d' ' -f1)
 sed -i "s/^sha256sums=.*/sha256sums=('$SUM')/" aur/PKGBUILD
