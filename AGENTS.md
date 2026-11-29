@@ -218,6 +218,25 @@ validates that sync and refreshes both checksums. Build it from an
 cd msys2 && makepkg -si
 ```
 
+## Verifying an installed package
+
+The release tarball contains the code as of the tag: commits that only touch
+documentation or packaging metadata do not change it. After installing
+(`makepkg -si` or `pacman -U`), confirm the installed files are the latest
+developed code and that the installed copy passes its own tests:
+
+```bash
+# The installed binary and stdlib are byte-identical to the working tree
+sha256sum bin/direnv /usr/bin/direnv stdlib.sh /usr/share/direnv/stdlib.sh
+
+# The package ships the project tests; run them against the installed
+# binary (they find it through PATH)
+cd /usr/share/direnv/tests && python3 -m unittest discover .
+
+# The stdlib is discovered at /usr/share/direnv/stdlib.sh; wire the hook in
+# ~/.bashrc of the MSYS shell with: eval "$(direnv hook bash)"
+```
+
 ## Rules for agents
 
 - **Do not rush into implementation.** Plan first and discuss the approach
