@@ -22,7 +22,7 @@ license=('spdx:MIT')
 depends=('python' 'bash')
 
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver-$pkgrel/$pkgname-$pkgver.tar.gz")
-sha256sums=('3bcf6c1e5147f72cf05e6a51a783c1993276dc2205304119f999183debdcbc46')
+sha256sums=('b114b1f5751ffe5a689e1e4a7772592d1e55044cc7e7e0e89d5b0cf51dcb5a0c')
 
 check() {
   cd "$pkgname-$pkgver"
