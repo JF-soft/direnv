@@ -46,6 +46,8 @@ project tests (see BASELINE.md).
 - [x] Add `LICENSE` and `BASELINE.md`.
 - [x] Run the upstream suites against the real direnv v2.38.2 on Linux and
   record the baseline in `BASELINE.md`.
+- [x] Run the upstream suite against the real direnv built for Windows (UCRT64
+  Go, native exe) and record the MSYS2 reference baseline in `BASELINE.md`.
 - [x] Vendor the upstream acceptance suite in `tests/upstream/test` and run it
   from `PKGBUILD` `check()` through `tools/run-upstream-tests.sh`.
 - [x] Translate development artifacts (comments, console messages, docs) to
@@ -57,8 +59,12 @@ project tests (see BASELINE.md).
 
 - [x] #1 (Linux) Run the upstream suite against the real direnv v2.38.2 and
   record the baseline in `BASELINE.md`.
-- [ ] #1 (MSYS2) Run the upstream suite against the real direnv binary and
-  complete the baseline in `BASELINE.md`.
+- [x] #1 (MSYS2) Run the upstream suite against the real direnv binary and
+  complete the baseline in `BASELINE.md`. Built from `upstream/` at `v2.38.2`
+  with UCRT64 Go as a native Windows exe: the reference fails `stdlib` at
+  `dotenv_fifo` and `bash` at `space dir` for platform reasons (a native exe
+  cannot interoperate with an MSYS shell), which is exactly the gap this
+  repository covers; the clone passes both.
 - [x] #2 Run `test/direnv-test.fish` with fish installed (passes, exit 0).
 - [x] #3 Run `test/direnv-test.elv` with elvish installed (passes, exit 0).
 - [x] #4 Confirm the zsh port (`test/direnv-test.zsh` passes, exit 0).
@@ -105,9 +111,9 @@ the project plan, and each pending item is mirrored in its issue.
 - `pwsh` support is minimal.
 - `gha`, `murex`, `vim`, and `systemd` shells are not implemented.
 - The upstream Go unit tests do not apply to this clone.
-- The real direnv baseline on Linux is recorded in `BASELINE.md`; the MSYS2
-  baseline covers the clone only (the reference direnv build under MSYS2
-  still needs the UCRT64 Go).
+- The real direnv baselines on Linux and MSYS2 are recorded in `BASELINE.md`;
+  under MSYS2 the native Windows reference fails for platform reasons, and
+  the clone passes the required suites.
 - The upstream zsh and tcsh suites pass. The tcsh escape defect for control
   characters, UTF-8, and `"` values is inherited from upstream and tracked in
   issue #16; it is not covered by `test/direnv-test.tcsh`.

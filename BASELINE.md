@@ -46,6 +46,21 @@ DIRENV_BIN=/tmp/direnv-real tools/run-upstream-tests.sh all
 | `test/direnv-test.tcsh` | passes, exit 0 (tcsh 6.24.16) | same |
 | project tests (`python -m unittest discover tests`) | — | 30 tests pass; the real xonsh hook integration runs when a working xonsh is on PATH |
 
+### tcsh escape check
+
+`tools/tcsh-escape-check.sh` is a separate, byte-level check, not part of the
+upstream suite. With tcsh 6.24.16:
+
+- real direnv v2.38.2: PART B fails. A value containing `"` makes the whole
+  export unparseable, and control and UTF-8 bytes arrive corrupted.
+- the local `direnv-go` reference clone at `fix-tcsh-escape` (upstream PR
+  direnv/direnv#1672): all checks pass.
+- this clone: PART B fails until the upstream fix is ported, keeping byte
+  parity with upstream.
+
+The upstream `test/direnv-test.tcsh` suite exists and passes; it does not cover
+those values. See issue #16 for the defect.
+
 ## MSYS2 (msys environment)
 
 ### Environment
@@ -54,17 +69,24 @@ DIRENV_BIN=/tmp/direnv-real tools/run-upstream-tests.sh all
 - msys Python 3.14.10 (`/usr/bin/python3`)
 - GNU bash 5.3.20 (msys)
 - xonsh installed (msys), so the real hook integration test runs
-- Reference: the real direnv has not yet been built on MSYS2; the UCRT64 Go
-  needed for it is still pending, so this section only records the clone.
+- Reference: direnv v2.38.2 built as a native Windows exe with UCRT64 Go
+  1.27.4 (`CGO_ENABLED=0 go build`), from the read-only `upstream/` clone
+  checked out at `v2.38.2`.
 
 ### Results
 
-| Suite | clone (msys) |
-| --- | --- |
-| `test/stdlib.bash` (includes `strict_env_test.bash`) | passes, exit 0 |
-| `test/direnv-test.bash` | passes, exit 0 |
-| project tests (`python -m unittest discover tests`) | 30 tests pass |
-| fish, elvish, zsh, tcsh suites | not run (shells not installed; optional under MSYS2) |
+| Suite | real direnv v2.38.2 (Windows exe) | clone (msys) |
+| --- | --- | --- |
+| `test/stdlib.bash` | FAILS at `dotenv_fifo`: the native exe cannot open the FIFO MSYS2 emulates (`The system cannot find the file specified`) | passes, exit 0 |
+| `test/direnv-test.bash` | FAILS at `space dir`: the exe sees the MSYS2 PATH converted to Windows form, and its export rewrites PATH in that form, so the following `rm` is not found (exit 127) | passes, exit 0 |
+| project tests (`python -m unittest discover tests`) | — | 30 tests pass |
+| fish, elvish, zsh, tcsh suites | not run (shells not installed; optional under MSYS2) | not run (shells not installed) |
+
+The reference failures are expected and are the reason this repository
+exists: upstream direnv is a native Windows binary, and a native binary
+cannot interoperate with an MSYS shell (PATH conversion, POSIX FIFOs). The
+clone is a Cygwin program (msys Python), so it behaves like a native msys
+tool and passes the same suite the real direnv passes on Linux.
 
 ### Platform notes
 
@@ -87,21 +109,6 @@ DIRENV_BIN=/tmp/direnv-real tools/run-upstream-tests.sh all
 - `direnv exec` resolves commands both with and without the `.exe` extension
   (Cygwin stat appends it) and `os.execve` replaces the process under the
   msys Python; validated with `cmd //c` and `cmd.exe //c`.
-
-### tcsh escape check
-
-`tools/tcsh-escape-check.sh` is a separate, byte-level check, not part of the
-upstream suite. With tcsh 6.24.16:
-
-- real direnv v2.38.2: PART B fails. A value containing `"` makes the whole
-  export unparseable, and control and UTF-8 bytes arrive corrupted.
-- the local `direnv-go` reference clone at `fix-tcsh-escape` (upstream PR
-  direnv/direnv#1672): all checks pass.
-- this clone: PART B fails until the upstream fix is ported, keeping byte
-  parity with upstream.
-
-The upstream `test/direnv-test.tcsh` suite exists and passes; it does not cover
-those values. See issue #16 for the defect.
 
 ## Known differences
 
