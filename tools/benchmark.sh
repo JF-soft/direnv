@@ -18,8 +18,9 @@
 # the user's direnv data and configuration are not touched.
 #
 # Run it from an MSYS2 `msys` shell on Windows, or from Linux. The output is a
-# set of Markdown tables ready to paste into BASELINE.md. See
-# docs/issues-benchmarks.md for the scenarios and the acceptance criteria.
+# set of Markdown tables (startup floor, export scenarios, xonsh cd latency)
+# ready to paste into BASELINE.md. See docs/issues-benchmarks.md for the
+# scenarios and the acceptance criteria.
 
 set -euo pipefail
 export LC_ALL=C
@@ -130,6 +131,55 @@ bench() {
   done
   printf '%s\n' "${t[@]}" | sort -n |
     awk '{a[NR]=$1} END {printf "%d\t%d\t%d\n", a[1], a[int((NR+1)/2)], a[NR]}'
+}
+
+# True when the clone under test is a Python script (the startup floor only
+# applies to it, not to the compiled reference).
+is_python_script() {
+  [ "$(head -c 2 "$TOOL" 2>/dev/null)" = "#!" ]
+}
+
+# Measure the interpreter/import floor of the clone. Results go to
+# $RESULTS/floor/<row> as "min<TAB>median<TAB>max".
+run_startup_floor() {
+  local dir="$RESULTS/floor"
+  mkdir -p "$dir"
+
+  bench "$RUNS" bash -c : >"$dir/bash"
+  bench "$RUNS" python3 -c pass >"$dir/python"
+  bench "$RUNS" python3 -c \
+    'import base64, hashlib, json, os, re, shutil, stat, subprocess, sys, tempfile, time, zlib
+from dataclasses import dataclass
+from typing import Optional' >"$dir/imports"
+  bench "$RUNS" python3 -c \
+    'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' \
+    "$TOOL" >"$dir/compile"
+  bench "$RUNS" python3 "$TOOL" version >"$dir/python-tool"
+  bench "$RUNS" "$TOOL" version >"$dir/tool"
+}
+
+print_startup_floor() {
+  is_python_script || return 0
+  echo "## startup floor (ms, min / median / max)"
+  echo
+  echo "| Command | min | median | max |"
+  echo "| --- | ---: | ---: | ---: |"
+  local label file
+  while IFS='|' read -r label file; do
+    if [ -s "$RESULTS/floor/$file" ]; then
+      printf '| %s | %s |\n' "$label" \
+        "$(awk -F'\t' '{printf "%d | %d | %d", $1, $2, $3}' \
+             "$RESULTS/floor/$file")"
+    fi
+  done <<'EOF'
+`bash -c :`|bash
+`python3 -c pass`|python
+`python3 -c "import ..."` (the modules `bin/direnv` imports)|imports
+`python3 -c "compile(...)"` (the clone script only)|compile
+`python3 <clone> version`|python-tool
+`direnv version` (through the shebang)|tool
+EOF
+  echo
 }
 
 # Load the .envrc into the current (sub)shell and keep only its state: the
@@ -338,10 +388,12 @@ EOF
 }
 
 print_environment
+run_startup_floor
 run_export_scenarios clone "$TOOL"
 if [ -n "$REFERENCE" ]; then
   run_export_scenarios reference "$REFERENCE"
 fi
+print_startup_floor
 print_export_table
 if [ "$XONSH" -eq 1 ]; then
   run_xonsh_benchmark

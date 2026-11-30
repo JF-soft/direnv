@@ -9,9 +9,10 @@ on the results. Suggested labels for all of them: `performance`, `msys2`,
 > [#18](https://github.com/JF-soft/direnv/issues/18),
 > [#19](https://github.com/JF-soft/direnv/issues/19) and
 > [#20](https://github.com/JF-soft/direnv/issues/20), then closed as
-> completed after the first run. The measured results are in `BASELINE.md`;
-> `tools/benchmark.sh` reproduces them. This file is kept as the design
-> record.
+> completed after the first run. The measured results are in `BASELINE.md`,
+> under "Benchmarks", for MSYS2 and for native Omarchy; `tools/benchmark.sh`
+> reproduces them, including the startup floor. This file is kept as the
+> design record.
 
 Dependencies:
 

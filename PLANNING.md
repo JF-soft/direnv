@@ -112,9 +112,11 @@ shells that are outside the required suite.
 
 - [x] Measure the MSYS2 startup floor, `export` scenarios and xonsh `cd`
   latency against the native Go reference, record them in `BASELINE.md`, and
-  add `tools/benchmark.sh` to reproduce them. Targets: < 250 ms for the
-  common `cd`, < 1 s for a project load. The plan was filed as #17-#20 and
-  closed with the results.
+  add `tools/benchmark.sh` to reproduce them. The same script now also
+  measures the startup floor and generated the native Omarchy baseline
+  (kernel 7.2.15-4-omarchy, xonsh 0.24.2). Targets: < 250 ms for the common
+  `cd`, < 1 s for a project load. The plan was filed as #17-#20 and closed
+  with the results.
 
 ## Pending
 

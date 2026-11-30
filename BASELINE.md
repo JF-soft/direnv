@@ -2,12 +2,13 @@
 
 ## Environment
 
-- Omarchy / Arch Linux, kernel 7.2.15
+- Omarchy / Arch Linux, kernel 7.2.15-4-omarchy
 - Python 3.14.8 (`/usr/bin/python3`)
 - GNU bash 5.3.20
 - Go 1.27.4 (installed with mise); used only to build the reference direnv
 - Ruby 3.4.10 and uv 0.13.10 installed (so `ruby-layout` and `uv-layout` run)
 - fish 4.9.3, elvish 0.21.0, zsh 5.9.2, and tcsh 6.24.16 installed
+- xonsh 0.24.2 installed (so the real hook integration test runs)
 - Reference: direnv v2.38.2 (tag `v2.38.2`, commit
   `28a73d1df3f387e16f3c7fa888c2a049e0059e7a`), built with
   `CGO_ENABLED=0 go build`
@@ -44,7 +45,7 @@ DIRENV_BIN=/tmp/direnv-real tools/run-upstream-tests.sh all
 | `test/direnv-test.elv` | passes, exit 0 (elvish 0.21.0) | same |
 | `test/direnv-test.zsh` | passes, exit 0 (zsh 5.9.2) | same |
 | `test/direnv-test.tcsh` | passes, exit 0 (tcsh 6.24.16) | same |
-| project tests (`python -m unittest discover tests`) | — | 30 tests pass; the real xonsh hook integration runs when a working xonsh is on PATH |
+| project tests (`python -m unittest discover tests`) | — | 31 tests pass; the real xonsh hook integration runs when a working xonsh is on PATH |
 
 ### tcsh escape check
 
@@ -79,7 +80,7 @@ those values. See issue #16 for the defect.
 | --- | --- | --- |
 | `test/stdlib.bash` | FAILS at `dotenv_fifo`: the native exe cannot open the FIFO MSYS2 emulates (`The system cannot find the file specified`) | passes, exit 0 |
 | `test/direnv-test.bash` | FAILS at `space dir`: the exe sees the MSYS2 PATH converted to Windows form, and its export rewrites PATH in that form, so the following `rm` is not found (exit 127) | passes, exit 0 |
-| project tests (`python -m unittest discover tests`) | — | 30 tests pass |
+| project tests (`python -m unittest discover tests`) | — | 31 tests pass |
 | fish, elvish, zsh, tcsh suites | not run (shells not installed; optional under MSYS2) | not run (shells not installed) |
 
 The reference failures are expected and are the reason this repository
@@ -87,95 +88,6 @@ exists: upstream direnv is a native Windows binary, and a native binary
 cannot interoperate with an MSYS shell (PATH conversion, POSIX FIFOs). The
 clone is a Cygwin program (msys Python), so it behaves like a native msys
 tool and passes the same suite the real direnv passes on Linux.
-
-### Benchmarks
-
-Method: 20 runs per measurement in an `msys` shell, timing with
-`$EPOCHREALTIME` and reporting min / median / max in milliseconds (the median
-is the lower middle value for the 20-run series). Each series uses the same
-checkout and Python. The clone is the installed `direnv` 2.38.2-4 build (its
-`sha256` matches `bin/direnv`); the runtime code is unchanged in 2.38.2-5.
-The native
-reference is the same v2.38.2 source built as a Windows executable with
-UCRT64 Go 1.27.4 (`CGO_ENABLED=0`). The Linux column is a WSL2 Arch Linux
-clone copied from the working tree to `/tmp` (ext4), not the native Omarchy
-baseline: kernel 6.18.58.1-microsoft-standard-WSL2, Python 3.14.10, GNU bash
-5.3.20. The machine was not otherwise idle; no run was discarded, and the
-maxima include occasional background-load outliers. The stdlib cache was warm
-for every series; the first load after clearing `XDG_CACHE_HOME` was not
-measured separately. Reproduce the tables with:
-
-```bash
-tools/benchmark.sh --reference /path/to/native/direnv.exe --xonsh
-```
-
-The script builds its own scratch tree and XDG directories (the user's direnv
-data is not touched) and prints Markdown in the layout below.
-
-Targets for later changes: **< 250 ms** for the common `cd` (A, D, D2, E) and
-**< 1 s** for a project load (B).
-
-#### Startup floor
-
-| Command | min | median | max |
-| --- | ---: | ---: | ---: |
-| `bash -c :` | 19 | 20 | 21 |
-| `python3 -c pass` | 36 | 38 | 42 |
-| `python3 -c "import ..."` (the modules `bin/direnv` imports) | 114 | 119 | 125 |
-| `python3 /usr/bin/direnv version` | 150 | 155 | 162 |
-| `direnv version` (through the shebang) | 159 | 165 | 171 |
-
-Compiling the 80 KB `bin/direnv` script alone
-(`compile(open(...).read(), ...)`) takes about 71 ms median, and importing the
-startup modules about 80 ms over a bare interpreter. Together they account for
-most of the ~165 ms floor; the command dispatch itself is negligible.
-
-#### `export` by scenario
-
-| Scenario | MSYS2 clone | Linux clone (WSL2) | native reference (Windows) |
-| --- | ---: | ---: | ---: |
-| A: no `.envrc`, no state | 164 (158-172) | 54 (51-64) | 23 (21-26) |
-| B: authorized `.envrc`, first load | 760 (752-787) | 221 (212-236) | 210 (184-232) |
-| C: unauthorized `.envrc` | 166 (161-171) | 52 (50-56) | 23 (22-40) |
-| D: unchanged `.envrc`, state loaded | 166 (162-175) | 52 (50-58) | 23 (21-39) |
-| D2: inherited `.envrc` from a subdirectory | 165 (161-176) | 52 (48-57) | 23 (22-39) |
-| E: unload | 164 (159-172) | 52 (50-57) | 23 (21-39) |
-
-Median (min-max), milliseconds. Scenario A runs in a directory outside any
-tree that contains `.envrc`.
-
-The ~0.83 s figure in the previous performance note is scenario B (first load
-or reload), not the cost of every `cd`. The no-`.envrc`, unchanged and unload
-cases are ~0.16 s, essentially the `direnv version` floor: the early return in
-`cmd_export` is working. The fast path is already at the floor (A 164 ms vs
-`direnv version` 165 ms), so the fast-path issue is closed by the data rather
-than by a code change.
-
-Scenario B is ~760 ms on MSYS2, against ~210 ms for the native reference. The
-`.envrc` content is just `export FOO=bar`, so the difference is not the clone's
-parsing work: the remaining gap points to the Cygwin process/fork path used to
-start bash from the Python process. The Linux clone loads in ~221 ms, close to
-the native reference, which confirms the cost is specific to MSYS2.
-
-A shell-hook pre-check could avoid starting the clone at all when there is no
-`.envrc` and no `DIRENV_DIFF`, but it would duplicate discovery logic and is a
-separate change; the benchmark does not justify changing the clone's fast path.
-
-#### `cd` latency in xonsh
-
-Hook installed with `execx($(direnv hook xonsh))`, xonsh 0.25.0, 20 runs:
-
-| Transition | min | median | max |
-| --- | ---: | ---: | ---: |
-| Enter a project (load) | 769 | 780 | 808 |
-| Leave a project (unload) | 192 | 197 | 202 |
-| Between two project subdirectories (warm) | 194 | 201 | 208 |
-| Between two directories with no `.envrc` | 190 | 197 | 204 |
-| First `cd` after starting xonsh (load, 20 separate shells) | 757 | 775 | 821 |
-
-The hook adds ~20-35 ms over the corresponding `export` scenario. The first
-`cd` is not measurably slower than a warm load; "first cd" means the first one
-after starting xonsh, with the stdlib cache already warm.
 
 ### Platform notes
 
@@ -199,6 +111,183 @@ after starting xonsh, with the stdlib cache already warm.
 - `direnv exec` resolves commands both with and without the `.exe` extension
   (Cygwin stat appends it) and `os.execve` replaces the process under the
   msys Python; validated with `cmd //c` and `cmd.exe //c`.
+
+## Benchmarks
+
+### Method
+
+20 runs per measurement, timing with `$EPOCHREALTIME` and reporting min /
+median / max in milliseconds (the median is the lower middle value of an even
+run series). No run was discarded; the maxima include occasional
+background-load outliers. Each series uses the same checkout and Python, and
+the stdlib cache was warm; the first load after clearing `XDG_CACHE_HOME` was
+not measured separately. The clone is `bin/direnv` 2.38.2, byte-identical to
+the installed 2.38.2-5 package (`sha256` of `bin/direnv` and `/usr/bin/direnv`
+match). The reference is direnv v2.38.2 built from the read-only `upstream/`
+clone at tag `v2.38.2` (commit `28a73d1`) with Go 1.27.4 and `CGO_ENABLED=0`.
+
+Reproduce the startup floor and the export/xonsh tables with:
+
+```bash
+(cd upstream && CGO_ENABLED=0 go build -o /tmp/direnv-real .)
+tools/benchmark.sh --reference /tmp/direnv-real --xonsh
+```
+
+The script builds its own scratch tree and XDG directories (the user's direnv
+data is not touched) and prints Markdown in the layout below. Under MSYS2, pass
+the native reference instead (`--reference /path/to/native/direnv.exe`).
+
+Targets for later changes: **< 250 ms** for the common `cd` (A, D, D2, E) and
+**< 1 s** for a project load (B).
+
+### Omarchy (native Linux)
+
+- Omarchy / Arch Linux, kernel 7.2.15-4-omarchy
+- Python 3.14.8 (`/usr/bin/python3`)
+- GNU bash 5.3.20
+- xonsh 0.24.2
+- Clone: `bin/direnv` 2.38.2, `sha256` identical to the installed 2.38.2-5
+  package
+- Reference: direnv v2.38.2 built with Go 1.27.4 (`CGO_ENABLED=0`), native
+  Linux binary
+- Measured 2026-11-30
+
+#### Startup floor
+
+| Command | min | median | max |
+| --- | ---: | ---: | ---: |
+| `bash -c :` | 0 | 0 | 0 |
+| `python3 -c pass` | 7 | 7 | 7 |
+| `python3 -c "import ..."` (the modules `bin/direnv` imports) | 31 | 31 | 32 |
+| `python3 -c "compile(...)"` (the clone script alone) | 22 | 22 | 23 |
+| `python3 /usr/bin/direnv version` | 44 | 46 | 48 |
+| `direnv version` (through the shebang) | 45 | 47 | 49 |
+
+Compiling the 80 KB `bin/direnv` script alone costs about 15 ms over a bare
+interpreter (22 ms vs 7 ms for `python3 -c pass`), and importing the startup
+modules about 24 ms (31 ms vs 7 ms). Together with the 7 ms interpreter start
+they account for the ~47 ms floor; the command dispatch itself is negligible.
+
+#### `export` by scenario
+
+| Scenario | clone | real direnv v2.38.2 |
+| --- | ---: | ---: |
+| A: no `.envrc`, no state | 47 (46-48) | 1 (0-1) |
+| B: authorized `.envrc`, first load | 196 (192-199) | 11 (10-11) |
+| C: unauthorized `.envrc` | 47 (45-49) | 1 (1-1) |
+| D: unchanged `.envrc`, state loaded | 47 (46-48) | 1 (1-1) |
+| D2: inherited `.envrc` from a subdirectory | 47 (45-48) | 1 (1-1) |
+| E: unload | 46 (45-49) | 1 (1-1) |
+
+Median (min-max), milliseconds. Scenario A runs in a directory outside any
+tree that contains `.envrc`.
+
+The no-`.envrc`, unauthorized, unchanged and unload cases are ~47 ms,
+essentially the `direnv version` floor: the early return in `cmd_export` is
+working and bash is not started. A first load is ~196 ms, about 4x the floor
+and ~185 ms above the native reference (11 ms): that difference is the cost of
+starting bash and evaluating the `.envrc`, since the content is just
+`export FOO=bar`. This is the same shape as the MSYS2 results, at a lower
+absolute cost.
+
+#### `cd` latency in xonsh
+
+Hook installed with `execx($(direnv hook xonsh))`, xonsh 0.24.2, 20 runs:
+
+| Transition | min | median | max |
+| --- | ---: | ---: | ---: |
+| Enter a project (load) | 218 | 220 | 227 |
+| Leave a project (unload) | 72 | 72 | 73 |
+| Between two project subdirectories (warm) | 69 | 72 | 73 |
+| Between two directories with no `.envrc` | 70 | 71 | 72 |
+| First `cd` after starting xonsh (load, 20 separate shells) | 219 | 220 | 227 |
+
+The hook adds ~24-25 ms over the corresponding `export` scenario (220 vs
+196 ms for a load, 72 vs 47 ms for unload and no-`.envrc`). All common
+transitions are within the < 250 ms target and the load within the < 1 s
+target. The first `cd` is not measurably slower than a warm load; "first cd"
+means the first one after starting xonsh, with the stdlib cache already warm.
+
+### MSYS2 (msys)
+
+- Windows 11 build 26300, MSYS2 `msys2-runtime` 3.6.12, `MSYSTEM=MSYS`
+- msys Python 3.14.10 (`/usr/bin/python3`)
+- GNU bash 5.3.20 (msys)
+- xonsh 0.25.0 (msys)
+- Clone: installed `direnv` 2.38.2-4 build (`sha256` matches `bin/direnv`);
+  the runtime code is unchanged in 2.38.2-5
+- Reference: direnv v2.38.2 built as a native Windows exe with UCRT64 Go
+  1.27.4 (`CGO_ENABLED=0`)
+- WSL2 cross-check (historical, not the native Omarchy baseline): Arch Linux
+  clone copied from the working tree to `/tmp` (ext4), kernel
+  6.18.58.1-microsoft-standard-WSL2, Python 3.14.10, GNU bash 5.3.20
+- Measured 2026-11-30
+
+The MSYS2 machine was not otherwise idle; no run was discarded.
+
+#### Startup floor
+
+| Command | min | median | max |
+| --- | ---: | ---: | ---: |
+| `bash -c :` | 19 | 20 | 21 |
+| `python3 -c pass` | 36 | 38 | 42 |
+| `python3 -c "import ..."` (the modules `bin/direnv` imports) | 114 | 119 | 125 |
+| `python3 /usr/bin/direnv version` | 150 | 155 | 162 |
+| `direnv version` (through the shebang) | 159 | 165 | 171 |
+
+Compiling the 80 KB `bin/direnv` script alone
+(`compile(open(...).read(), ...)`) takes about 71 ms median, and importing the
+startup modules about 80 ms over a bare interpreter. Together they account for
+most of the ~165 ms floor; the command dispatch itself is negligible.
+
+#### `export` by scenario
+
+| Scenario | MSYS2 clone | WSL2 cross-check (historical) | native reference (Windows) |
+| --- | ---: | ---: | ---: |
+| A: no `.envrc`, no state | 164 (158-172) | 54 (51-64) | 23 (21-26) |
+| B: authorized `.envrc`, first load | 760 (752-787) | 221 (212-236) | 210 (184-232) |
+| C: unauthorized `.envrc` | 166 (161-171) | 52 (50-56) | 23 (22-40) |
+| D: unchanged `.envrc`, state loaded | 166 (162-175) | 52 (50-58) | 23 (21-39) |
+| D2: inherited `.envrc` from a subdirectory | 165 (161-176) | 52 (48-57) | 23 (22-39) |
+| E: unload | 164 (159-172) | 52 (50-57) | 23 (21-39) |
+
+Median (min-max), milliseconds. Scenario A runs in a directory outside any
+tree that contains `.envrc`. The WSL2 column was measured from the Windows
+host before native Omarchy results were recorded; it is not part of the
+Omarchy table above.
+
+The ~0.83 s figure in the previous performance note is scenario B (first load
+or reload), not the cost of every `cd`. The no-`.envrc`, unchanged and unload
+cases are ~0.16 s, essentially the `direnv version` floor: the early return in
+`cmd_export` is working. The fast path is already at the floor (A 164 ms vs
+`direnv version` 165 ms), so the fast-path issue is closed by the data rather
+than by a code change.
+
+Scenario B is ~760 ms on MSYS2, against ~210 ms for the native reference. The
+`.envrc` content is just `export FOO=bar`, so the difference is not the clone's
+parsing work: the remaining gap points to the Cygwin process/fork path used to
+start bash from the Python process. The WSL2 clone loads in ~221 ms, close to
+the native reference, which confirms the cost is specific to MSYS2.
+
+A shell-hook pre-check could avoid starting the clone at all when there is no
+`.envrc` and no `DIRENV_DIFF`, but it would duplicate discovery logic and is a
+separate change; the benchmark does not justify changing the clone's fast path.
+
+#### `cd` latency in xonsh
+
+Hook installed with `execx($(direnv hook xonsh))`, xonsh 0.25.0, 20 runs:
+
+| Transition | min | median | max |
+| --- | ---: | ---: | ---: |
+| Enter a project (load) | 769 | 780 | 808 |
+| Leave a project (unload) | 192 | 197 | 202 |
+| Between two project subdirectories (warm) | 194 | 201 | 208 |
+| Between two directories with no `.envrc` | 190 | 197 | 204 |
+| First `cd` after starting xonsh (load, 20 separate shells) | 757 | 775 | 821 |
+
+The hook adds ~20-35 ms over the corresponding `export` scenario. The first
+`cd` is not measurably slower than a warm load; "first cd" means the first one
+after starting xonsh, with the stdlib cache already warm.
 
 ## Known differences
 
