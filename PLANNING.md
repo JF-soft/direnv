@@ -10,8 +10,9 @@ and bash suites and the project tests (see `BASELINE.md`).
 
 `v2.38.2-5` is the current release: it ships the AUR and MSYS2 packages, the
 deterministic source tarball, the xonsh hook, and the MSYS2 symlink fix.
-Remaining work is limited to the PowerShell hook and the additional upstream
-shells that are outside the required suite.
+Remaining work is the PowerShell hook, the additional upstream shells that
+are outside the required suite, and the startup-performance follow-ups
+(#21, #22).
 
 ## Completed
 
@@ -125,11 +126,34 @@ shells that are outside the required suite.
   `systemd`.
 - [ ] #16 Fix the tcsh export escaping for control characters, UTF-8, and `"`
   values (inherited from upstream; not covered by `test/direnv-test.tcsh`).
+- [ ] #21 Reduce the startup floor with lazy imports and no
+  `dataclasses`/`typing`.
+- [ ] #22 Avoid recompiling `bin/direnv` on every start with a precompiled
+  module (depends on #21).
+
+### Performance follow-up
+
+The startup floor is the main remaining performance cost (see `BASELINE.md`,
+"Benchmarks"). The test protocol for #21 and #22 is the same as the baseline:
+
+- 20 runs per measurement, min / median / max, with `tools/benchmark.sh`.
+- Run on native Omarchy and on MSYS2 with the same checkout and Python.
+- Before/after startup floor and scenarios A-E recorded in `BASELINE.md`.
+- Full suites before and after: `tools/run-upstream-tests.sh all` and
+  `python3 -m unittest discover tests`.
+- No scenario may regress by more than 5%.
+
+Cython was evaluated on Omarchy before filing the issues: a compiled module
+starts in 35 ms, the same as a `.pyc` (35 ms) and below the 47 ms source
+script, but it fails the upstream bash suite at `rm`/unload, needs gcc and
+Cython at build time, and produces a platform-specific binary. It is
+therefore not used; #22 covers the `.pyc`/zipapp path with the standard
+library only.
 
 Issues #1-#8, #10, #12-#15, and #17-#20 are closed and recorded in
-Completed. Issue tracking lives in https://github.com/JF-soft/direnv/issues;
-this file is the project plan, and each pending item is mirrored in its
-issue.
+Completed; #21 and #22 are the open performance follow-ups. Issue tracking
+lives in https://github.com/JF-soft/direnv/issues; this file is the project
+plan, and each pending item is mirrored in its issue.
 
 ## Known limitations
 
@@ -138,6 +162,8 @@ issue.
   #11).
 - The tcsh export escape defect is inherited from upstream and tracked in
   #16.
+- The startup floor is dominated by the Python interpreter, imports and the
+  per-run compilation of the script; #21 and #22 address it.
 - The upstream Go unit tests do not apply to this clone.
 - The real direnv baselines on Linux and MSYS2 are recorded in `BASELINE.md`;
   under MSYS2 the native Windows reference fails for platform reasons, and
