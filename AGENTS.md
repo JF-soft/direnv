@@ -45,8 +45,11 @@ bin/direnv      # the clone, executable, named `direnv` (tests invoke it by name
 tests/          # project tests (unittest) and tests/upstream/test, a verbatim
                 # copy of the upstream acceptance suite
 man/            # man pages (direnv.1 adapted from upstream; stdlib/fetchurl copied)
+docs/           # benchmark plan (issues-benchmarks.md; the measured results
+                # live in BASELINE.md)
 tools/          # helper scripts (make-dist.sh builds the source tarball;
                 # run-upstream-tests.sh stages and runs the vendored suite;
+                # benchmark.sh measures startup/export/cd latency;
                 # tcsh-escape-check.sh reproduces the tcsh escape analysis)
 aur/            # AUR packaging: PKGBUILD, builds from the source tarball
 msys2/          # MSYS2 packaging for the MSYS environment (MSYSTEM=MSYS):
