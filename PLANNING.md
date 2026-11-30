@@ -93,9 +93,11 @@ project tests (see BASELINE.md).
   direnv-2.38.2-4 from the release asset; `check()` runs the project and
   upstream suites from the tarball, and the installed binary finds
   `/usr/share/direnv/stdlib.sh`, generates the hook and `exec`s with the
-  loaded environment). The `noextract`/`prepare` symlink fix is in the
-  working-tree recipe (`daa534e`) but not in tag `v2.38.2-4`; it must ship in
-  the next pkgrel.
+  loaded environment). The `noextract`/`prepare` symlink fix missed tag
+  `v2.38.2-4` and ships in `v2.38.2-5` together with `python>=3.11`;
+  validated by building and installing 2.38.2-5 from the release tarball
+  (31 project tests and the stdlib/bash suites pass, and the installed files
+  are byte-identical to the working tree).
 
 ### Remaining compatibility work
 
