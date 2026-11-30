@@ -121,10 +121,11 @@ median / max in milliseconds (the median is the lower middle value of an even
 run series). No run was discarded; the maxima include occasional
 background-load outliers. Each series uses the same checkout and Python, and
 the stdlib cache was warm; the first load after clearing `XDG_CACHE_HOME` was
-not measured separately. The clone is `bin/direnv` 2.38.2, byte-identical to
-the installed 2.38.2-5 package (`sha256` of `bin/direnv` and `/usr/bin/direnv`
-match). The reference is direnv v2.38.2 built from the read-only `upstream/`
-clone at tag `v2.38.2` (commit `28a73d1`) with Go 1.27.4 and `CGO_ENABLED=0`.
+not measured separately. The clone is `bin/direnv` 2.38.2 from the working
+tree; the Omarchy numbers were measured after the lazy-import change (#21),
+the MSYS2 numbers come from the 2.38.2-4 package, before it. The reference is
+direnv v2.38.2 built from the read-only `upstream/` clone at tag `v2.38.2`
+(commit `28a73d1`) with Go 1.27.4 and `CGO_ENABLED=0`.
 
 Reproduce the startup floor and the export/xonsh tables with:
 
@@ -146,8 +147,8 @@ Targets for later changes: **< 250 ms** for the common `cd` (A, D, D2, E) and
 - Python 3.14.8 (`/usr/bin/python3`)
 - GNU bash 5.3.20
 - xonsh 0.24.2
-- Clone: `bin/direnv` 2.38.2, `sha256` identical to the installed 2.38.2-5
-  package
+- Clone: `bin/direnv` 2.38.2 from the working tree, with the lazy imports of
+  #21 (the installed 2.38.2-5 package is the build before it)
 - Reference: direnv v2.38.2 built with Go 1.27.4 (`CGO_ENABLED=0`), native
   Linux binary
 - Measured 2026-11-30
@@ -157,53 +158,57 @@ Targets for later changes: **< 250 ms** for the common `cd` (A, D, D2, E) and
 | Command | min | median | max |
 | --- | ---: | ---: | ---: |
 | `bash -c :` | 0 | 0 | 0 |
-| `python3 -c pass` | 7 | 7 | 7 |
-| `python3 -c "import ..."` (the modules `bin/direnv` imports) | 31 | 31 | 32 |
-| `python3 -c "compile(...)"` (the clone script alone) | 22 | 22 | 23 |
-| `python3 /usr/bin/direnv version` | 44 | 46 | 48 |
-| `direnv version` (through the shebang) | 45 | 47 | 49 |
+| `python3 -c pass` | 7 | 8 | 8 |
+| `python3 -c "import ..."` (the modules `bin/direnv` used to import) | 31 | 32 | 33 |
+| `python3 -c "compile(...)"` (the clone script alone) | 23 | 23 | 24 |
+| `python3 <clone> version` | 22 | 23 | 24 |
+| `direnv version` (through the shebang) | 23 | 23 | 23 |
 
-Compiling the 80 KB `bin/direnv` script alone costs about 15 ms over a bare
-interpreter (22 ms vs 7 ms for `python3 -c pass`), and importing the startup
-modules about 24 ms (31 ms vs 7 ms). Together with the 7 ms interpreter start
-they account for the ~47 ms floor; the command dispatch itself is negligible.
+After #21 (lazy imports, plain classes instead of `dataclasses`, `X | None`
+instead of `typing`, bash resolved on first use) the floor fell from 47 ms to
+23 ms. What remains is the 7-8 ms interpreter start plus ~15 ms to compile the
+80 KB script on every invocation: the deferred modules (`json`, `re`,
+`subprocess`, `shutil`, `hashlib`, `tempfile`, `base64`, `zlib`) are no longer
+imported by the common paths. The import line still measures the old eager
+set, so it is a reference point, not what the clone now imports.
 
 #### `export` by scenario
 
-| Scenario | clone | real direnv v2.38.2 |
-| --- | ---: | ---: |
-| A: no `.envrc`, no state | 47 (46-48) | 1 (0-1) |
-| B: authorized `.envrc`, first load | 196 (192-199) | 11 (10-11) |
-| C: unauthorized `.envrc` | 47 (45-49) | 1 (1-1) |
-| D: unchanged `.envrc`, state loaded | 47 (46-48) | 1 (1-1) |
-| D2: inherited `.envrc` from a subdirectory | 47 (45-48) | 1 (1-1) |
-| E: unload | 46 (45-49) | 1 (1-1) |
+| Scenario | clone | before #21 | real direnv v2.38.2 |
+| --- | ---: | ---: | ---: |
+| A: no `.envrc`, no state | 24 (22-25) | 47 (46-48) | 1 (0-1) |
+| B: authorized `.envrc`, first load | 128 (127-130) | 196 (192-199) | 11 (10-11) |
+| C: unauthorized `.envrc` | 31 (30-32) | 47 (45-49) | 1 (1-1) |
+| D: unchanged `.envrc`, state loaded | 31 (31-32) | 47 (46-48) | 1 (1-1) |
+| D2: inherited `.envrc` from a subdirectory | 31 (30-32) | 47 (45-48) | 1 (1-1) |
+| E: unload | 31 (31-33) | 46 (45-49) | 1 (1-1) |
 
 Median (min-max), milliseconds. Scenario A runs in a directory outside any
 tree that contains `.envrc`.
 
-The no-`.envrc`, unauthorized, unchanged and unload cases are ~47 ms,
-essentially the `direnv version` floor: the early return in `cmd_export` is
-working and bash is not started. A first load is ~196 ms, about 4x the floor
-and ~185 ms above the native reference (11 ms): that difference is the cost of
-starting bash and evaluating the `.envrc`, since the content is just
-`export FOO=bar`. This is the same shape as the MSYS2 results, at a lower
-absolute cost.
+The no-`.envrc` case dropped to 24 ms, the startup floor, because `cmd_export`
+returns before any deferred module is needed. The unauthorized, unchanged and
+unload cases are ~31 ms: they still parse `DIRENV_WATCHES` and check file
+times, which pulls in the gzenv code (`json`, `zlib`, `base64`), but they no
+longer pay for `subprocess`, `shutil`, `hashlib`, `tempfile`, `dataclasses` or
+`typing`. A first load is ~128 ms, down from ~196 ms; bash and the `.envrc`
+evaluation now dominate, as in the native reference at 11 ms. All scenarios
+improved by 34-50% and none regressed.
 
 #### `cd` latency in xonsh
 
 Hook installed with `execx($(direnv hook xonsh))`, xonsh 0.24.2, 20 runs:
 
-| Transition | min | median | max |
-| --- | ---: | ---: | ---: |
-| Enter a project (load) | 218 | 220 | 227 |
-| Leave a project (unload) | 72 | 72 | 73 |
-| Between two project subdirectories (warm) | 69 | 72 | 73 |
-| Between two directories with no `.envrc` | 70 | 71 | 72 |
-| First `cd` after starting xonsh (load, 20 separate shells) | 219 | 220 | 227 |
+| Transition | min | median | max | before #21 (median) |
+| --- | ---: | ---: | ---: | ---: |
+| Enter a project (load) | 151 | 156 | 161 | 220 |
+| Leave a project (unload) | 54 | 57 | 58 | 72 |
+| Between two project subdirectories (warm) | 54 | 55 | 58 | 72 |
+| Between two directories with no `.envrc` | 45 | 47 | 49 | 71 |
+| First `cd` after starting xonsh (load, 20 separate shells) | 150 | 155 | 157 | 220 |
 
-The hook adds ~24-25 ms over the corresponding `export` scenario (220 vs
-196 ms for a load, 72 vs 47 ms for unload and no-`.envrc`). All common
+The hook adds ~23-28 ms over the corresponding `export` scenario depending on
+the case (156 vs 128 ms for a load, 47 vs 24 ms for no-`.envrc`). All common
 transitions are within the < 250 ms target and the load within the < 1 s
 target. The first `cd` is not measurably slower than a warm load; "first cd"
 means the first one after starting xonsh, with the stdlib cache already warm.

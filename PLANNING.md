@@ -118,6 +118,12 @@ are outside the required suite, and the startup-performance follow-ups
   (kernel 7.2.15-4-omarchy, xonsh 0.24.2). Targets: < 250 ms for the common
   `cd`, < 1 s for a project load. The plan was filed as #17-#20 and closed
   with the results.
+- [x] #21 Reduce the startup floor with lazy imports and no
+  `dataclasses`/`typing`: deferred the expensive modules, replaced the
+  dataclasses with plain classes, removed `typing`, and resolved bash on
+  first use. On Omarchy the floor fell from 47 to 23 ms, scenario A from 47
+  to 24 ms and the first load from 196 to 128 ms; the full suite still
+  passes. Recorded in `BASELINE.md`, "Benchmarks".
 
 ## Pending
 
@@ -126,15 +132,21 @@ are outside the required suite, and the startup-performance follow-ups
   `systemd`.
 - [ ] #16 Fix the tcsh export escaping for control characters, UTF-8, and `"`
   values (inherited from upstream; not covered by `test/direnv-test.tcsh`).
-- [ ] #21 Reduce the startup floor with lazy imports and no
-  `dataclasses`/`typing`.
 - [ ] #22 Avoid recompiling `bin/direnv` on every start with a precompiled
-  module (depends on #21).
+  module (depends on #21, which is done).
 
 ### Performance follow-up
 
-The startup floor is the main remaining performance cost (see `BASELINE.md`,
-"Benchmarks"). The test protocol for #21 and #22 is the same as the baseline:
+#21 (lazy imports) is implemented: the deferred modules (`json`, `re`,
+`subprocess`, `shutil`, `hashlib`, `tempfile`, `base64`, `zlib`), plain
+classes instead of `dataclasses`, `X | None` instead of `typing`, and a bash
+path resolved on first use. On Omarchy the startup floor went from 47 ms to
+23 ms, scenario A from 47 to 24 ms, the first load from 196 to 128 ms, and the
+other scenarios from ~47 to ~31 ms; the xonsh `cd` latencies fell by the same
+proportions. All upstream suites and the project tests pass. The results are
+in `BASELINE.md`, "Benchmarks".
+
+The test protocol for the remaining #22 work is the same as the baseline:
 
 - 20 runs per measurement, min / median / max, with `tools/benchmark.sh`.
 - Run on native Omarchy and on MSYS2 with the same checkout and Python.
@@ -150,10 +162,10 @@ Cython at build time, and produces a platform-specific binary. It is
 therefore not used; #22 covers the `.pyc`/zipapp path with the standard
 library only.
 
-Issues #1-#8, #10, #12-#15, and #17-#20 are closed and recorded in
-Completed; #21 and #22 are the open performance follow-ups. Issue tracking
-lives in https://github.com/JF-soft/direnv/issues; this file is the project
-plan, and each pending item is mirrored in its issue.
+Issues #1-#8, #10, #12-#15, and #17-#21 are closed and recorded in
+Completed; #22 is the open performance follow-up. Issue tracking lives in
+https://github.com/JF-soft/direnv/issues; this file is the project plan, and
+each pending item is mirrored in its issue.
 
 ## Known limitations
 
