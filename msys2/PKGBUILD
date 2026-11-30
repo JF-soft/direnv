@@ -23,7 +23,7 @@ license=('spdx:MIT')
 depends=('python>=3.11' 'bash')
 
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver-$pkgrel/$pkgname-$pkgver.tar.gz")
-sha256sums=('7f385e1060d30d2710be5b10490b8171919ddc0c9241920f031a15bf137d2935')
+sha256sums=('0218ec846356a16755a9a66db56b1d2ce04ca44f9f011351b1d3b49272a760f3')
 
 # The release tarball contains the vendored suite's POSIX symlinks. makepkg
 # extracts with bsdtar (libarchive), which cannot create symlinks on Windows
