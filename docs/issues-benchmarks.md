@@ -2,8 +2,16 @@
 
 Four issues, ordered from the most basic measurement to the work that depends
 on the results. Suggested labels for all of them: `performance`, `msys2`,
-`benchmark`. The procedures are kept for repeatability; the results of the
-first run are in `BASELINE.md`.
+`benchmark`.
+
+> **Status (2026-11-30):** the four procedures were filed as
+> [#17](https://github.com/JF-soft/direnv/issues/17),
+> [#18](https://github.com/JF-soft/direnv/issues/18),
+> [#19](https://github.com/JF-soft/direnv/issues/19) and
+> [#20](https://github.com/JF-soft/direnv/issues/20), then closed as
+> completed after the first run. The measured results are in `BASELINE.md`;
+> `tools/benchmark.sh` reproduces them. This file is kept as the design
+> record.
 
 Dependencies:
 
@@ -57,7 +65,7 @@ the unauthorized `.envrc` scenario exits non-zero by design.
 
 ---
 
-## Issue 1 — Measure the process-startup floor on MSYS2
+## Issue 1 — Measure the process-startup floor on MSYS2 (#17)
 
 ### Context
 
@@ -95,7 +103,7 @@ expensive imports.
 
 ---
 
-## Issue 2 — Benchmark `direnv export json` by scenario
+## Issue 2 — Benchmark `direnv export json` by scenario (#18)
 
 *Depends on: "Measure the process-startup floor on MSYS2".*
 
@@ -141,7 +149,7 @@ Measure three targets with the same helper and the same scenarios:
 
 ---
 
-## Issue 3 — Measure end-to-end `cd` latency in xonsh
+## Issue 3 — Measure end-to-end `cd` latency in xonsh (#19)
 
 *Depends on: "Benchmark `direnv export json` by scenario" (to separate the
 cost of `export` from the cost of the shell integration).*
@@ -206,7 +214,7 @@ it in `n` fresh xonsh processes instead of `n` times in one process;
 
 ---
 
-## Issue 4 — Reduce latency when there is no `.envrc` (fast path)
+## Issue 4 — Reduce latency when there is no `.envrc` (fast path) (#20)
 
 *Depends on: issues 1 and 2. Do this one only if the data justify it.*
 

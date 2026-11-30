@@ -113,7 +113,8 @@ shells that are outside the required suite.
 - [x] Measure the MSYS2 startup floor, `export` scenarios and xonsh `cd`
   latency against the native Go reference, record them in `BASELINE.md`, and
   add `tools/benchmark.sh` to reproduce them. Targets: < 250 ms for the
-  common `cd`, < 1 s for a project load.
+  common `cd`, < 1 s for a project load. The plan was filed as #17-#20 and
+  closed with the results.
 
 ## Pending
 
@@ -123,9 +124,10 @@ shells that are outside the required suite.
 - [ ] #16 Fix the tcsh export escaping for control characters, UTF-8, and `"`
   values (inherited from upstream; not covered by `test/direnv-test.tcsh`).
 
-Issues #1-#8, #10, and #12-#15 are closed and recorded in Completed. Issue
-tracking lives in https://github.com/JF-soft/direnv/issues; this file is the
-project plan, and each pending item is mirrored in its issue.
+Issues #1-#8, #10, #12-#15, and #17-#20 are closed and recorded in
+Completed. Issue tracking lives in https://github.com/JF-soft/direnv/issues;
+this file is the project plan, and each pending item is mirrored in its
+issue.
 
 ## Known limitations
 
