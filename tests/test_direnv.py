@@ -232,6 +232,39 @@ class DirenvTestCase(unittest.TestCase):
         result = self.run_direnv("export", "bash")
         self.assertIn("export HELLO=$'world';", result.stdout)
 
+    def test_export_without_envrc_does_not_start_bash(self) -> None:
+        """The no-.envrc, no-state fast path must not spawn bash.
+
+        That early return is what keeps the common cd close to the
+        interpreter startup floor (see the benchmarks in BASELINE.md).
+        """
+        real_bash = shutil.which("bash")
+        self.assertIsNotNone(real_bash)
+        marker = self.base / "bash-ran"
+        wrapper = self.base / "bash-wrapper"
+        wrapper.write_text(
+            "#!/bin/sh\n"
+            'printf "ran\\n" >> "$DIRENV_TEST_BASH_MARKER"\n'
+            f'exec "{real_bash}" "$@"\n',
+            encoding="utf-8",
+        )
+        wrapper.chmod(0o755)
+        env = dict(self.env)
+        env["DIRENV_BASH"] = str(wrapper)
+        env["DIRENV_TEST_BASH_MARKER"] = str(marker)
+
+        result = self.run_direnv("export", "json", env=env)
+        self.assertEqual(result.stdout, "")
+        self.assertFalse(marker.exists(), "export started bash without a .envrc")
+
+        # Positive control: with an authorized .envrc the wrapper runs, so the
+        # assertion above is not vacuous.
+        (self.project / ".envrc").write_text("export FASTPATH=1\n", encoding="utf-8")
+        self.allow()
+        data = self.export_json(env)
+        self.assertEqual(data.get("FASTPATH"), "1")
+        self.assertTrue(marker.exists())
+
     def test_disable(self) -> None:
         (self.project / ".envrc").write_text("export HELLO=world\n", encoding="utf-8")
         self.allow()

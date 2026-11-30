@@ -32,8 +32,9 @@ project tests (see BASELINE.md).
 - [x] Run the upstream elvish suite successfully (elvish 0.21.0).
 - [x] Run the upstream zsh suite successfully (zsh 5.9.2).
 - [x] Run the upstream tcsh suite successfully (tcsh 6.24.16).
-- [x] Add project tests in `tests/test_direnv.py` (30 tests, including the
-  JSON flow used by the xonsh hook).
+- [x] Add project tests in `tests/test_direnv.py` (31 tests, including the
+  JSON flow used by the xonsh hook and the no-`.envrc` fast path that must
+  not start bash).
 - [x] Add `PKGBUILD` and verify that `makepkg` builds the package.
 - [x] Add the MSYS2 packaging in `msys2/PKGBUILD` for the `MSYSTEM=MSYS`
   environment (mirrors the AUR layout: `/usr/bin/direnv`,
@@ -52,6 +53,10 @@ project tests (see BASELINE.md).
   from `PKGBUILD` `check()` through `tools/run-upstream-tests.sh`.
 - [x] Translate development artifacts (comments, console messages, docs) to
   English.
+- [x] Measure the MSYS2 startup floor, `export` scenarios and xonsh `cd`
+  latency against the native Go reference, record them in `BASELINE.md`, and
+  add `tools/benchmark.sh` to reproduce them. Targets: < 250 ms for the
+  common `cd`, < 1 s for a project load.
 
 ## Pending
 
@@ -88,7 +93,9 @@ project tests (see BASELINE.md).
   direnv-2.38.2-4 from the release asset; `check()` runs the project and
   upstream suites from the tarball, and the installed binary finds
   `/usr/share/direnv/stdlib.sh`, generates the hook and `exec`s with the
-  loaded environment).
+  loaded environment). The `noextract`/`prepare` symlink fix is in the
+  working-tree recipe (`daa534e`) but not in tag `v2.38.2-4`; it must ship in
+  the next pkgrel.
 
 ### Remaining compatibility work
 

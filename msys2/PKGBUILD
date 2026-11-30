@@ -18,8 +18,9 @@ pkgdesc="Compatible direnv clone written in Python (standard library only)"
 arch=('any')
 url="https://github.com/JF-soft/direnv"
 license=('spdx:MIT')
-# msys python (3.14) already satisfies the 3.11 requirement (tomllib).
-depends=('python' 'bash')
+# Python 3.11+ is required for tomllib (direnv.toml); the msys python (3.14)
+# satisfies it.
+depends=('python>=3.11' 'bash')
 
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver-$pkgrel/$pkgname-$pkgver.tar.gz")
 sha256sums=('7f385e1060d30d2710be5b10490b8171919ddc0c9241920f031a15bf137d2935')

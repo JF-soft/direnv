@@ -17,8 +17,11 @@ from upstream without modifications.
   - `test/stdlib.bash` (which includes `strict_env_test.bash`)
   - `test/direnv-test.fish`, `test/direnv-test.elv`, `test/direnv-test.zsh`,
     and `test/direnv-test.tcsh`
-- `BASELINE.md` records the same suites against the real direnv v2.38.2.
-- `PLANNING.md` tracks pending work (Windows/MSYS2 stage, remaining shells).
+- `BASELINE.md` records the same suites against the real direnv v2.38.2 on
+  Linux; under MSYS2 the native Windows reference fails the platform-specific
+  `dotenv_fifo` and `space dir` cases, while the clone passes them.
+- `PLANNING.md` tracks the remaining work: PowerShell (#9) and the other
+  upstream shells (#11). The MSYS2 port is validated (see `BASELINE.md`).
 
 ## Requirements
 
@@ -27,34 +30,65 @@ from upstream without modifications.
   `tomllib` when a `direnv.toml` or `config.toml` exists).
 - `bash`
 
-The package declares `python>=3.11` in its `depends` (see `aur/PKGBUILD`). Go is
-not required to run the clone; it is only used to build the reference direnv
-for `BASELINE.md`.
+Both packages declare `python>=3.11` and `bash` in `depends` (see
+`aur/PKGBUILD` and `msys2/PKGBUILD`). Go is not required to run the clone; it
+is only used to build the reference direnv for `BASELINE.md`.
 
 ## Installation
 
-Arch: the `aur/PKGBUILD` downloads the source tarball from the GitHub
-releases and builds the package (`check()` runs the project tests and the
-required upstream stdlib/bash suites):
+### Arch
+
+The `aur/PKGBUILD` downloads the source tarball from the GitHub releases and
+builds the package (`check()` runs the project tests and the required upstream
+stdlib/bash suites):
 
 ```bash
 (cd aur && makepkg -si)
 ```
 
-To package local changes that are not released yet, generate the tarball
-first (it also refreshes the `sha256sums` in the PKGBUILD):
+To package local changes that are not released yet, generate the tarball first
+(it also refreshes the `sha256sums` in the PKGBUILD). Run this from Linux, not
+from the Windows checkout:
 
 ```bash
 tools/make-dist.sh
 (cd aur && makepkg -si)
 ```
 
-This installs `direnv` into `/usr/bin`, `stdlib.sh` into `/usr/share/direnv/`,
-and the man pages into `/usr/share/man/man1/` (`direnv(1)`, `direnv-stdlib(1)`,
-`direnv-fetchurl(1)`).
+### MSYS2 (MSYS environment)
+
+The `msys2/PKGBUILD` consumes the same release tarball and installs the same
+layout under `/usr`. Build it from an `MSYSTEM=MSYS` shell, not from UCRT64 or
+another MinGW environment:
+
+```bash
+(cd msys2 && makepkg -si)
+```
+
+`bsdtar` (makepkg's extractor) cannot create the vendored symlinks on Windows,
+so the recipe skips the default extraction and unpacks the tarball with the msys
+`tar` and `MSYS=winsymlinks:sys` in `prepare()`. `tools/make-dist.sh` refuses
+to run on Windows; to package unreleased changes, generate the tarball from a
+Linux or WSL2 checkout, or use the release asset.
+
+Both packages install `direnv` into `/usr/bin`, `stdlib.sh` into
+`/usr/share/direnv/`, and the man pages into `/usr/share/man/man1/`
+(`direnv(1)`, `direnv-stdlib(1)`, `direnv-fetchurl(1)`).
 
 Manual: copy `bin/direnv` somewhere in your `PATH` and keep `stdlib.sh` next to
 it (or in `/usr/share/direnv/`).
+
+After installing, wire the hook for your shell; see [Shell setup](#shell-setup):
+
+```bash
+# bash
+eval "$(direnv hook bash)"
+```
+
+```python
+# xonsh (~/.xonshrc)
+execx($(direnv hook xonsh))
+```
 
 ## Quick start
 
