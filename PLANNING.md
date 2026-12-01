@@ -8,18 +8,21 @@ tcsh suites on Linux (Omarchy during initial development; WSL2 for the
 cross-checks from Windows). The MSYS2 `msys` port passes the required stdlib
 and bash suites and the project tests (see `BASELINE.md`).
 
-`v2.38.2-5` is the current release: it ships the AUR and MSYS2 packages, the
-deterministic source tarball, the xonsh hook, and the MSYS2 symlink fix.
-Remaining work is the PowerShell hook, the additional upstream shells that
-are outside the required suite, and the startup-performance follow-ups
-(#21, #22).
+`v2.38.2-5` is the current release. The next release (`v2.38.2-6`) is already
+implemented on `main`: it ships the startup-performance work (#21 lazy
+imports, #22 launcher plus precompiled module) with the startup floor at
+9 ms on Omarchy (down from 47 ms in -5, see `BASELINE.md`); it is pending
+the MSYS2 re-measurement and the release itself. Remaining work is the
+PowerShell hook (#9), the additional upstream shells outside the required
+suite (#11), and the tcsh export escaping inherited from upstream (#16).
 
 ## Completed
 
 ### Core implementation
 
 - [x] Clone upstream direnv into `upstream/` as the reference and sync source.
-- [x] Implement `bin/direnv` in Python using only the standard library.
+- [x] Implement the clone in Python (`lib/direnv_mod.py`, launched by
+  `bin/direnv`) using only the standard library.
 - [x] Implement the direnv state protocol: `DIRENV_DIR`, `DIRENV_FILE`,
   `DIRENV_WATCHES`, `DIRENV_DIFF`, `DIRENV_REQUIRED`.
 - [x] Implement the `gzenv` format (JSON + zlib + base64 URL-safe).
@@ -104,6 +107,7 @@ are outside the required suite, and the startup-performance follow-ups
 - [x] Add `PKGBUILD` and verify that `makepkg` builds the package.
 - [x] Add the MSYS2 packaging in `msys2/PKGBUILD` for the `MSYSTEM=MSYS`
   environment (mirrors the AUR layout: `/usr/bin/direnv`,
+  `/usr/lib/direnv/direnv_mod.py` since 2.38.2-6,
   `/usr/share/direnv/stdlib.sh`, man pages, tests).
 - [x] Add `LICENSE` and `BASELINE.md`.
 - [x] Release `v2.38.2-5` from a deterministic source tarball, with the
@@ -137,26 +141,31 @@ are outside the required suite, and the startup-performance follow-ups
 
 ## Pending
 
+- [ ] Release `v2.38.2-6`: bump `pkgrel` to 6 in both PKGBUILDs, run
+  `tools/make-dist.sh` to refresh the tarball and checksums, tag, and let the
+  release workflow publish the asset. Then re-measure on MSYS2 and close #22.
 - [ ] #9 Complete the PowerShell (`pwsh`) export escaping and hook.
 - [ ] #11 Implement the remaining upstream shells: `gha`, `murex`, `vim`,
   `systemd`.
 - [ ] #16 Fix the tcsh export escaping for control characters, UTF-8, and `"`
   values (inherited from upstream; not covered by `test/direnv-test.tcsh`).
-- [ ] #22 Avoid recompiling `bin/direnv` on every start with a precompiled
-  module (depends on #21, which is done).
+- [ ] #22 Re-measure the startup floor and scenarios on MSYS2 with
+  2.38.2-6 installed (from the checkout and the installed package) to close
+  the acceptance criteria; the Linux side is done.
 
 ### Performance follow-up
 
 #21 (lazy imports) and #22 (precompiled module) are implemented. On Omarchy
-the startup floor went from 47 ms to 9 ms, scenario A from 47 to 9 ms, the
-first load from 196 to 75 ms, and the other scenarios from ~47 to ~18 ms;
-the xonsh `cd` latencies fell by the same proportions. All upstream suites
+the startup floor went from 47 ms (2.38.2-5) to 9 ms (2.38.2-6), scenario A
+from 47 to 9 ms, the first load from 196 to 75 ms, and the other scenarios
+from ~47 to ~18 ms; the xonsh `cd` latencies fell by the same proportions.
+All upstream suites
 and the project tests pass, both from the checkout and from a staged
 install. The results, the evolution table and the #22 prototype comparison
 are in `BASELINE.md`, "Benchmarks".
 
 The remaining #22 work is to re-measure and re-run the suites on MSYS2 with
-the same protocol (it needs the next release installed there):
+2.38.2-6 (it needs the release installed there):
 
 - 20 runs per measurement, min / median / max, with `tools/benchmark.sh`.
 - Before/after startup floor and scenarios A-E recorded in `BASELINE.md`.

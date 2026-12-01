@@ -83,10 +83,12 @@ Measure, in an `msys` shell, the time to start:
 
 1. `bash -c :`
 2. `python3 -c pass`
-3. `python3 -c "..."` importing exactly what `bin/direnv` imports at start-up
-   (`base64`, `hashlib`, `json`, `os`, `re`, `shutil`, `stat`, `subprocess`,
-   `sys`, `tempfile`, `time`, `zlib`, `dataclasses.dataclass`,
-   `typing.Optional`)
+3. `python3 -c "..."` importing exactly what the clone imported eagerly at
+   start-up when this was written (`base64`, `hashlib`, `json`, `os`, `re`,
+   `shutil`, `stat`, `subprocess`, `sys`, `tempfile`, `time`, `zlib`,
+   `dataclasses.dataclass`, `typing.Optional`). Since #21 the module imports
+   these lazily, so the row is a fixed reference point, not the current
+   startup cost
 4. `direnv version` (the cheapest real command of the clone: interpreter,
    imports and argument dispatch, no `.envrc` work)
 

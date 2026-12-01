@@ -121,10 +121,11 @@ median / max in milliseconds (the median is the lower middle value of an even
 run series). No run was discarded; the maxima include occasional
 background-load outliers. Each series uses the same checkout and Python, and
 the stdlib cache was warm; the first load after clearing `XDG_CACHE_HOME` was
-not measured separately. The clone is the 2.38.2 working tree; the Omarchy
-numbers were measured after
+not measured separately. The Omarchy clone is the 2.38.2 working tree that
+becomes the 2.38.2-6 release; its numbers were measured after
 the lazy-import change (#21) and the precompiled-module change (#22), the
-MSYS2 numbers come from the 2.38.2-4 package, before both. The reference is
+MSYS2 numbers come from the 2.38.2-4 package, before both (the runtime code
+is unchanged in 2.38.2-5, and 2.38.2-6 ships #21 and #22). The reference is
 direnv v2.38.2 built from the read-only `upstream/` clone at tag `v2.38.2`
 (commit `28a73d1`) with Go 1.27.4 and `CGO_ENABLED=0`.
 
@@ -148,16 +149,17 @@ Targets for later changes: **< 250 ms** for the common `cd` (A, D, D2, E) and
 - Python 3.14.8 (`/usr/bin/python3`)
 - GNU bash 5.3.20
 - xonsh 0.24.2
-- Clone: 2.38.2 from the working tree with #21 (lazy imports) and #22 (the
-  `bin/direnv` launcher imports `lib/direnv_mod.py`, whose bytecode is
-  precompiled); the installed 2.38.2-5 package is the build before both
+- Clone: the working tree of the upcoming `2.38.2-6` release, with #21 (lazy
+  imports) and #22 (the `bin/direnv` launcher imports `lib/direnv_mod.py`,
+  whose bytecode is precompiled). The current release `2.38.2-5` is the
+  single-file build shown as the baseline column below
 - Reference: direnv v2.38.2 built with Go 1.27.4 (`CGO_ENABLED=0`), native
   Linux binary
 - Measured 2026-11-30 / 2026-12-01
 
 #### Evolution of the floor and the scenarios
 
-| Measurement | 2.38.2-5 (source script) | after #21 | after #22 | real direnv |
+| Measurement | 2.38.2-5 (released) | #21 | 2.38.2-6 (upcoming) | real direnv |
 | --- | ---: | ---: | ---: | ---: |
 | `direnv version` (floor) | 47 | 23 | 9 | 1 |
 | A: no `.envrc`, no state | 47 | 24 | 9 | 1 |
@@ -172,9 +174,14 @@ Targets for later changes: **< 250 ms** for the common `cd` (A, D, D2, E) and
 | xonsh: no `.envrc` | 71 | 47 | 33 | — |
 | xonsh: first `cd` | 220 | 155 | 97 | — |
 
-Medians in ms. #21 made the startup imports lazy (the floor fell by the
-compile and import cost); #22 stopped recompiling the source on every start
-by shipping the module with precompiled bytecode.
+Medians in ms. `2.38.2-6` (the last clone column, measured after #21 and
+#22) improves every scenario over the released `2.38.2-5`: the floor and
+scenario A fall by ~81% (47 → 9 ms), the first load by ~62% (196 → 75 ms),
+the other `export` scenarios by ~62% (~47 → ~18 ms), and the xonsh `cd`
+transitions by 40-56% (220 → 98 ms entering a project, 72 → 43 ms leaving
+it). No scenario regressed. #21 made the startup imports lazy (the floor
+fell by the compile and import cost); #22 stopped recompiling the source on
+every start by shipping the module with precompiled bytecode.
 
 The savings multiply in scenario B: each `.envrc` load runs the clone about
 three times — the parent process, plus two nested invocations made by
@@ -259,8 +266,10 @@ installed).
 - msys Python 3.14.10 (`/usr/bin/python3`)
 - GNU bash 5.3.20 (msys)
 - xonsh 0.25.0 (msys)
-- Clone: installed `direnv` 2.38.2-4 build (`sha256` matches `bin/direnv`);
-  the runtime code is unchanged in 2.38.2-5
+- Clone: installed `direnv` 2.38.2-4 build (`sha256` matches the released
+  `bin/direnv`); the runtime code is unchanged in 2.38.2-5. The upcoming
+  2.38.2-6 (with #21 and #22) is not installed here yet: its MSYS2 numbers
+  are pending and will be added after the release
 - Reference: direnv v2.38.2 built as a native Windows exe with UCRT64 Go
   1.27.4 (`CGO_ENABLED=0`)
 - WSL2 cross-check (historical, not the native Omarchy baseline): Arch Linux
@@ -270,22 +279,30 @@ installed).
 
 The MSYS2 machine was not otherwise idle; no run was discarded.
 
-#### Startup floor
+What 2.38.2-6 will remove on MSYS2, based on this floor: the eager import
+row (~80 ms over the bare interpreter, removed by #21) and the ~71 ms spent
+compiling the source on every start (removed by #22). Because each `.envrc`
+load runs the clone about three times (see the Omarchy section), the
+scenario-B saving should be roughly three times the per-start cost; the
+floor's 165 ms can approach the ~38 ms interpreter start. Both effects will
+be measured with the same protocol when the release is installed.
+
+#### Startup floor (2.38.2-4/-5 build; the 2.38.2-6 numbers are pending)
 
 | Command | min | median | max |
 | --- | ---: | ---: | ---: |
 | `bash -c :` | 19 | 20 | 21 |
 | `python3 -c pass` | 36 | 38 | 42 |
-| `python3 -c "import ..."` (the modules `bin/direnv` imports) | 114 | 119 | 125 |
+| `python3 -c "import ..."` (the modules direnv_mod imported eagerly before #21) | 114 | 119 | 125 |
 | `python3 /usr/bin/direnv version` | 150 | 155 | 162 |
 | `direnv version` (through the shebang) | 159 | 165 | 171 |
 
-Compiling the 80 KB `bin/direnv` script alone
+Compiling the 80 KB source (`lib/direnv_mod.py`, then `bin/direnv`) alone
 (`compile(open(...).read(), ...)`) takes about 71 ms median, and importing the
 startup modules about 80 ms over a bare interpreter. Together they account for
 most of the ~165 ms floor; the command dispatch itself is negligible.
 
-#### `export` by scenario
+#### `export` by scenario (2.38.2-4/-5 build)
 
 | Scenario | MSYS2 clone | WSL2 cross-check (historical) | native reference (Windows) |
 | --- | ---: | ---: | ---: |
@@ -318,7 +335,7 @@ A shell-hook pre-check could avoid starting the clone at all when there is no
 `.envrc` and no `DIRENV_DIFF`, but it would duplicate discovery logic and is a
 separate change; the benchmark does not justify changing the clone's fast path.
 
-#### `cd` latency in xonsh
+#### `cd` latency in xonsh (2.38.2-4/-5 build)
 
 Hook installed with `execx($(direnv hook xonsh))`, xonsh 0.25.0, 20 runs:
 

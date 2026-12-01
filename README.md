@@ -20,14 +20,18 @@ from upstream without modifications.
 - `BASELINE.md` records the same suites against the real direnv v2.38.2 on
   Linux; under MSYS2 the native Windows reference fails the platform-specific
   `dotenv_fifo` and `space dir` cases, while the clone passes them.
-- `PLANNING.md` tracks the remaining work: PowerShell (#9) and the other
-  upstream shells (#11). The MSYS2 port is validated (see `BASELINE.md`).
+- `PLANNING.md` tracks the remaining work: PowerShell (#9), the other
+  upstream shells (#11), and the tcsh export escaping inherited from
+  upstream (#16). The MSYS2 port is validated (see `BASELINE.md`).
+- Startup is fast: 9 ms for `direnv version` on Omarchy (real direnv: 1 ms),
+  a first `.envrc` load ~75 ms; the common `cd` transitions stay under
+  100 ms with the xonsh hook (see `BASELINE.md`, "Benchmarks").
 
 ## Requirements
 
 - Python 3.11+ — needed to read `direnv.toml` via `tomllib`. If you do not use
-  a TOML configuration file, Python 3.10 also works (`bin/direnv` only imports
-  `tomllib` when a `direnv.toml` or `config.toml` exists).
+  a TOML configuration file, Python 3.10 also works (`lib/direnv_mod.py` only
+  imports `tomllib` when a `direnv.toml` or `config.toml` exists).
 - `bash`
 
 Both packages declare `python>=3.11` and `bash` in `depends` (see
@@ -71,12 +75,17 @@ so the recipe skips the default extraction and unpacks the tarball with the msys
 to run on Windows; to package unreleased changes, generate the tarball from a
 Linux or WSL2 checkout, or use the release asset.
 
-Both packages install `direnv` into `/usr/bin`, `stdlib.sh` into
-`/usr/share/direnv/`, and the man pages into `/usr/share/man/man1/`
-(`direnv(1)`, `direnv-stdlib(1)`, `direnv-fetchurl(1)`).
+Both packages install the launcher `direnv` into `/usr/bin`, the
+implementation module into `/usr/lib/direnv/` (precompiled with
+`python3 -m compileall` at package time, so the startup does not compile the
+source on every run), `stdlib.sh` into `/usr/share/direnv/`, and the man pages
+into `/usr/share/man/man1/` (`direnv(1)`, `direnv-stdlib(1)`,
+`direnv-fetchurl(1)`).
 
-Manual: copy `bin/direnv` somewhere in your `PATH` and keep `stdlib.sh` next to
-it (or in `/usr/share/direnv/`).
+Manual: copy `bin/direnv` somewhere in your `PATH` and `lib/direnv_mod.py`
+next to it (or keep the checkout's `bin/` + `lib/` layout); keep `stdlib.sh`
+in the same directory as `direnv_mod.py`, in its parent, or in
+`/usr/share/direnv/`.
 
 After installing, wire the hook for your shell; see [Shell setup](#shell-setup):
 
