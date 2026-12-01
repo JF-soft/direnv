@@ -175,6 +175,31 @@ class DirenvTestCase(unittest.TestCase):
         result = self.run_direnv("version")
         self.assertEqual(result.stdout.strip(), "2.38.2")
 
+    def test_launcher_uses_system_python(self) -> None:
+        """A python3 earlier in PATH must not replace the interpreter.
+
+        On MSYS2 that python3 is the native MinGW Python, which cannot read
+        the msys mounts or keep POSIX path arguments; the absolute shebang
+        keeps the msys Python and the shared .bashrc hook working from
+        UCRT64/MINGW shells as well.
+        """
+        if os.name == "nt":
+            self.skipTest("direct shebang execution needs a POSIX runtime")
+        poison = self.base / "poison-bin"
+        poison.mkdir()
+        fake = poison / "python3"
+        fake.write_text("#!/bin/sh\nexit 42\n", encoding="utf-8")
+        fake.chmod(0o755)
+        result = subprocess.run(
+            [str(DIRENV), "version"],
+            cwd=str(self.project),
+            env=dict(self.env, PATH=str(poison)),
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "2.38.2")
+
     def test_hook_bash(self) -> None:
         result = self.run_direnv("hook", "bash")
         self.assertIn("_direnv_hook", result.stdout)

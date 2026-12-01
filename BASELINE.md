@@ -97,6 +97,13 @@ tool and passes the same suite the real direnv passes on Linux.
   `tools/run-upstream-tests.sh` and `tests/test_direnv.py` export
   `MSYS=winsymlinks:sys` on cygwin to request real Cygwin symlinks; the
   variable is ignored on Linux.
+- Interpreter: the launcher uses the absolute shebang `#!/usr/bin/python3`.
+  With `#!/usr/bin/env python3`, a shared `.bashrc` hook evaluated from
+  UCRT64/MINGW64 selected the native MinGW Python, which does not understand
+  the msys mounts (`/usr` became `C:/usr`) and converts POSIX path arguments
+  to Windows form; `allow` worked but `export` failed with `could not find
+  stdlib.sh`. The absolute interpreter keeps the clone a Cygwin program in
+  every MSYS2 shell (fixed in 2.38.2-7).
 - Performance: MSYS2 process creation is slow, and the upstream process-fork
   test allows one second. `direnv export` originally started a second Python
   process (`direnv stdlib`) per export; `RC.env` now sources a cached copy of

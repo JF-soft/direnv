@@ -38,6 +38,12 @@ Both packages declare `python>=3.11` and `bash` in `depends` (see
 `aur/PKGBUILD` and `msys2/PKGBUILD`). Go is not required to run the clone; it
 is only used to build the reference direnv for `BASELINE.md`.
 
+The launcher runs `/usr/bin/python3` explicitly (absolute shebang). Under
+MSYS2, `python3` on `PATH` can be the native MinGW Python (UCRT64, MINGW64),
+which cannot read the msys mounts or keep POSIX path arguments.
+`/usr/bin/python3` is the msys Python in every MSYS2 environment and the
+system Python on Linux, so a shared `.bashrc` hook works from all of them.
+
 ## Installation
 
 ### Arch
@@ -85,7 +91,13 @@ into `/usr/share/man/man1/` (`direnv(1)`, `direnv-stdlib(1)`,
 Manual: copy `bin/direnv` somewhere in your `PATH` and `lib/direnv_mod.py`
 next to it (or keep the checkout's `bin/` + `lib/` layout); keep `stdlib.sh`
 in the same directory as `direnv_mod.py`, in its parent, or in
-`/usr/share/direnv/`.
+`/usr/share/direnv/`. The launcher's shebang is `/usr/bin/python3`, so the
+manual layout needs the interpreter at that path.
+
+The absolute shebang also selects the msys Python when the hook is evaluated
+from UCRT64 or MINGW64, so the same `eval "$(direnv hook bash)"` works there
+without an `MSYSTEM` guard. Building the package still belongs to the msys
+environment.
 
 After installing, wire the hook for your shell; see [Shell setup](#shell-setup):
 

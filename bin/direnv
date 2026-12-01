@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 """direnv entry point.
 
 A small launcher for the implementation module (lib/direnv_mod.py): the
@@ -6,6 +6,13 @@ module is imported instead of run as a script, so Python reuses its
 precompiled bytecode in __pycache__ instead of compiling the full source on
 every start (see issue #22).
 """
+
+# The absolute shebang is deliberate. Under MSYS2, /usr/bin/env python3 can
+# resolve to the native MinGW Python (UCRT64, MINGW64) when that environment is
+# active. Native Windows Python cannot read the msys mounts (/usr, /c) nor keep
+# POSIX path arguments: export then fails to find stdlib.sh. /usr/bin/python3
+# is the msys Python in every MSYS2 environment and the system Python on Linux,
+# so a shared .bashrc hook works from the MSYS and MinGW shells alike.
 
 import os
 import sys

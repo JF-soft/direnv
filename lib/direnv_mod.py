@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3
 # -*- coding: utf-8 -*-
 #
 # direnv — compatible clone written in Python.
@@ -9,6 +9,10 @@
 #
 # MIT license. The stdlib.sh file is reused from upstream/direnv without
 # modifications and keeps its copyright notice.
+#
+# The absolute shebang selects the msys Python under MSYS2, not the native
+# MinGW one that /usr/bin/env python3 can find from a UCRT64/MINGW shell (see
+# bin/direnv).
 #
 # Only the Python standard library is used.
 
