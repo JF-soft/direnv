@@ -186,12 +186,22 @@ further upstream defects are under report (upstream direnv/direnv#1676 and
 
 - [ ] #23 Port the upstream fix for the vim `\n` escaping (direnv/direnv#1676)
   once it merges; `tools/vim-escape-check.sh` documents the defect and B1
-  fails with byte parity until then.
+  fails with byte parity until then. The fix is validated on the
+  `fix-vim-systemd-escape` branch (clone) and on the fork branch
+  `JF-soft/direnv-go:fix-vim-escape` (with `TestVimEscape`).
 - [ ] #24 Port the upstream fix for the systemd `\'` escaping
   (direnv/direnv#1677) once it merges; `tools/systemd-escape-check.sh`
-  documents the defect and B3 fails with byte parity until then.
+  documents the defect and B3 fails with byte parity until then. The fix is
+  validated on the `fix-vim-systemd-escape` branch (clone) and on the fork
+  branch `JF-soft/direnv-go:fix-systemd-escape` (`TestExport_ok` Ex1/Ex11
+  updated).
 - [ ] #16 Fix the tcsh export escaping for control characters, UTF-8, and `"`
   values (inherited from upstream; not covered by `test/direnv-test.tcsh`).
+  The upstream PR direnv/direnv#1672 is open; the port is validated on the
+  `fix-vim-systemd-escape` branch (clone) and on the fork branch
+  `JF-soft/direnv-go:fix-tcsh-escape` (all 15 checks of
+  `tools/tcsh-escape-check.sh` pass, and the upstream tcsh suite stays
+  green).
 
 ### Performance follow-up
 
