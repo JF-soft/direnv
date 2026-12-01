@@ -10,6 +10,9 @@
 - fish 4.9.3, elvish 0.21.0, zsh 5.9.2, and tcsh 6.24.16 installed
 - PowerShell 7.7.0 (portable build) in a WSL2 Ubuntu 24.04 cross-check, so
   `test/direnv-test.ps1` runs
+- murex 7.4.2002 in a WSL2 Arch cross-check, so `test/direnv-test.mx` runs;
+  that machine runs systemd as PID 1, which is where the `systemd` export
+  was applied through a transient service
 - xonsh 0.24.2 installed (so the real hook integration test runs)
 - Reference: direnv v2.38.2 (tag `v2.38.2`, commit
   `28a73d1df3f387e16f3c7fa888c2a049e0059e7a`), built with
@@ -48,7 +51,8 @@ DIRENV_BIN=/tmp/direnv-real tools/run-upstream-tests.sh all
 | `test/direnv-test.zsh` | passes, exit 0 (zsh 5.9.2) | same |
 | `test/direnv-test.tcsh` | passes, exit 0 (tcsh 6.24.16) | same |
 | `test/direnv-test.ps1` | not measured on this machine | passes, exit 0 (pwsh 7.7.0, WSL2 Ubuntu 24.04) |
-| project tests (`python -m unittest discover tests`) | — | 55 tests pass; the real xonsh hook integration runs when a working xonsh is on PATH |
+| `test/direnv-test.mx` | not measured on this machine | passes, exit 0 (murex 7.4.2002, WSL2 Arch) |
+| project tests (`python -m unittest discover tests`) | — | 68 tests pass; the real xonsh hook integration runs when a working xonsh is on PATH |
 
 ### tcsh escape check
 
@@ -65,15 +69,24 @@ upstream suite. With tcsh 6.24.16:
 The upstream `test/direnv-test.tcsh` suite exists and passes; it does not cover
 those values. See issue #16 for the defect.
 
-### gha and vim
+### gha, vim, murex and systemd
 
-There is no upstream shell suite for these targets, only Go unit tests. The
-project tests cover the output format: gha writes the `$GITHUB_ENV` heredoc
-blocks with a fresh random delimiter per value and skips invalid keys, vim
-emits `call setenv(...)`. An end-to-end check applies `direnv export vim`
-inside Neovim 0.12.6 (UCRT64): quotes, UTF-8 and the `v:null` removal
-round-trip; a `\n` sequence stays literal, which is upstream's behavior
-(marked TODO in `shell_vim.go`).
+There is no upstream shell suite for gha, vim or systemd (only Go unit
+tests); murex has `test/direnv-test.mx`. The project tests cover the output
+format: gha writes the `$GITHUB_ENV` heredoc blocks with a fresh random
+delimiter per value and skips invalid keys, vim emits `call setenv(...)`,
+murex emits one JSON document like Go's encoding/json, systemd emits an
+EnvironmentFile with the upstream sanitizer. An end-to-end check applies
+`direnv export vim` inside Neovim 0.12.6 (UCRT64): quotes, UTF-8 and the
+`v:null` removal round-trip; a `\n` sequence stays literal, which is
+upstream's behavior (marked TODO in `shell_vim.go`).
+
+For systemd, the output was applied through a real transient service
+(systemd as PID 1, WSL2 Arch): `PLAIN`, the double-quoted path and a `$HOME`
+value survive the real parser, and removals are skipped. Upstream's
+single-quote path does not: systemd's EnvironmentFile parser does not treat
+`\'` inside single quotes as an escape, so those values arrive corrupted.
+The clone keeps upstream's bytes as parity documentation.
 
 ## MSYS2 (msys environment)
 

@@ -1460,6 +1460,99 @@ class VimShell(Shell):
         return "".join(self._export(key, value) for key, value in env.items())
 
 
+class MurexShell(Shell):
+    """Murex shell support (upstream shell_murex.go).
+
+    Both `export` and `dump` emit a single JSON document; the hook (installed
+    with `direnv hook murex`) parses it with `formap` and applies it with
+    `export`. The output matches Go's encoding/json, which upstream uses:
+    compact, sorted keys, literal UTF-8, HTML-escaped ``<``, ``>`` and ``&``,
+    plus a trailing newline.
+    """
+
+    name = "murex"
+
+    def hook(self) -> str:
+        return """event: onPrompt direnv_hook=before {
+	"{{.SelfPath}}" export murex -> set exports
+	if { $exports != "" } {
+		$exports -> :json: formap key value {
+			if { is-null value } then {
+				!export "$key"
+			} else {
+				$value -> export "$key"
+			}
+		}
+	}
+}"""
+
+    @staticmethod
+    def _json_document(items: dict[str, str | None]) -> str:
+        import json
+
+        body = json.dumps(
+            dict(sorted(items.items())),
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        for char, escape in (("<", "\\u003c"), (">", "\\u003e"), ("&", "\\u0026")):
+            body = body.replace(char, escape)
+        return body + "\n"
+
+    def export(self, export: dict[str, str | None]) -> str:
+        return self._json_document(export)
+
+    def dump(self, env: dict[str, str]) -> str:
+        return self._json_document(env)
+
+
+class SystemdShell(Shell):
+    """systemd EnvironmentFile support (upstream shell_systemd.go).
+
+    Not a shell: the output is a systemd ``EnvironmentFile`` and there is no
+    hook. Removals are skipped because the format cannot unset variables.
+    Values keep upstream's sanitizer: if the value contains a newline, a
+    backslash or a quote it is re-quoted, stripping any quoting already
+    present in the value itself.
+    """
+
+    name = "systemd"
+
+    def hook(self) -> str:
+        raise DirenvError("this feature is not supported")
+
+    @staticmethod
+    def _cut_encapsulated(value: str, quote: str) -> tuple[str, bool]:
+        if value.startswith(quote):
+            inner = value[len(quote):]
+            if inner.endswith(quote):
+                return inner[:-len(quote)], True
+        return value, False
+
+    @classmethod
+    def _sanitize(cls, value: str) -> str:
+        if not any(char in value for char in "\n\\\"'"):
+            return value
+        inner, encapsulated = cls._cut_encapsulated(value, "'")
+        if encapsulated:
+            return "'" + inner.replace("'", "\\'") + "'"
+        inner, _ = cls._cut_encapsulated(value, '"')
+        return '"' + inner.replace('"', '\\"') + '"'
+
+    def _export(self, key: str, value: str) -> str:
+        return f"{key}={self._sanitize(value)}\n"
+
+    def export(self, export: dict[str, str | None]) -> str:
+        return "".join(
+            self._export(key, value)
+            for key, value in export.items()
+            if value is not None
+        )
+
+    def dump(self, env: dict[str, str]) -> str:
+        return "".join(self._export(key, value) for key, value in env.items())
+
+
 class XonshShell(Shell):
     """xonsh support: the hook applies `export json` through XSH.env."""
 
@@ -1524,6 +1617,8 @@ TCSH = TcshShell()
 PWSH = PwshShell()
 GHA = GhaShell()
 VIM = VimShell()
+MUREX = MurexShell()
+SYSTEMD = SystemdShell()
 XONSH = XonshShell()
 
 SUPPORTED_SHELLS: dict[str, Shell] = {
@@ -1533,7 +1628,9 @@ SUPPORTED_SHELLS: dict[str, Shell] = {
     "gha": GHA,
     "gzenv": GZENV,
     "json": JSON_SHELL,
+    "murex": MUREX,
     "pwsh": PWSH,
+    "systemd": SYSTEMD,
     "tcsh": TCSH,
     "vim": VIM,
     "xonsh": XONSH,

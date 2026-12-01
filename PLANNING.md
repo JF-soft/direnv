@@ -8,16 +8,17 @@ tcsh suites on Linux (Omarchy during initial development; WSL2 for the
 cross-checks from Windows). The MSYS2 `msys` port passes the required stdlib
 and bash suites and the project tests (see `BASELINE.md`).
 
-`v2.38.2-9` is the current release. It adds the `gha` and `vim` export
-targets (#11) on top of the 2.38.2-8 PowerShell support (#9), the 2.38.2-7
-interpreter fix (the absolute `/usr/bin/python3` shebang, so a shared
-`.bashrc` hook keeps using the msys Python from UCRT64/MINGW64 shells), and
-the 2.38.2-6 startup work (#21 lazy imports, #22 launcher plus precompiled
-module). On Omarchy the startup floor is 9 ms (down from 47 ms in -5); on
-MSYS2 the floor fell from 165 to 45 ms and the first load from 760 to 415 ms
-(see `BASELINE.md`). Remaining work is `murex` and `systemd` outside the
-required suite (#11) and the tcsh export escaping inherited from upstream
-(#16).
+`v2.38.2-10` is the current release. It completes the upstream shells (#11:
+`gha`, `vim`, `murex`, `systemd`) on top of the 2.38.2-8 PowerShell support
+(#9), the 2.38.2-7 interpreter fix (the absolute `/usr/bin/python3` shebang,
+so a shared `.bashrc` hook keeps using the msys Python from UCRT64/MINGW64
+shells), and the 2.38.2-6 startup work (#21 lazy imports, #22 launcher plus
+precompiled module). On Omarchy the startup floor is 9 ms (down from 47 ms
+in -5); on MSYS2 the floor fell from 165 to 45 ms and the first load from
+760 to 415 ms (see `BASELINE.md`). The upstream acceptance suites pass in
+full on Linux: bash, stdlib, fish, elvish, zsh, tcsh, pwsh and murex. The
+only remaining known defect is the tcsh export escaping inherited from
+upstream (#16).
 
 ## Completed
 
@@ -72,6 +73,17 @@ required suite (#11) and the tcsh export escaping inherited from upstream
   `v:null`, and the newline behavior (upstream escapes `\n` inside a
   single-quoted string, which Vim keeps literal; upstream marks it TODO).
   Released as v2.38.2-9.
+- [x] #11 Port the remaining upstream shells: `murex` and `systemd` (shipped
+  in v2.38.2-10). murex emits a single JSON document matching Go's
+  encoding/json (compact, sorted keys, literal UTF-8, HTML-escaped `<>&`) and
+  has the upstream `event: onPrompt` hook; systemd emits an EnvironmentFile
+  with the upstream sanitizer and skips removals. The upstream
+  `test/direnv-test.mx` suite runs through `tools/run-upstream-tests.sh mx`
+  and passes with murex 7.4.2002 (WSL2 Arch); the systemd output was applied
+  through a real transient service (PID 1) and PLAIN, double-quoted and
+  `$HOME` values survive the real parser (upstream's single-quote path does
+  not; kept as parity documentation in `BASELINE.md`). Nine unit tests port
+  TestExport_ok from upstream `shell_systemd_test.go`.
 
 ### Tests and acceptance
 
@@ -171,8 +183,6 @@ required suite (#11) and the tcsh export escaping inherited from upstream
 
 ## Pending
 
-- [ ] #11 Implement the remaining upstream shells: `murex` and `systemd`
-  (gha and vim shipped in v2.38.2-9).
 - [ ] #16 Fix the tcsh export escaping for control characters, UTF-8, and `"`
   values (inherited from upstream; not covered by `test/direnv-test.tcsh`).
 
@@ -198,14 +208,12 @@ Cython at build time, and produces a platform-specific binary. It is
 therefore not used; #22 covers the `.pyc`/zipapp path with the standard
 library only.
 
-Issues #1-#9 and #10, #12-#22 are closed and recorded in Completed; #11 and
-#16 remain open. Issue tracking lives in
+Issues #1-#22 are closed and recorded in Completed; #16 remains open.
+Issue tracking lives in
 https://github.com/JF-soft/direnv/issues; this file is the project plan, and
 each pending item is mirrored in its issue.
 
 ## Known limitations
-
-- `murex` and `systemd` shells are not implemented (pending #11).
 - The tcsh export escape defect is inherited from upstream and tracked in
   #16.
 - The startup floor is the Python interpreter start plus the launcher's

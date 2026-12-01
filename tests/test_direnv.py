@@ -320,6 +320,30 @@ class DirenvTestCase(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("direnv.vim plugin", result.stderr)
 
+    def test_export_murex(self) -> None:
+        (self.project / ".envrc").write_text("export HELLO=world\n", encoding="utf-8")
+        self.allow()
+        result = self.run_direnv("export", "murex")
+        self.assertIn('"HELLO":"world"', result.stdout)
+        self.assertTrue(result.stdout.endswith("}\n"))
+
+    def test_export_systemd(self) -> None:
+        (self.project / ".envrc").write_text("export HELLO=world\n", encoding="utf-8")
+        self.allow()
+        result = self.run_direnv("export", "systemd")
+        self.assertIn("HELLO=world\n", result.stdout)
+
+    def test_hook_murex(self) -> None:
+        result = self.run_direnv("hook", "murex")
+        self.assertIn("event: onPrompt direnv_hook=before", result.stdout)
+        self.assertIn("export murex", result.stdout)
+        self.assertNotIn("{{.SelfPath}}", result.stdout)
+
+    def test_hook_systemd_is_not_supported(self) -> None:
+        result = self.run_direnv("hook", "systemd", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("not supported", result.stderr)
+
     def test_export_without_envrc_does_not_start_bash(self) -> None:
         """The no-.envrc, no-state fast path must not spawn bash.
 
@@ -773,6 +797,90 @@ class VimShellTest(unittest.TestCase):
         with self.assertRaises(direnv_module.DirenvError) as raised:
             self.shell.hook()
         self.assertIn("direnv.vim plugin", str(raised.exception))
+
+
+class MurexShellTest(unittest.TestCase):
+    """`export murex` mirrors upstream internal/cmd/shell_murex.go."""
+
+    def setUp(self) -> None:
+        self.shell = direnv_module.MUREX
+
+    def test_export_is_compact_sorted_json_with_removals(self) -> None:
+        out = self.shell.export({"B": "2", "A": "1", "DROP": None})
+        self.assertEqual(out, '{"A":"1","B":"2","DROP":null}\n')
+
+    def test_export_escapes_html_characters_like_go(self) -> None:
+        self.assertEqual(
+            self.shell.export({"X": "a<b&c>d"}),
+            '{"X":"a\\u003cb\\u0026c\\u003ed"}\n',
+        )
+
+    def test_utf8_stays_literal(self) -> None:
+        self.assertEqual(self.shell.dump({"X": "café"}), '{"X":"café"}\n')
+
+    def test_dump_matches_the_export_form(self) -> None:
+        self.assertEqual(self.shell.dump({"FOO": "bar"}), '{"FOO":"bar"}\n')
+
+    def test_hook_parses_and_applies_the_diff(self) -> None:
+        hook = self.shell.hook()
+        self.assertIn("event: onPrompt direnv_hook=before", hook)
+        self.assertIn('formap key value', hook)
+        self.assertIn('!export "$key"', hook)
+        self.assertIn("{{.SelfPath}}", hook)
+
+
+class SystemdShellTest(unittest.TestCase):
+    """`export systemd` mirrors upstream internal/cmd/shell_systemd.go."""
+
+    def setUp(self) -> None:
+        self.shell = direnv_module.SYSTEMD
+
+    def test_export_matches_the_upstream_table(self) -> None:
+        # Port of TestExport_ok in upstream shell_systemd_test.go.
+        env = {
+            "Key": " just a Value",
+            "Ex1": "'single quotes ' works like that'",
+            "Ex2": "however, you can't use quotes inline",
+            "Ex3": 'double quotes " are doing the "same" way',
+            "Ex4": "quotes allows escapes: \\n \\x",
+            "Ex5": 'quotes are doing trick for chars: ", \\, $',
+            "Ex6": "naked values allows escapes: \\a, \\b, \\c",
+            "Ex7": "and even \\$, and even at the beginning",
+            "Ex8": "\\x all the rest",
+            "Ex9": "in naked values backslash \\allows splitting values",
+            "Ex10": "quotes\\nallow multi lines",
+            "Ex11": "'with single quotes around it and '' single quotes in it '''",
+            "Ex12": '"with quotes around it and quotes "" in "" it"',
+        }
+        expected = {
+            "Key": " just a Value",
+            "Ex1": "'single quotes \\' works like that'",
+            "Ex2": "\"however, you can't use quotes inline\"",
+            "Ex3": '"double quotes \\" are doing the \\"same\\" way"',
+            "Ex4": '"quotes allows escapes: \\n \\x"',
+            "Ex5": '"quotes are doing trick for chars: \\", \\, $"',
+            "Ex6": '"naked values allows escapes: \\a, \\b, \\c"',
+            "Ex7": '"and even \\$, and even at the beginning"',
+            "Ex8": '"\\x all the rest"',
+            "Ex9": '"in naked values backslash \\allows splitting values"',
+            "Ex10": '"quotes\\nallow multi lines"',
+            "Ex11": "'with single quotes around it and \\'\\' single quotes in it \\'\\''",
+            "Ex12": '"with quotes around it and quotes \\"\\" in \\"\\" it"',
+        }
+        out = self.shell.export(env)
+        for key, expected_value in expected.items():
+            self.assertIn(f"{key}={expected_value}\n", out)
+
+    def test_removals_are_skipped(self) -> None:
+        self.assertEqual(self.shell.export({"DROP": None, "KEEP": "1"}), "KEEP=1\n")
+
+    def test_dump_matches_the_export_form(self) -> None:
+        self.assertEqual(self.shell.dump({"FOO": "bar"}), "FOO=bar\n")
+
+    def test_hook_is_not_supported(self) -> None:
+        with self.assertRaises(direnv_module.DirenvError) as raised:
+            self.shell.hook()
+        self.assertEqual(str(raised.exception), "this feature is not supported")
 
 
 if __name__ == "__main__":

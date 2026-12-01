@@ -6,8 +6,8 @@
 #
 # With no arguments it runs the required suites: stdlib.bash and
 # direnv-test.bash. "all" runs every suite whose shell is installed
-# (bash, zsh, fish, elv, tcsh, pwsh); missing shells are skipped with a
-# message.
+# (bash, zsh, fish, elv, tcsh, pwsh, murex); missing shells are skipped with
+# a message.
 #
 # DIRENV_BIN overrides the binary under test (default: bin/direnv). BASELINE.md
 # uses this to run the same suites against the real direnv reference.
@@ -76,6 +76,7 @@ run_suite() {
     elv) run elv elvish "$STAGE/test/direnv-test.elv" ;;
     tcsh) run tcsh tcsh "$STAGE/test/direnv-test.tcsh" ;;
     ps1) run ps1 pwsh -NoProfile -File "$STAGE/test/direnv-test.ps1" ;;
+    mx) run mx murex -trypipe "$STAGE/test/direnv-test.mx" ;;
     *)
       echo "error: unknown suite '$suite'" >&2
       return 2
@@ -87,7 +88,7 @@ declare -a suites
 if [ $# -eq 0 ]; then
   suites=(bash)
 elif [ "$1" = all ]; then
-  suites=(bash zsh fish elv tcsh ps1)
+  suites=(bash zsh fish elv tcsh ps1 mx)
 else
   suites=("$@")
 fi
@@ -111,6 +112,10 @@ for suite in "${suites[@]}"; do
     ps1 | pwsh)
       suite=ps1
       command_name=pwsh
+      ;;
+    mx | murex)
+      suite=mx
+      command_name=murex
       ;;
     *)
       echo "error: unknown suite '$suite'" >&2

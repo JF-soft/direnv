@@ -12,9 +12,9 @@ without exceptions, run **without modifying it** against this program:
 - the stdlib tests (`test/stdlib.bash`, `test/strict_env_test.bash`, and any
   others under `test/`)
 - `test/direnv-test.fish`, `test/direnv-test.elv`, `test/direnv-test.zsh`,
-  `test/direnv-test.tcsh`, and `test/direnv-test.ps1` where the shell can be
-  installed and run. On Linux all five pass (PowerShell 7.2+); under MSYS2
-  they are optional.
+  `test/direnv-test.tcsh`, `test/direnv-test.ps1`, and `test/direnv-test.mx`
+  where the shell can be installed and run. On Linux all six pass
+  (PowerShell 7.2+, murex); under MSYS2 they are optional.
 
 The suite is vendored verbatim in `tests/upstream/test` and run with
 `tools/run-upstream-tests.sh`. Not applicable: `go test` and `go fmt` (they
