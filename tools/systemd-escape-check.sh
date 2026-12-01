@@ -178,7 +178,9 @@ fi
 
 printf 'hello big world\n' > "$WORK/b1.expected"
 printf 'double quotes " are the "same" way\n' > "$WORK/b2.expected"
-printf "single quotes ' works like that'\n" > "$WORK/b3.expected"
+# The .envrc yields the value with its own outer single quotes, and a fixed
+# binary emits it in full inside double quotes, so they survive.
+printf "%s\n" "'single quotes ' works like that'" > "$WORK/b3.expected"
 printf '$HOME not expanded\n' > "$WORK/b4.expected"
 printf 'caf\xc3\xa9\n' > "$WORK/b5.expected"
 printf '\n' > "$WORK/b6.expected"
