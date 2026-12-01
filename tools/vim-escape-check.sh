@@ -21,8 +21,10 @@
 #       not interpret escapes; upstream marks the function TODO).
 #   - a fixed direnv (double-quoted strings, where "\n" is a NUL in the Vim
 #       string that setenv exports as a real LF): everything passes.
-#   - this clone: keeps byte parity with upstream, so PART B is expected to
-#       fail the same way until the upstream fix is ported to VimShell.
+#   - this clone: keeps byte parity with upstream on main, so PART B is
+#       expected to fail there the same way until the upstream fix is ported
+#       to VimShell; the fix-vim-systemd-escape branch carries the fix and
+#       passes everything.
 #
 # PART A also documents that a real newline inside a single-quoted string is
 # a Vim parse error (E115), so a correct fix must use double-quoted strings.
@@ -218,6 +220,22 @@ check_bytes 'A7 \" inside double quotes becomes a quote' \
 
 echo "=== PART B: direnv export vim round trip (binary: $DIRENV_BIN) ==="
 
+# PART B needs the editor's system() to run a POSIX shell (printenv); on
+# Windows nvim runs cmd.exe, so it is skipped there.
+printf "call system('printenv PATH > penv.actual')\n" > "$WORK/penv.vim"
+rm -f "$WORK/penv.actual"
+run_editor "$WORK/penv.vim" >/dev/null 2>&1
+if [ ! -s "$WORK/penv.actual" ]; then
+  skip 'PART B: the editor cannot run printenv (Windows nvim runs cmd.exe for system())'
+  echo "=== summary ==="
+  if [ "$FAILURES" -eq 0 ]; then
+    echo "all checks passed for $DIRENV_BIN (PART B skipped)"
+    exit 0
+  fi
+  echo "$FAILURES check(s) failed for $DIRENV_BIN"
+  exit 1
+fi
+
 # The .envrc is written with bash printf so every byte lands literally in
 # the file; bash ANSI-C quoting ($'...') then yields the intended values.
 printf "export MULTI=\$'l1\\nl2'\n" > "$WORK/project/.envrc"
@@ -240,9 +258,10 @@ fi
 
 # Dump the child environment's real bytes: printenv appends one newline,
 # which the expected files include. Sourcing the export sets the variables
-# in the editor process, so the children inherit them.
+# in the editor process, so the children inherit them. The sourced path
+# must use the form the editor understands.
 cat > "$WORK/source.vim" <<EOF
-source $WORK/out.vim
+source $(editor_source "$WORK/out.vim")
 call system('printenv MULTI > b1.actual')
 call system('printenv DQVAL > b2.actual')
 call system('printenv EACC > b3.actual')

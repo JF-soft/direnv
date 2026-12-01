@@ -20,8 +20,10 @@
 #       parser does not treat a backslash as an escape there).
 #   - a fixed direnv (double-quote the value instead, where \" IS honored):
 #       everything passes.
-#   - this clone: keeps byte parity with upstream, so PART B is expected to
-#       fail the same way until the upstream fix is ported to SystemdShell.
+#   - this clone: keeps byte parity with upstream on main, so PART B is
+#       expected to fail there the same way until the upstream fix is ported
+#       to SystemdShell; the fix-vim-systemd-escape branch carries the fix
+#       and passes everything.
 #
 # PART A also documents that a real newline inside a double-quoted value
 # survives as a real newline, so multi-line values work in the double-quote
@@ -178,7 +180,9 @@ fi
 
 printf 'hello big world\n' > "$WORK/b1.expected"
 printf 'double quotes " are the "same" way\n' > "$WORK/b2.expected"
-printf "single quotes ' works like that'\n" > "$WORK/b3.expected"
+# The .envrc yields the value with its own outer single quotes, and a fixed
+# binary emits it in full inside double quotes, so they survive.
+printf "%s\n" "'single quotes ' works like that'" > "$WORK/b3.expected"
 printf '$HOME not expanded\n' > "$WORK/b4.expected"
 printf 'caf\xc3\xa9\n' > "$WORK/b5.expected"
 printf '\n' > "$WORK/b6.expected"

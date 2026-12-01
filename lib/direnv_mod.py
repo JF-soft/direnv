@@ -304,6 +304,7 @@ LF = 10
 CR = 13
 US = 31
 SPACE = 32
+DOUBLE_QUOTE = 34
 AMPERSTAND = 38
 SINGLE_QUOTE = 39
 STAR = 42
@@ -1198,20 +1199,31 @@ class TcshShell(Shell):
 
     @staticmethod
     def escape(value: str) -> str:
+        # Port of the upstream fix (direnv/direnv#1672, fork branch
+        # fix-tcsh-escape): tcsh interprets \t, \n and \r only inside double
+        # quotes, passes raw bytes through untouched, and treats a bare
+        # backslash as escaping the next character, so control and non-ASCII
+        # bytes are emitted raw between their own double quotes and a
+        # literal double quote is backslash-escaped. Byte-level evidence in
+        # tools/tcsh-escape-check.sh and issue #16.
         if value == "":
             return "''"
         out = []
         for char in value.encode("utf-8", "surrogateescape"):
-            if char == TAB:
-                out.append("\\t")
+            if char == ACK:
+                out.append('"' + chr(char) + '"')
+            elif char == TAB:
+                out.append('"\\t"')
             elif char == LF:
-                out.append("\\n")
+                out.append('"\\n"')
             elif char == CR:
-                out.append("\\r")
+                out.append('"\\r"')
             elif char == SPACE:
                 out.append("\\ ")
+            elif char == DOUBLE_QUOTE:
+                out.append('\\"')
             elif char <= US:
-                out.append("\\x%02x" % char)
+                out.append('"' + chr(char) + '"')
             elif char <= AMPERSTAND:
                 out.append('"' + chr(char) + '"')
             elif char == SINGLE_QUOTE:
@@ -1239,9 +1251,9 @@ class TcshShell(Shell):
             elif char <= TILDE:
                 out.append('"' + chr(char) + '"')
             elif char == DEL:
-                out.append("\\x%02x" % char)
+                out.append('"' + chr(char) + '"')
             else:
-                out.append("\\x%02x" % char)
+                out.append('"' + chr(char) + '"')
         return "".join(out)
 
     def hook(self) -> str:
@@ -1429,8 +1441,14 @@ class GhaShell(Shell):
 class VimShell(Shell):
     """Vim support for the direnv.vim plugin (upstream shell_vim.go).
 
-    The output is Vim script: ``call setenv('KEY', 'value')`` per variable and
+    The output is Vim script: ``call setenv(...)`` per variable and
     ``v:null`` for removals. There is no hook; use the plugin instead.
+
+    This branch carries the fix for direnv/direnv#1676 (local #23) ahead of
+    upstream: Vim script single-quoted strings do not interpret escapes, so
+    values are emitted as double-quoted strings instead — a backslash
+    becomes ``\\\\``, a double quote ``\\"``, and a newline ``\\n``, which
+    is a NUL in the Vim string that ``setenv()`` exports as a real LF.
     """
 
     name = "vim"
@@ -1442,7 +1460,12 @@ class VimShell(Shell):
 
     @staticmethod
     def _escape(value: str) -> str:
-        return "'" + value.replace("\n", "\\n").replace("'", "''") + "'"
+        value = (
+            value.replace("\\", "\\\\")
+            .replace('"', '\\"')
+            .replace("\n", "\\n")
+        )
+        return '"' + value + '"'
 
     def _export(self, key: str, value: str) -> str:
         return f"call setenv({self._escape(key)},{self._escape(value)})\n"
@@ -1512,8 +1535,10 @@ class SystemdShell(Shell):
     Not a shell: the output is a systemd ``EnvironmentFile`` and there is no
     hook. Removals are skipped because the format cannot unset variables.
     Values keep upstream's sanitizer: if the value contains a newline, a
-    backslash or a quote it is re-quoted, stripping any quoting already
-    present in the value itself.
+    backslash or a quote it is re-quoted, and this branch carries the fix
+    for direnv/direnv#1677 (local #24): a value that looks already wrapped
+    in single quotes is emitted in full inside double quotes instead of the
+    ``\\'`` escapes the parser does not honor.
     """
 
     name = "systemd"
@@ -1533,9 +1558,15 @@ class SystemdShell(Shell):
     def _sanitize(cls, value: str) -> str:
         if not any(char in value for char in "\n\\\"'"):
             return value
-        inner, encapsulated = cls._cut_encapsulated(value, "'")
+        # This branch carries the fix for direnv/direnv#1677 (local #24)
+        # ahead of upstream: the EnvironmentFile parser does not honor
+        # escapes inside single quotes (neither \' nor doubled ''), so a
+        # value that looks already wrapped in single quotes is emitted in
+        # full inside double quotes, where \" is honored and the value's own
+        # enclosing quotes stay part of it.
+        _, encapsulated = cls._cut_encapsulated(value, "'")
         if encapsulated:
-            return "'" + inner.replace("'", "\\'") + "'"
+            return '"' + value.replace('"', '\\"') + '"'
         inner, _ = cls._cut_encapsulated(value, '"')
         return '"' + inner.replace('"', '\\"') + '"'
 
