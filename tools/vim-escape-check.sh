@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Vim escaping verification for direnv (upstream defect in shell_vim.go).
+# Vim escaping verification for direnv (upstream defect in shell_vim.go,
+# tracked locally as issue #23 and upstream as direnv/direnv#1676).
 #
 # Documents — as executable tests with od -c byte dumps — how Vim script
 # handles setenv() values, and whether `direnv export vim` round-trips values

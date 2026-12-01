@@ -88,6 +88,23 @@ single-quote path does not: systemd's EnvironmentFile parser does not treat
 `\'` inside single quotes as an escape, so those values arrive corrupted.
 The clone keeps upstream's bytes as parity documentation.
 
+### vim and systemd escape checks
+
+`tools/vim-escape-check.sh` and `tools/systemd-escape-check.sh` are
+byte-level reproductions of the two upstream defects (issues #23 and #24
+here; upstream direnv/direnv#1676 and #1677), in the style of the tcsh
+escape check. Each documents the target's quoting semantics (PART A) and
+round-trips a `direnv export` through a real nvim 0.12.6 and a real
+transient systemd service (PART B), both on WSL2 Arch:
+
+- real upstream v2.38.2 (Linux build from unmodified sources): PART A
+  passes; vim B1 fails (a LF arrives as the literal sequence `\n` because
+  Vim script single-quoted strings do not interpret escapes) and systemd B3
+  fails (the `\'` escape inside single quotes is not honored by the
+  EnvironmentFile parser, and `'it''s'` doubling is not either).
+- this clone: the same single check fails, byte-identically, keeping parity
+  until the upstream fixes are ported.
+
 ## MSYS2 (msys environment)
 
 ### Environment

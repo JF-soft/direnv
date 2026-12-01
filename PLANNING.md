@@ -16,9 +16,10 @@ shells), and the 2.38.2-6 startup work (#21 lazy imports, #22 launcher plus
 precompiled module). On Omarchy the startup floor is 9 ms (down from 47 ms
 in -5); on MSYS2 the floor fell from 165 to 45 ms and the first load from
 760 to 415 ms (see `BASELINE.md`). The upstream acceptance suites pass in
-full on Linux: bash, stdlib, fish, elvish, zsh, tcsh, pwsh and murex. The
-only remaining known defect is the tcsh export escaping inherited from
-upstream (#16).
+full on Linux: bash, stdlib, fish, elvish, zsh, tcsh, pwsh and murex. Two
+further upstream defects are under report (upstream direnv/direnv#1676 and
+#1677: the vim `\n` escaping and the systemd `\'` escaping, tracked here as
+#23 and #24), and the tcsh export escaping inherited from upstream is #16.
 
 ## Completed
 
@@ -183,6 +184,12 @@ upstream (#16).
 
 ## Pending
 
+- [ ] #23 Port the upstream fix for the vim `\n` escaping (direnv/direnv#1676)
+  once it merges; `tools/vim-escape-check.sh` documents the defect and B1
+  fails with byte parity until then.
+- [ ] #24 Port the upstream fix for the systemd `\'` escaping
+  (direnv/direnv#1677) once it merges; `tools/systemd-escape-check.sh`
+  documents the defect and B3 fails with byte parity until then.
 - [ ] #16 Fix the tcsh export escaping for control characters, UTF-8, and `"`
   values (inherited from upstream; not covered by `test/direnv-test.tcsh`).
 

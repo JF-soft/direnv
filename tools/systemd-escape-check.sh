@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# systemd escaping verification for direnv (upstream defect in shell_systemd.go).
+# systemd escaping verification for direnv (upstream defect in
+# shell_systemd.go, tracked locally as issue #24 and upstream as
+# direnv/direnv#1677).
 #
 # Documents — as executable tests with od -c byte dumps — how a real systemd
 # (PID 1) parses EnvironmentFile entries, and whether `direnv export systemd`
