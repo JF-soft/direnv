@@ -8,6 +8,8 @@
 - Go 1.27.4 (installed with mise); used only to build the reference direnv
 - Ruby 3.4.10 and uv 0.13.10 installed (so `ruby-layout` and `uv-layout` run)
 - fish 4.9.3, elvish 0.21.0, zsh 5.9.2, and tcsh 6.24.16 installed
+- PowerShell 7.7.0 (portable build) in a WSL2 Ubuntu 24.04 cross-check, so
+  `test/direnv-test.ps1` runs
 - xonsh 0.24.2 installed (so the real hook integration test runs)
 - Reference: direnv v2.38.2 (tag `v2.38.2`, commit
   `28a73d1df3f387e16f3c7fa888c2a049e0059e7a`), built with
@@ -45,7 +47,8 @@ DIRENV_BIN=/tmp/direnv-real tools/run-upstream-tests.sh all
 | `test/direnv-test.elv` | passes, exit 0 (elvish 0.21.0) | same |
 | `test/direnv-test.zsh` | passes, exit 0 (zsh 5.9.2) | same |
 | `test/direnv-test.tcsh` | passes, exit 0 (tcsh 6.24.16) | same |
-| project tests (`python -m unittest discover tests`) | — | 31 tests pass; the real xonsh hook integration runs when a working xonsh is on PATH |
+| `test/direnv-test.ps1` | not measured on this machine | passes, exit 0 (pwsh 7.7.0, WSL2 Ubuntu 24.04) |
+| project tests (`python -m unittest discover tests`) | — | 41 tests pass; the real xonsh hook integration runs when a working xonsh is on PATH |
 
 ### tcsh escape check
 
@@ -393,5 +396,6 @@ xonsh, with the stdlib cache already warm.
   the clone.
 - No platform-specific failures were observed on Linux. MSYS2/Windows-specific
   cases are recorded in the MSYS2 section above: symlink emulation, process
-  startup performance, `.exe` command lookup, and PowerShell are handled there
-  (PowerShell still pending, see PLANNING.md #9).
+  startup performance, `.exe` command lookup, and the PowerShell hook (the
+  upstream `.ps1` suite runs with pwsh 7.2+ on Linux; the MSYS2 `direnv` is a
+  POSIX launcher, so PowerShell on Windows would need a launcher shim).

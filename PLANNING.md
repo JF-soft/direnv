@@ -8,15 +8,16 @@ tcsh suites on Linux (Omarchy during initial development; WSL2 for the
 cross-checks from Windows). The MSYS2 `msys` port passes the required stdlib
 and bash suites and the project tests (see `BASELINE.md`).
 
-`v2.38.2-7` is the current release. It fixes the launcher's interpreter
-selection (the absolute `/usr/bin/python3` shebang) so a shared `.bashrc`
-hook keeps using the msys Python from UCRT64/MINGW64 shells, and carries the
+`v2.38.2-8` is the current release. It completes PowerShell support (#9: the
+upstream `test/direnv-test.ps1` suite passes with pwsh 7.7.0) on top of the
+2.38.2-7 interpreter fix (the absolute `/usr/bin/python3` shebang, so a shared
+`.bashrc` hook keeps using the msys Python from UCRT64/MINGW64 shells) and the
 2.38.2-6 startup work (#21 lazy imports, #22 launcher plus precompiled
 module). On Omarchy the startup floor is 9 ms (down from 47 ms in -5); on
 MSYS2 the floor fell from 165 to 45 ms and the first load from 760 to 415 ms
-(see `BASELINE.md`). Remaining work is the PowerShell hook (#9), the
-additional upstream shells outside the required suite (#11), and the tcsh
-export escaping inherited from upstream (#16).
+(see `BASELINE.md`). Remaining work is the additional upstream shells outside
+the required suite (#11) and the tcsh export escaping inherited from upstream
+(#16).
 
 ## Completed
 
@@ -43,8 +44,8 @@ export escaping inherited from upstream (#16).
 
 ### Shells and compatibility
 
-- [x] Add shell support for bash, zsh, fish, elvish, json, gzenv, tcsh, a
-  basic pwsh implementation, and the xonsh hook.
+- [x] Add shell support for bash, zsh, fish, elvish, json, gzenv, tcsh, pwsh
+  (PowerShell 7.2+, full escaping and hook), and the xonsh hook.
 - [x] #14 Review `direnv edit` behavior against upstream in interactive use
   (editor fallback, allow-after-edit timing, and editor exit status match
   upstream; covered by four tests in `tests/test_direnv.py`).
@@ -54,6 +55,13 @@ export escaping inherited from upstream (#16).
   with a clear message, docs in man/README/AGENTS, and the integration test
   from #13 validated with the system xonsh (implemented and verified in
   v2.38.2-2).
+- [x] #9 Complete the PowerShell support: port `internal/cmd/shell_pwsh.go`
+  (verbatim-string values, `${env:...}` keys with `\xHH` for `* ? : = [ ]`,
+  backtick-escaped braces, `Remove-Item -LiteralPath` unsets, unsets before
+  exports) and the hook with its PowerShell 7.2 minimum check. The upstream
+  `test/direnv-test.ps1` suite now runs through `tools/run-upstream-tests.sh
+  ps1` and passes against pwsh 7.7.0; seven unit tests cover the escaping
+  (released as v2.38.2-8).
 
 ### Tests and acceptance
 
@@ -153,7 +161,6 @@ export escaping inherited from upstream (#16).
 
 ## Pending
 
-- [ ] #9 Complete the PowerShell (`pwsh`) export escaping and hook.
 - [ ] #11 Implement the remaining upstream shells: `gha`, `murex`, `vim`,
   `systemd`.
 - [ ] #16 Fix the tcsh export escaping for control characters, UTF-8, and `"`
@@ -181,14 +188,13 @@ Cython at build time, and produces a platform-specific binary. It is
 therefore not used; #22 covers the `.pyc`/zipapp path with the standard
 library only.
 
-Issues #1-#8, #10, #12-#22 are closed and recorded in Completed; #9, #11,
-and #16 remain open. Issue tracking lives in
+Issues #1-#9 and #10, #12-#22 are closed and recorded in Completed; #11 and
+#16 remain open. Issue tracking lives in
 https://github.com/JF-soft/direnv/issues; this file is the project plan, and
 each pending item is mirrored in its issue.
 
 ## Known limitations
 
-- `pwsh` support is minimal (pending #9).
 - `gha`, `murex`, `vim`, and `systemd` shells are not implemented (pending
   #11).
 - The tcsh export escape defect is inherited from upstream and tracked in

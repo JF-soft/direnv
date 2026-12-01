@@ -284,6 +284,20 @@ class DirenvTestCase(unittest.TestCase):
         result = self.run_direnv("export", "bash")
         self.assertIn("export HELLO=$'world';", result.stdout)
 
+    def test_export_pwsh(self) -> None:
+        (self.project / ".envrc").write_text(
+            "export HELLO=\"it's\"\n", encoding="utf-8"
+        )
+        self.allow()
+        result = self.run_direnv("export", "pwsh")
+        self.assertIn("${env:HELLO}='it''s';", result.stdout)
+
+    def test_hook_pwsh(self) -> None:
+        result = self.run_direnv("hook", "pwsh")
+        self.assertIn("minimum required version 7.2", result.stdout)
+        self.assertIn("export pwsh", result.stdout)
+        self.assertNotIn("{{.PwshSelfPath}}", result.stdout)
+
     def test_export_without_envrc_does_not_start_bash(self) -> None:
         """The no-.envrc, no-state fast path must not spawn bash.
 
@@ -602,6 +616,49 @@ class DirenvTestCase(unittest.TestCase):
         self.run_direnv("prune")
         self.assertFalse((stale_dir / "deadbeef").exists())
         self.assertTrue(stale_dir.exists())
+
+
+class PwshShellTest(unittest.TestCase):
+    """`export pwsh` mirrors upstream internal/cmd/shell_pwsh.go."""
+
+    def setUp(self) -> None:
+        self.shell = direnv_module.PWSH
+
+    def test_values_use_verbatim_strings(self) -> None:
+        out = self.shell.export({"PLAIN": "a'b", "EMPTY": "", "DOLLAR": "$HOME `x"})
+        self.assertEqual(
+            out,
+            "${env:PLAIN}='a''b';${env:EMPTY}='';${env:DOLLAR}='$HOME `x';",
+        )
+
+    def test_keys_map_unusable_characters(self) -> None:
+        out = self.shell.export({"A*B": "x", "A{B}": "y", "A-B": "z"})
+        self.assertEqual(
+            out,
+            "${env:A\\x2aB}='x';${env:A`{B`}}='y';${env:A-B}='z';",
+        )
+
+    def test_unsets_come_first_and_use_literal_path(self) -> None:
+        out = self.shell.export({"KEEP": "1", "DROP": None})
+        self.assertEqual(out, "Remove-Item -LiteralPath 'env:/DROP';${env:KEEP}='1';")
+
+    def test_unset_doubles_quotes(self) -> None:
+        self.assertEqual(
+            self.shell.export({"A'B": None}),
+            "Remove-Item -LiteralPath 'env:/A''B';",
+        )
+
+    def test_empty_keys_are_skipped(self) -> None:
+        self.assertEqual(self.shell.export({"": "x"}), "")
+        self.assertEqual(self.shell.export({"": None}), "")
+
+    def test_dump_reuses_the_export_form(self) -> None:
+        self.assertEqual(self.shell.dump({"FOO": "bar"}), "${env:FOO}='bar';")
+
+    def test_hook_requires_powershell_7_2(self) -> None:
+        hook = self.shell.hook()
+        self.assertIn("minimum required version 7.2", hook)
+        self.assertIn("{{.PwshSelfPath}}", hook)
 
 
 if __name__ == "__main__":
