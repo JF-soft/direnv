@@ -94,8 +94,10 @@ The clone keeps upstream's bytes as parity documentation.
 byte-level reproductions of the two upstream defects (issues #23 and #24
 here; upstream direnv/direnv#1676 and #1677), in the style of the tcsh
 escape check. Each documents the target's quoting semantics (PART A) and
-round-trips a `direnv export` through a real nvim 0.12.6 and a real
-transient systemd service (PART B), both on WSL2 Arch:
+round-trips a `direnv export` through a real editor and a real
+transient systemd service (PART B), on WSL2 Arch and on MSYS2. The vim
+check runs with nvim 0.12.6 or vim 9.2 — identical PART A semantics and
+outcome on both editors, on UCRT64, Arch WSL and MSYS2:
 
 - real upstream v2.38.2 (Linux build from unmodified sources): PART A
   passes; vim B1 fails (a LF arrives as the literal sequence `\n` because
