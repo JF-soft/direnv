@@ -184,12 +184,13 @@ further upstream defects are under report (upstream direnv/direnv#1676 and
 
 ## Pending
 
-- [ ] #23 Port the upstream fix for the vim `\n` escaping (direnv/direnv#1676)
-  once it merges; `tools/vim-escape-check.sh` documents the defect and B1
-  fails with byte parity until then. The fix is validated on the
-  `fix-vim-systemd-escape` branch (clone), on the fork branch
-  `JF-soft/direnv-go:fix-vim-escape` (with `TestVimEscape`), and on the
-  fork's combined `fix-escapes` branch.
+- [ ] #23 Port the upstream fix for the vim `\n` escaping once it merges: a
+  duplicate of the defect is already fixed by upstream PR
+  direnv/direnv#1673 (verified with `tools/vim-escape-check.sh`: all checks
+  pass on that branch with vim 9.2 and nvim 0.12.6; our upstream issue
+  direnv/direnv#1676 was closed as a duplicate in its favor). The fork
+  branch `JF-soft/direnv-go:fix-vim-escape` stays as a fallback reference;
+  the port here waits for #1673.
 - [ ] #24 Port the upstream fix for the systemd `\'` escaping
   (direnv/direnv#1677) once it merges; `tools/systemd-escape-check.sh`
   documents the defect and B3 fails with byte parity until then. The fix is
