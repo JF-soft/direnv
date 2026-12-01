@@ -1205,56 +1205,59 @@ class TcshShell(Shell):
         # backslash as escaping the next character, so control and non-ASCII
         # bytes are emitted raw between their own double quotes and a
         # literal double quote is backslash-escaped. Byte-level evidence in
-        # tools/tcsh-escape-check.sh and issue #16.
+        # tools/tcsh-escape-check.sh and issue #16. The work happens on the
+        # value's own bytes and the result carries surrogates, so the raw
+        # bytes survive the text stream (main reconfigures stdout/stderr
+        # with surrogateescape).
         if value == "":
             return "''"
-        out = []
+        out = bytearray()
         for char in value.encode("utf-8", "surrogateescape"):
             if char == ACK:
-                out.append('"' + chr(char) + '"')
+                out += b'"' + bytes([char]) + b'"'
             elif char == TAB:
-                out.append('"\\t"')
+                out += b'"\\t"'
             elif char == LF:
-                out.append('"\\n"')
+                out += b'"\\n"'
             elif char == CR:
-                out.append('"\\r"')
+                out += b'"\\r"'
             elif char == SPACE:
-                out.append("\\ ")
+                out += b"\\ "
             elif char == DOUBLE_QUOTE:
-                out.append('\\"')
+                out += b'\\"'
             elif char <= US:
-                out.append('"' + chr(char) + '"')
+                out += b'"' + bytes([char]) + b'"'
             elif char <= AMPERSTAND:
-                out.append('"' + chr(char) + '"')
+                out += b'"' + bytes([char]) + b'"'
             elif char == SINGLE_QUOTE:
-                out.append("\\'")
+                out += b"\\'"
             elif char <= PLUS:
-                out.append('"' + chr(char) + '"')
+                out += b'"' + bytes([char]) + b'"'
             elif char <= NINE:
-                out.append(chr(char))
+                out += bytes([char])
             elif char <= QUESTION:
-                out.append('"' + chr(char) + '"')
+                out += b'"' + bytes([char]) + b'"'
             elif char <= UPPERCASE_Z:
-                out.append(chr(char))
+                out += bytes([char])
             elif char == OPEN_BRACKET:
-                out.append('"' + chr(char) + '"')
+                out += b'"' + bytes([char]) + b'"'
             elif char == BACKSLASH:
-                out.append("\\\\")
+                out += b"\\\\"
             elif char == UNDERSCORE:
-                out.append(chr(char))
+                out += bytes([char])
             elif char <= LOWERCASE_Z:
-                out.append(chr(char))
+                out += bytes([char])
             elif char <= CLOSE_BRACKET:
-                out.append('"' + chr(char) + '"')
+                out += b'"' + bytes([char]) + b'"'
             elif char <= BACKTICK:
-                out.append('"' + chr(char) + '"')
+                out += b'"' + bytes([char]) + b'"'
             elif char <= TILDE:
-                out.append('"' + chr(char) + '"')
+                out += b'"' + bytes([char]) + b'"'
             elif char == DEL:
-                out.append('"' + chr(char) + '"')
+                out += b'"' + bytes([char]) + b'"'
             else:
-                out.append('"' + chr(char) + '"')
-        return "".join(out)
+                out += b'"' + bytes([char]) + b'"'
+        return out.decode("utf-8", "surrogateescape")
 
     def hook(self) -> str:
         return "alias precmd 'eval `{{.SelfPath}} export tcsh`'"
@@ -2806,6 +2809,11 @@ def main(argv: list[str] | None = None) -> int:
     env = dict(os.environ)
     # direnv removes PWD from the process: it may contain symbolic links.
     os.environ.pop("PWD", None)
+    # Shell escapes pass non-UTF-8 bytes through as surrogates (for example
+    # the tcsh raw-byte emission); re-encode them unchanged on the way out.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="surrogateescape")
     setup_logging(env)
     try:
         dispatch(env, argv)
