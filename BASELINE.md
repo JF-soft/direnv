@@ -48,7 +48,7 @@ DIRENV_BIN=/tmp/direnv-real tools/run-upstream-tests.sh all
 | `test/direnv-test.zsh` | passes, exit 0 (zsh 5.9.2) | same |
 | `test/direnv-test.tcsh` | passes, exit 0 (tcsh 6.24.16) | same |
 | `test/direnv-test.ps1` | not measured on this machine | passes, exit 0 (pwsh 7.7.0, WSL2 Ubuntu 24.04) |
-| project tests (`python -m unittest discover tests`) | — | 41 tests pass; the real xonsh hook integration runs when a working xonsh is on PATH |
+| project tests (`python -m unittest discover tests`) | — | 55 tests pass; the real xonsh hook integration runs when a working xonsh is on PATH |
 
 ### tcsh escape check
 
@@ -64,6 +64,16 @@ upstream suite. With tcsh 6.24.16:
 
 The upstream `test/direnv-test.tcsh` suite exists and passes; it does not cover
 those values. See issue #16 for the defect.
+
+### gha and vim
+
+There is no upstream shell suite for these targets, only Go unit tests. The
+project tests cover the output format: gha writes the `$GITHUB_ENV` heredoc
+blocks with a fresh random delimiter per value and skips invalid keys, vim
+emits `call setenv(...)`. An end-to-end check applies `direnv export vim`
+inside Neovim 0.12.6 (UCRT64): quotes, UTF-8 and the `v:null` removal
+round-trip; a `\n` sequence stays literal, which is upstream's behavior
+(marked TODO in `shell_vim.go`).
 
 ## MSYS2 (msys environment)
 

@@ -8,15 +8,15 @@ tcsh suites on Linux (Omarchy during initial development; WSL2 for the
 cross-checks from Windows). The MSYS2 `msys` port passes the required stdlib
 and bash suites and the project tests (see `BASELINE.md`).
 
-`v2.38.2-8` is the current release. It completes PowerShell support (#9: the
-upstream `test/direnv-test.ps1` suite passes with pwsh 7.7.0) on top of the
-2.38.2-7 interpreter fix (the absolute `/usr/bin/python3` shebang, so a shared
-`.bashrc` hook keeps using the msys Python from UCRT64/MINGW64 shells) and the
-2.38.2-6 startup work (#21 lazy imports, #22 launcher plus precompiled
+`v2.38.2-9` is the current release. It adds the `gha` and `vim` export
+targets (#11) on top of the 2.38.2-8 PowerShell support (#9), the 2.38.2-7
+interpreter fix (the absolute `/usr/bin/python3` shebang, so a shared
+`.bashrc` hook keeps using the msys Python from UCRT64/MINGW64 shells), and
+the 2.38.2-6 startup work (#21 lazy imports, #22 launcher plus precompiled
 module). On Omarchy the startup floor is 9 ms (down from 47 ms in -5); on
 MSYS2 the floor fell from 165 to 45 ms and the first load from 760 to 415 ms
-(see `BASELINE.md`). Remaining work is the additional upstream shells outside
-the required suite (#11) and the tcsh export escaping inherited from upstream
+(see `BASELINE.md`). Remaining work is `murex` and `systemd` outside the
+required suite (#11) and the tcsh export escaping inherited from upstream
 (#16).
 
 ## Completed
@@ -45,7 +45,7 @@ the required suite (#11) and the tcsh export escaping inherited from upstream
 ### Shells and compatibility
 
 - [x] Add shell support for bash, zsh, fish, elvish, json, gzenv, tcsh, pwsh
-  (PowerShell 7.2+, full escaping and hook), and the xonsh hook.
+  (PowerShell 7.2+, full escaping and hook), gha, vim, and the xonsh hook.
 - [x] #14 Review `direnv edit` behavior against upstream in interactive use
   (editor fallback, allow-after-edit timing, and editor exit status match
   upstream; covered by four tests in `tests/test_direnv.py`).
@@ -62,6 +62,16 @@ the required suite (#11) and the tcsh export escaping inherited from upstream
   `test/direnv-test.ps1` suite now runs through `tools/run-upstream-tests.sh
   ps1` and passes against pwsh 7.7.0; seven unit tests cover the escaping
   (released as v2.38.2-8).
+- [x] Port the `gha` and `vim` export targets from upstream (part of #11):
+  gha emits the `$GITHUB_ENV` heredoc format with a fresh random delimiter
+  per value, skips keys outside `^[A-Za-z_][A-Za-z0-9_]*$` with the same
+  warning, and treats removals as a no-op; vim emits `call setenv(...)` with
+  upstream's escaping and its hook message points at the direnv.vim plugin.
+  Ten unit tests plus CLI tests cover both, and an end-to-end Neovim
+  (0.12.6, UCRT64) round trip checked quotes, UTF-8, the removal with
+  `v:null`, and the newline behavior (upstream escapes `\n` inside a
+  single-quoted string, which Vim keeps literal; upstream marks it TODO).
+  Released as v2.38.2-9.
 
 ### Tests and acceptance
 
@@ -161,8 +171,8 @@ the required suite (#11) and the tcsh export escaping inherited from upstream
 
 ## Pending
 
-- [ ] #11 Implement the remaining upstream shells: `gha`, `murex`, `vim`,
-  `systemd`.
+- [ ] #11 Implement the remaining upstream shells: `murex` and `systemd`
+  (gha and vim shipped in v2.38.2-9).
 - [ ] #16 Fix the tcsh export escaping for control characters, UTF-8, and `"`
   values (inherited from upstream; not covered by `test/direnv-test.tcsh`).
 
@@ -195,8 +205,7 @@ each pending item is mirrored in its issue.
 
 ## Known limitations
 
-- `gha`, `murex`, `vim`, and `systemd` shells are not implemented (pending
-  #11).
+- `murex` and `systemd` shells are not implemented (pending #11).
 - The tcsh export escape defect is inherited from upstream and tracked in
   #16.
 - The startup floor is the Python interpreter start plus the launcher's

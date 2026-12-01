@@ -15,10 +15,13 @@ the xonsh hook and the .env parser.
 
 from __future__ import annotations
 
+import contextlib
 import importlib.machinery
 import importlib.util
+import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -297,6 +300,25 @@ class DirenvTestCase(unittest.TestCase):
         self.assertIn("minimum required version 7.2", result.stdout)
         self.assertIn("export pwsh", result.stdout)
         self.assertNotIn("{{.PwshSelfPath}}", result.stdout)
+
+    def test_export_gha(self) -> None:
+        (self.project / ".envrc").write_text("export HELLO=world\n", encoding="utf-8")
+        self.allow()
+        result = self.run_direnv("export", "gha")
+        self.assertRegex(
+            result.stdout, r"HELLO<<ghadelimiter_[0-9a-f]{32}\nworld\n"
+        )
+
+    def test_export_vim(self) -> None:
+        (self.project / ".envrc").write_text("export HELLO=world\n", encoding="utf-8")
+        self.allow()
+        result = self.run_direnv("export", "vim")
+        self.assertIn("call setenv('HELLO','world')\n", result.stdout)
+
+    def test_hook_vim_is_not_supported(self) -> None:
+        result = self.run_direnv("hook", "vim", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("direnv.vim plugin", result.stderr)
 
     def test_export_without_envrc_does_not_start_bash(self) -> None:
         """The no-.envrc, no-state fast path must not spawn bash.
@@ -659,6 +681,98 @@ class PwshShellTest(unittest.TestCase):
         hook = self.shell.hook()
         self.assertIn("minimum required version 7.2", hook)
         self.assertIn("{{.PwshSelfPath}}", hook)
+
+
+class GhaShellTest(unittest.TestCase):
+    """`export gha` mirrors upstream internal/cmd/shell_gha.go."""
+
+    _BLOCK = re.compile(
+        r"([A-Za-z_][A-Za-z0-9_]*)<<(ghadelimiter_[0-9a-f]{32})\n(.*?)\n\2\n",
+        re.S,
+    )
+
+    def setUp(self) -> None:
+        self.shell = direnv_module.GHA
+
+    def parse(self, out: str) -> dict[str, str]:
+        values = {}
+        position = 0
+        for match in self._BLOCK.finditer(out):
+            self.assertEqual(match.start(), position, f"unexpected text in {out!r}")
+            values[match.group(1)] = match.group(3)
+            position = match.end()
+        self.assertEqual(position, len(out), f"unexpected trailing text in {out!r}")
+        return values
+
+    def test_multiline_values_round_trip(self) -> None:
+        out = self.shell.export({"FOO": "line1\nline2", "BAR": "plain"})
+        self.assertEqual(self.parse(out), {"FOO": "line1\nline2", "BAR": "plain"})
+
+    def test_each_export_uses_a_fresh_delimiter(self) -> None:
+        first = self.parse(self.shell.export({"FOO": "x"}))
+        second = self.parse(self.shell.export({"FOO": "x"}))
+        self.assertEqual(first, second)
+        self.assertNotEqual(
+            self._BLOCK.search(self.shell.export({"FOO": "x"})).group(2),
+            self._BLOCK.search(self.shell.export({"FOO": "x"})).group(2),
+        )
+
+    def test_removals_are_a_no_op(self) -> None:
+        self.assertEqual(self.shell.export({"DROP": None}), "")
+
+    def test_invalid_keys_are_skipped_with_a_warning(self) -> None:
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            out = self.shell.export({"A-B": "x", "GOOD": "y"})
+        self.assertEqual(self.parse(out), {"GOOD": "y"})
+        self.assertIn(
+            "Skipping invalid environment variable key: A-B", stderr.getvalue()
+        )
+
+    def test_dump_lists_every_variable(self) -> None:
+        out = self.shell.dump({"A": "1", "B": "2\n3"})
+        self.assertEqual(self.parse(out), {"A": "1", "B": "2\n3"})
+
+    def test_hook_is_not_supported(self) -> None:
+        with self.assertRaises(direnv_module.DirenvError) as raised:
+            self.shell.hook()
+        self.assertIn("Hook not implemented", str(raised.exception))
+
+
+class VimShellTest(unittest.TestCase):
+    """`export vim` mirrors upstream internal/cmd/shell_vim.go."""
+
+    def setUp(self) -> None:
+        self.shell = direnv_module.VIM
+
+    def test_export_emits_setenv_calls(self) -> None:
+        self.assertEqual(
+            self.shell.export({"FOO": "bar"}),
+            "call setenv('FOO','bar')\n",
+        )
+
+    def test_quotes_are_doubled_and_newlines_escaped(self) -> None:
+        self.assertEqual(
+            self.shell.export({"FOO": "it's", "BAR": "a\nb"}),
+            "call setenv('FOO','it''s')\ncall setenv('BAR','a\\nb')\n",
+        )
+
+    def test_unsets_use_v_null(self) -> None:
+        self.assertEqual(
+            self.shell.export({"DROP": None}),
+            "call setenv('DROP',v:null)\n",
+        )
+
+    def test_dump_lists_every_variable(self) -> None:
+        self.assertEqual(
+            self.shell.dump({"A": "1", "B": "x'y"}),
+            "call setenv('A','1')\ncall setenv('B','x''y')\n",
+        )
+
+    def test_hook_points_at_the_plugin(self) -> None:
+        with self.assertRaises(direnv_module.DirenvError) as raised:
+            self.shell.hook()
+        self.assertIn("direnv.vim plugin", str(raised.exception))
 
 
 if __name__ == "__main__":
