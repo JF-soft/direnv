@@ -191,12 +191,13 @@ further upstream defects are under report (upstream direnv/direnv#1676 and
   direnv/direnv#1676 was closed as a duplicate in its favor). The fork
   branch `JF-soft/direnv-go:fix-vim-escape` stays as a fallback reference;
   the port here waits for #1673.
-- [ ] #24 Port the upstream fix for the systemd `\'` escaping
-  (direnv/direnv#1677) once it merges; `tools/systemd-escape-check.sh`
-  documents the defect and B3 fails with byte parity until then. The fix is
-  validated on the `fix-vim-systemd-escape` branch (clone), on the fork
-  branch `JF-soft/direnv-go:fix-systemd-escape` (`TestExport_ok` Ex1/Ex11
-  updated), and on the fork's combined `fix-escapes` branch.
+- [ ] #24 Port the upstream fix for the systemd `\'` escaping once it
+  merges: our report direnv/direnv#1677 has the fix PR direnv/direnv#1678
+  open (from the fork branch `fix-systemd-escape`; `TestExport_ok`
+  Ex1/Ex11 updated); `tools/systemd-escape-check.sh` documents the defect
+  and B3 fails with byte parity until then. The port is validated on the
+  `fix-vim-systemd-escape` branch (clone), on the fork branches, and on the
+  fork's combined `fix-escapes` branch.
 - [ ] #16 Fix the tcsh export escaping for control characters, UTF-8, and `"`
   values (inherited from upstream; not covered by `test/direnv-test.tcsh`).
   The upstream PR direnv/direnv#1672 is open; the port is validated on the
