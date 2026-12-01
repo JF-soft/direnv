@@ -124,6 +124,16 @@ are outside the required suite, and the startup-performance follow-ups
   first use. On Omarchy the floor fell from 47 to 23 ms, scenario A from 47
   to 24 ms and the first load from 196 to 128 ms; the full suite still
   passes. Recorded in `BASELINE.md`, "Benchmarks".
+- [x] #22 Avoid recompiling `bin/direnv` on every start: the implementation
+  moved to `lib/direnv_mod.py` and `bin/direnv` is a small launcher that
+  imports it, so Python reuses the precompiled `.pyc` (`compileall` in both
+  PKGBUILDs). The zipapp variant measured 2-4 ms slower at the floor and was
+  rejected. On Omarchy the floor fell to 9 ms, scenario A to 9 ms, the first
+  load to 75 ms and the other scenarios to ~18 ms; the xonsh `cd` latencies
+  fell accordingly. The project tests load `lib/direnv_mod.py`; the staged
+  install passes the project tests and the required upstream suites.
+  Recorded in `BASELINE.md`, "Benchmarks". Pending: re-measure and re-run
+  the suites on MSYS2 after the next release.
 
 ## Pending
 
@@ -137,22 +147,22 @@ are outside the required suite, and the startup-performance follow-ups
 
 ### Performance follow-up
 
-#21 (lazy imports) is implemented: the deferred modules (`json`, `re`,
-`subprocess`, `shutil`, `hashlib`, `tempfile`, `base64`, `zlib`), plain
-classes instead of `dataclasses`, `X | None` instead of `typing`, and a bash
-path resolved on first use. On Omarchy the startup floor went from 47 ms to
-23 ms, scenario A from 47 to 24 ms, the first load from 196 to 128 ms, and the
-other scenarios from ~47 to ~31 ms; the xonsh `cd` latencies fell by the same
-proportions. All upstream suites and the project tests pass. The results are
-in `BASELINE.md`, "Benchmarks".
+#21 (lazy imports) and #22 (precompiled module) are implemented. On Omarchy
+the startup floor went from 47 ms to 9 ms, scenario A from 47 to 9 ms, the
+first load from 196 to 75 ms, and the other scenarios from ~47 to ~18 ms;
+the xonsh `cd` latencies fell by the same proportions. All upstream suites
+and the project tests pass, both from the checkout and from a staged
+install. The results, the evolution table and the #22 prototype comparison
+are in `BASELINE.md`, "Benchmarks".
 
-The test protocol for the remaining #22 work is the same as the baseline:
+The remaining #22 work is to re-measure and re-run the suites on MSYS2 with
+the same protocol (it needs the next release installed there):
 
 - 20 runs per measurement, min / median / max, with `tools/benchmark.sh`.
-- Run on native Omarchy and on MSYS2 with the same checkout and Python.
 - Before/after startup floor and scenarios A-E recorded in `BASELINE.md`.
 - Full suites before and after: `tools/run-upstream-tests.sh all` and
-  `python3 -m unittest discover tests`.
+  `python3 -m unittest discover tests`, from the checkout and from the
+  installed package.
 - No scenario may regress by more than 5%.
 
 Cython was evaluated on Omarchy before filing the issues: a compiled module
@@ -163,9 +173,9 @@ therefore not used; #22 covers the `.pyc`/zipapp path with the standard
 library only.
 
 Issues #1-#8, #10, #12-#15, and #17-#21 are closed and recorded in
-Completed; #22 is the open performance follow-up. Issue tracking lives in
-https://github.com/JF-soft/direnv/issues; this file is the project plan, and
-each pending item is mirrored in its issue.
+Completed; #22 stays open until the MSYS2 re-measurement. Issue tracking
+lives in https://github.com/JF-soft/direnv/issues; this file is the project
+plan, and each pending item is mirrored in its issue.
 
 ## Known limitations
 
@@ -174,8 +184,10 @@ each pending item is mirrored in its issue.
   #11).
 - The tcsh export escape defect is inherited from upstream and tracked in
   #16.
-- The startup floor is dominated by the Python interpreter, imports and the
-  per-run compilation of the script; #21 and #22 address it.
+- The startup floor is the Python interpreter start plus the launcher's
+  module import (~9 ms on Omarchy); the remaining gap to the native Go
+  reference is the interpreter itself. The per-run source compilation is
+  gone (#22).
 - The upstream Go unit tests do not apply to this clone.
 - The real direnv baselines on Linux and MSYS2 are recorded in `BASELINE.md`;
   under MSYS2 the native Windows reference fails for platform reasons, and

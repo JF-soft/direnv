@@ -139,6 +139,29 @@ is_python_script() {
   [ "$(head -c 2 "$TOOL" 2>/dev/null)" = "#!" ]
 }
 
+# The implementation source measured by the compile row: bin/direnv is a
+# launcher importing lib/direnv_mod.py (so Python reuses its .pyc); compiling
+# the launcher itself would measure nothing. Falls back to the tool itself
+# for the single-file layout.
+find_impl_source() {
+  local here
+  here=$(dirname "$(realpath "$TOOL")")
+  local candidate
+  for candidate in \
+    "$here/direnv_mod.py" \
+    "$here/../lib/direnv_mod.py" \
+    "$here/../lib/direnv/direnv_mod.py"
+  do
+    if [ -f "$candidate" ]; then
+      printf '%s' "$candidate"
+      return 0
+    fi
+  done
+  printf '%s' "$TOOL"
+}
+
+IMPL_SOURCE=$(find_impl_source)
+
 # Measure the interpreter/import floor of the clone. Results go to
 # $RESULTS/floor/<row> as "min<TAB>median<TAB>max".
 run_startup_floor() {
@@ -153,7 +176,7 @@ from dataclasses import dataclass
 from typing import Optional' >"$dir/imports"
   bench "$RUNS" python3 -c \
     'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' \
-    "$TOOL" >"$dir/compile"
+    "$IMPL_SOURCE" >"$dir/compile"
   bench "$RUNS" python3 "$TOOL" version >"$dir/python-tool"
   bench "$RUNS" "$TOOL" version >"$dir/tool"
 }
@@ -174,8 +197,8 @@ print_startup_floor() {
   done <<'EOF'
 `bash -c :`|bash
 `python3 -c pass`|python
-`python3 -c "import ..."` (the modules `bin/direnv` imports)|imports
-`python3 -c "compile(...)"` (the clone script only)|compile
+`python3 -c "import ..."` (the modules direnv_mod imported eagerly before #21)|imports
+`python3 -c "compile(...)"` (the implementation source only)|compile
 `python3 <clone> version`|python-tool
 `direnv version` (through the shebang)|tool
 EOF

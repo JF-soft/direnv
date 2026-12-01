@@ -121,9 +121,10 @@ median / max in milliseconds (the median is the lower middle value of an even
 run series). No run was discarded; the maxima include occasional
 background-load outliers. Each series uses the same checkout and Python, and
 the stdlib cache was warm; the first load after clearing `XDG_CACHE_HOME` was
-not measured separately. The clone is `bin/direnv` 2.38.2 from the working
-tree; the Omarchy numbers were measured after the lazy-import change (#21),
-the MSYS2 numbers come from the 2.38.2-4 package, before it. The reference is
+not measured separately. The clone is the 2.38.2 working tree; the Omarchy
+numbers were measured after
+the lazy-import change (#21) and the precompiled-module change (#22), the
+MSYS2 numbers come from the 2.38.2-4 package, before both. The reference is
 direnv v2.38.2 built from the read-only `upstream/` clone at tag `v2.38.2`
 (commit `28a73d1`) with Go 1.27.4 and `CGO_ENABLED=0`.
 
@@ -147,71 +148,110 @@ Targets for later changes: **< 250 ms** for the common `cd` (A, D, D2, E) and
 - Python 3.14.8 (`/usr/bin/python3`)
 - GNU bash 5.3.20
 - xonsh 0.24.2
-- Clone: `bin/direnv` 2.38.2 from the working tree, with the lazy imports of
-  #21 (the installed 2.38.2-5 package is the build before it)
+- Clone: 2.38.2 from the working tree with #21 (lazy imports) and #22 (the
+  `bin/direnv` launcher imports `lib/direnv_mod.py`, whose bytecode is
+  precompiled); the installed 2.38.2-5 package is the build before both
 - Reference: direnv v2.38.2 built with Go 1.27.4 (`CGO_ENABLED=0`), native
   Linux binary
-- Measured 2026-11-30
+- Measured 2026-11-30 / 2026-12-01
 
-#### Startup floor
+#### Evolution of the floor and the scenarios
+
+| Measurement | 2.38.2-5 (source script) | after #21 | after #22 | real direnv |
+| --- | ---: | ---: | ---: | ---: |
+| `direnv version` (floor) | 47 | 23 | 9 | 1 |
+| A: no `.envrc`, no state | 47 | 24 | 9 | 1 |
+| B: authorized `.envrc`, first load | 196 | 128 | 75 | 11 |
+| C: unauthorized `.envrc` | 47 | 31 | 18 | 1 |
+| D: unchanged `.envrc`, state loaded | 47 | 31 | 18 | 1 |
+| D2: inherited `.envrc` from a subdirectory | 47 | 31 | 18 | 1 |
+| E: unload | 46 | 31 | 18 | 1 |
+| xonsh: enter a project | 220 | 156 | 98 | — |
+| xonsh: leave a project | 72 | 57 | 43 | — |
+| xonsh: warm subdirectory | 72 | 55 | 42 | — |
+| xonsh: no `.envrc` | 71 | 47 | 33 | — |
+| xonsh: first `cd` | 220 | 155 | 97 | — |
+
+Medians in ms. #21 made the startup imports lazy (the floor fell by the
+compile and import cost); #22 stopped recompiling the source on every start
+by shipping the module with precompiled bytecode.
+
+The savings multiply in scenario B: each `.envrc` load runs the clone about
+three times — the parent process, plus two nested invocations made by
+`stdlib.sh` (`watch_file` calls `direnv watch` and `__main__` dumps the
+environment with `direnv dump` at exit). Traced with `strace`, the nested
+calls dominate the bash child: in the 2.38.2-5 layout each nested invocation
+paid the ~14 ms compile again, so #22 saves ~42 ms in B rather than ~14.
+These nested calls are the same for the real direnv, which is why its B is
+only 11 ms.
+
+#### Startup floor (after #22)
 
 | Command | min | median | max |
 | --- | ---: | ---: | ---: |
 | `bash -c :` | 0 | 0 | 0 |
 | `python3 -c pass` | 7 | 8 | 8 |
-| `python3 -c "import ..."` (the modules `bin/direnv` used to import) | 31 | 32 | 33 |
-| `python3 -c "compile(...)"` (the clone script alone) | 23 | 23 | 24 |
-| `python3 <clone> version` | 22 | 23 | 24 |
-| `direnv version` (through the shebang) | 23 | 23 | 23 |
+| `python3 -c "import ..."` (the modules direnv_mod imported eagerly before #21) | 31 | 32 | 34 |
+| `python3 -c "compile(...)"` (the implementation source only) | 23 | 23 | 24 |
+| `python3 <clone> version` | 8 | 9 | 9 |
+| `direnv version` (through the shebang) | 9 | 9 | 10 |
 
-After #21 (lazy imports, plain classes instead of `dataclasses`, `X | None`
-instead of `typing`, bash resolved on first use) the floor fell from 47 ms to
-23 ms. What remains is the 7-8 ms interpreter start plus ~15 ms to compile the
-80 KB script on every invocation: the deferred modules (`json`, `re`,
-`subprocess`, `shutil`, `hashlib`, `tempfile`, `base64`, `zlib`) are no longer
-imported by the common paths. The import line still measures the old eager
-set, so it is a reference point, not what the clone now imports.
+The floor is now the interpreter start (~8 ms) plus the launcher (~1 ms to
+import the precompiled module). The import row is the eager set before #21,
+kept as a reference point; the compile row is the cost #22 removed.
 
-#### `export` by scenario
+#### `export` by scenario (after #22)
 
-| Scenario | clone | before #21 | real direnv v2.38.2 |
-| --- | ---: | ---: | ---: |
-| A: no `.envrc`, no state | 24 (22-25) | 47 (46-48) | 1 (0-1) |
-| B: authorized `.envrc`, first load | 128 (127-130) | 196 (192-199) | 11 (10-11) |
-| C: unauthorized `.envrc` | 31 (30-32) | 47 (45-49) | 1 (1-1) |
-| D: unchanged `.envrc`, state loaded | 31 (31-32) | 47 (46-48) | 1 (1-1) |
-| D2: inherited `.envrc` from a subdirectory | 31 (30-32) | 47 (45-48) | 1 (1-1) |
-| E: unload | 31 (31-33) | 46 (45-49) | 1 (1-1) |
+| Scenario | clone | real direnv v2.38.2 |
+| --- | ---: | ---: |
+| A: no `.envrc`, no state | 9 (9-10) | 1 (0-1) |
+| B: authorized `.envrc`, first load | 75 (73-76) | 11 (10-11) |
+| C: unauthorized `.envrc` | 18 (17-19) | 1 (1-1) |
+| D: unchanged `.envrc`, state loaded | 18 (17-19) | 1 (1-1) |
+| D2: inherited `.envrc` from a subdirectory | 18 (17-19) | 1 (1-1) |
+| E: unload | 18 (17-19) | 1 (1-1) |
 
 Median (min-max), milliseconds. Scenario A runs in a directory outside any
-tree that contains `.envrc`.
+tree that contains `.envrc`. The common cases are at or near the startup
+floor; a first load is bash-dominated (the two nested clone invocations plus
+the `.envrc` evaluation).
 
-The no-`.envrc` case dropped to 24 ms, the startup floor, because `cmd_export`
-returns before any deferred module is needed. The unauthorized, unchanged and
-unload cases are ~31 ms: they still parse `DIRENV_WATCHES` and check file
-times, which pulls in the gzenv code (`json`, `zlib`, `base64`), but they no
-longer pay for `subprocess`, `shutil`, `hashlib`, `tempfile`, `dataclasses` or
-`typing`. A first load is ~128 ms, down from ~196 ms; bash and the `.envrc`
-evaluation now dominate, as in the native reference at 11 ms. All scenarios
-improved by 34-50% and none regressed.
-
-#### `cd` latency in xonsh
+#### `cd` latency in xonsh (after #22)
 
 Hook installed with `execx($(direnv hook xonsh))`, xonsh 0.24.2, 20 runs:
 
-| Transition | min | median | max | before #21 (median) |
-| --- | ---: | ---: | ---: | ---: |
-| Enter a project (load) | 151 | 156 | 161 | 220 |
-| Leave a project (unload) | 54 | 57 | 58 | 72 |
-| Between two project subdirectories (warm) | 54 | 55 | 58 | 72 |
-| Between two directories with no `.envrc` | 45 | 47 | 49 | 71 |
-| First `cd` after starting xonsh (load, 20 separate shells) | 150 | 155 | 157 | 220 |
+| Transition | min | median | max |
+| --- | ---: | ---: | ---: |
+| Enter a project (load) | 96 | 98 | 101 |
+| Leave a project (unload) | 42 | 43 | 44 |
+| Between two project subdirectories (warm) | 40 | 42 | 44 |
+| Between two directories with no `.envrc` | 31 | 33 | 33 |
+| First `cd` after starting xonsh (load, 20 separate shells) | 96 | 97 | 102 |
 
-The hook adds ~23-28 ms over the corresponding `export` scenario depending on
-the case (156 vs 128 ms for a load, 47 vs 24 ms for no-`.envrc`). All common
-transitions are within the < 250 ms target and the load within the < 1 s
-target. The first `cd` is not measurably slower than a warm load; "first cd"
-means the first one after starting xonsh, with the stdlib cache already warm.
+The hook adds ~20-25 ms over the corresponding `export` scenario (98 vs
+75 ms for a load, 33 vs 9 ms for no-`.envrc`). All common transitions are
+within the < 250 ms target and the load within the < 1 s target. The first
+`cd` is not measurably slower than a warm load; "first cd" means the first
+one after starting xonsh, with the stdlib cache already warm.
+
+#### Prototype comparison for #22
+
+Both ways to avoid recompiling the source were measured before choosing
+(same code, same machine, 20 runs):
+
+| Variant | floor | A | B |
+| --- | ---: | ---: | ---: |
+| `bin/direnv` launcher + `lib/direnv_mod.py` + precompiled `.pyc` | 9 | 9 | 74 |
+| zipapp with `__main__.pyc` and `direnv_mod.pyc` inside | 11 | 12 | 82 |
+| source script (pre-#22) | 23 | 23 | 129 |
+
+The zipapp is consistently 2-4 ms slower at the floor (zipimport reads and
+inflates the archive on every start) and slower again in B. It was therefore
+not used. The launcher + module layout ships the source and its `.pyc`
+(`python3 -m compileall` in both PKGBUILDs), keeps a plain directory that
+`stdlib_text()` and the tests can locate, and the launcher resolves the
+module next to itself (`bin/../lib` in the checkout, `/usr/lib/direnv` when
+installed).
 
 ### MSYS2 (msys)
 

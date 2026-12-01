@@ -52,8 +52,35 @@ else:
     DIRENV = Path(_found)
 
 
+def _module_candidates():
+    """Where the implementation module (direnv_mod.py) can live.
+
+    Mirrors the search of bin/direnv, the launcher: next to the executable,
+    in the sibling lib/ of the checkout, or in the installed /usr/lib/direnv.
+    """
+    here = DIRENV.resolve().parent
+    return [
+        here / "direnv_mod.py",
+        here.parent / "lib" / "direnv_mod.py",
+        here.parent / "lib" / "direnv" / "direnv_mod.py",
+    ]
+
+
+def _module_path():
+    for candidate in _module_candidates():
+        if candidate.is_file():
+            return candidate
+    raise RuntimeError(
+        "cannot locate direnv_mod.py next to "
+        f"{DIRENV}; the implementation module must be installed with the launcher"
+    )
+
+
+DIRENV_MOD = _module_path()
+
+
 def load_module():
-    loader = importlib.machinery.SourceFileLoader("direnv_clone", str(DIRENV))
+    loader = importlib.machinery.SourceFileLoader("direnv_clone", str(DIRENV_MOD))
     spec = importlib.util.spec_from_loader("direnv_clone", loader)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module

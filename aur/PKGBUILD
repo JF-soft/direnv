@@ -35,11 +35,17 @@ check() {
 package() {
   cd "$pkgname-$pkgver"
   install -Dm755 bin/direnv "$pkgdir/usr/bin/direnv"
+  install -Dm644 lib/direnv_mod.py "$pkgdir/usr/lib/direnv/direnv_mod.py"
   install -Dm644 stdlib.sh "$pkgdir/usr/share/direnv/stdlib.sh"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   for page in man/*.1; do
     install -Dm644 "$page" "$pkgdir/usr/share/man/man1/$(basename "$page")"
   done
+  # Precompile against the system python that will run direnv: the launcher
+  # imports direnv_mod, so the startup does not compile the source every
+  # time (issue #22). Run after the install lines so the .pyc records the
+  # installed file's mtime.
+  python3 -m compileall "$pkgdir/usr/lib/direnv"
   install -dm755 "$pkgdir/usr/share/direnv/tests"
   install -m644 tests/*.py "$pkgdir/usr/share/direnv/tests/"
 }
