@@ -271,3 +271,17 @@ cd /usr/share/direnv/tests && python3 -m unittest discover .
 - **Development artifacts must be in English:** code comments, docstrings,
   console messages, commit messages, and documentation (including `AGENTS.md`,
   `BASELINE.md`, and `PLANNING.md`).
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues for `JF-soft/direnv` (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical triage labels are used as-is. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` plus `docs/adr/` at the repo root. See `docs/agents/domain.md`.
