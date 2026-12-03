@@ -539,3 +539,7 @@ stays under observation at every step.
   filesystem, so this is filesystem latency, not a code regression.
 - A back-to-back `main` vs `next` comparison, with the median-latency chart,
   is in `docs/planning/benchmark-main-vs-next.md`.
+- Commit `abbf274` applies `ruff format` to all Python sources except the
+  verbatim upstream tests. Both suites were re-run green on MSYS2 and WSL2;
+  benchmark medians stayed in the same range (one noisy run showed higher
+  maxima, the following run returned to the previous values).
