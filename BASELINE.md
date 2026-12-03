@@ -444,9 +444,9 @@ xonsh, with the stdlib cache already warm.
 
 ## Modularization (next branch)
 
-**Status:** planned. No measurements have been recorded yet; the tables below
-are the format to fill in before and after each extraction step. This section
-is kept separate from the release baselines above, which are not modified.
+**Status:** reference frozen on 2026-12-03 before the first implementation
+change. This section is kept separate from the release baselines above, which
+are not modified.
 
 This section holds the frozen reference and the results for the incremental
 modularization plan in `docs/planning/direnv-review-and-roadmap.md`.
@@ -461,27 +461,44 @@ modularization plan in `docs/planning/direnv-review-and-roadmap.md`.
   Discard nothing; the existing Benchmarks section documents the method.
 - Gates: < 250 ms for A, D, D2 and E, and < 1 s for B. The < 100 ms `cd`
   aspiration from the old review is not a gate.
-- Fill in the environment when freezing the reference: date, system, bash,
-  Python, clone commit, xonsh version, runs per measurement and the reference
-  binary when one is used.
+### Environment of the frozen reference
+
+- date: 2026-12-03T17:27:51Z
+- system: `MSYS_NT-10.0-26300 3.6.12-50c44b7c.x86_64 x86_64`
+- shell: `MSYSTEM=MSYS`, GNU bash 5.3.20
+- Python: 3.14.10 (`/usr/bin/python3`)
+- clone: `next` at `3e0d704`, version 2.38.2; no implementation change yet
+- xonsh: xonsh/0.25.0
+- runs per measurement: 20; no reference binary (the clone is its own baseline)
+- `uv` is not on PATH in this `msys` shell, so the upstream `layout_uv` test was
+  skipped by the suite. The zsh, fish, elvish, tcsh, pwsh and murex suites are
+  not installed here.
+- Comparisons must run in an `msys` shell. Under UCRT64 with the native Python
+  the suites fail for platform reasons: bash lookup and symlink privileges.
 
 ### Reference (before extraction)
 
+`python3 -X importtime -c 'import direnv_mod'` with `PYTHONPATH=lib`:
+`direnv_mod` self 1866 µs, cumulative 2823 µs; `site` cumulative 7525 µs,
+including `_distutils_hack` 2086 µs. Startup floor from `tools/benchmark.sh`:
+`python3 -c pass` 35 / 38 / 41 ms, the old eager-import set 111 / 118 / 130 ms,
+source compilation 70 / 73 / 78 ms, `python3 <clone> version` 39 / 41 / 44 ms.
+
 | Scenario | min | median | max |
 | --- | ---: | ---: | ---: |
-| A - no `.envrc` | - | - | - |
-| B - project load | - | - | - |
-| C - unauthorized | - | - | - |
-| D - warm load | - | - | - |
-| D2 - warm subdirectory | - | - | - |
-| E - warm unload | - | - | - |
-| `direnv version` floor | - | - | - |
+| A - no `.envrc` | 39 | 41 | 44 |
+| B - project load | 348 | 365 | 400 |
+| C - unauthorized | 75 | 78 | 84 |
+| D - warm load | 74 | 79 | 85 |
+| D2 - warm subdirectory | 75 | 79 | 82 |
+| E - warm unload | 75 | 78 | 84 |
+| `direnv version` floor | 39 | 41 | 49 |
 
 ### Results per phase
 
 | Phase | Suites | A | B | D | D2 | E | Import-time delta | Decision |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 - reference | - | - | - | - | - | - | - | - |
+| 0 - reference | upstream pass; 75 project tests | 39 / 41 / 44 | 348 / 365 / 400 | 74 / 79 / 85 | 75 / 79 / 82 | 75 / 78 / 84 | baseline | frozen |
 | 1 - core | - | - | - | - | - | - | - | - |
 | 2 - runtime seam | - | - | - | - | - | - | - | - |
 | 3 - shell adapters | - | - | - | - | - | - | - | - |
@@ -491,4 +508,6 @@ modularization plan in `docs/planning/direnv-review-and-roadmap.md`.
 Each cell under A/B/D/D2/E follows the `min / median / max` format in
 milliseconds. "Suites" records the acceptance suite and the project tests on
 each platform where they run. "Decision" records acceptance, adjustment or
-revert for that phase.
+revert for that phase. Phase 0 added `tests/test_core_characterization.py`
+(7 tests) covering the environment diff, gzenv, state cleanup, watches and
+duration parsing before any core code moves.
