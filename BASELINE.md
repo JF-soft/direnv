@@ -499,7 +499,9 @@ source compilation 70 / 73 / 78 ms, `python3 <clone> version` 39 / 41 / 44 ms.
 | Phase | Suites | A | B | D | D2 | E | Import-time delta | Decision |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 - reference | upstream pass; 75 project tests | 39 / 41 / 44 | 348 / 365 / 400 | 74 / 79 / 85 | 75 / 79 / 82 | 75 / 78 / 84 | baseline | frozen |
-| 1 - core | - | - | - | - | - | - | - | - |
+| 1a - core: constants/errors/logging/diff | upstream pass; 75 project tests | 44 / 50 / 53 | 392 / 403 / 434 | 77 / 84 / 88 | 81 / 85 / 91 | 81 / 84 / 90 | `direnv_mod` 7530 us cumulative (was 2823) | accepted |
+| 1b - core: watches | - | - | - | - | - | - | - | - |
+| 1c - core: paths and hashes | - | - | - | - | - | - | - | - |
 | 2 - runtime seam | - | - | - | - | - | - | - | - |
 | 3 - shell adapters | - | - | - | - | - | - | - | - |
 | 4 - commands/CLI | - | - | - | - | - | - | - | - |
