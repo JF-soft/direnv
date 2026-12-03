@@ -285,3 +285,4 @@ The five canonical triage labels are used as-is. See `docs/agents/triage-labels.
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` plus `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Planning for future improvements: documents are stored in `docs/planning/`, read them when asked about future development.
