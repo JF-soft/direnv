@@ -547,3 +547,9 @@ stays under observation at every step.
   the launcher importing `direnv.main`. Suites were re-run green on both
   platforms; MSYS2 medians after the move: A 65/68/74 ms, B 497/520/564 ms,
   still inside the frozen targets.
+- A back-to-back pre/post check on MSYS2 (`b0bb6b9` vs `e38dc88`, two series
+  each) showed medians A 64-65 -> 68 ms, B 495-509 -> 510-518 ms and C/D/D2/E
+  86-98 -> 101-104 ms: a small but consistent 4-12 ms shift, most likely the
+  extra package import. It does not breach any gate. The clone-only change
+  bumps `pkgrel` from 10 to 11 in both PKGBUILDs; the tarball checksum is
+  unchanged because the packed files and their commit mtime did not change.
