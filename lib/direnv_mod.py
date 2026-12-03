@@ -74,6 +74,8 @@ from direnv.core.paths import (
     file_hash,
     find_env_up,
     find_up,
+    is_executable,
+    look_path,
     parse_duration,
     path_hash,
     touch,
@@ -82,6 +84,7 @@ from direnv.core.paths import (
     xdg_data_dir,
 )
 from direnv.core.watches import FileTime, FileTimes, get_latest_stat
+from direnv.runtime.bash import bash_escape, stdlib_file, stdlib_text
 
 
 # ---------------------------------------------------------------------------
@@ -100,167 +103,6 @@ def self_path() -> str:
         if found:
             arg = found
     return os.path.realpath(arg).replace("\\", "/")
-
-
-def stdlib_text() -> str:
-    """Locate and read stdlib.sh next to the program or in its installation."""
-    here = os.path.dirname(os.path.realpath(__file__))
-    candidates = [
-        os.environ.get("DIRENV_STDLIB", ""),
-        os.path.join(here, "stdlib.sh"),
-        os.path.join(os.path.dirname(here), "stdlib.sh"),
-        "/usr/share/direnv/stdlib.sh",
-        "/usr/local/share/direnv/stdlib.sh",
-    ]
-    for candidate in candidates:
-        if candidate and os.path.isfile(candidate):
-            with open(candidate, "r", encoding="utf-8") as fh:
-                return fh.read()
-    raise DirenvError("could not find stdlib.sh")
-
-
-def stdlib_file(config: "Config") -> "tuple[str, bool]":
-    """Return a path to the stdlib with the self path substituted, and
-    whether the caller must delete it.
-
-    The substituted copy lives in direnv's cache directory and is rewritten
-    atomically only when its content changes, so evaluating an .envrc does
-    not spawn a second Python process (``direnv stdlib``). That process is
-    cheap on Linux but significant under MSYS2, where the upstream
-    process-fork test allows only one second. Falls back to a temporary file
-    when the cache directory is not usable (the caller then deletes it).
-    """
-    text = stdlib_text().replace(
-        '"$(command -v direnv)"', bash_escape(config.self_path), 1
-    )
-    import tempfile
-
-    try:
-        os.makedirs(config.cache_dir, mode=0o755, exist_ok=True)
-        path = os.path.join(config.cache_dir, "stdlib.sh")
-        if _file_has_content(path, text):
-            return path, False
-        fd, tmp_path = tempfile.mkstemp(
-            prefix="direnv-stdlib-", suffix=".sh", dir=config.cache_dir
-        )
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(text)
-        os.replace(tmp_path, path)
-        return path, False
-    except OSError:
-        fd, path = tempfile.mkstemp(prefix="direnv-stdlib-", suffix=".sh")
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(text)
-        return path, True
-
-
-def _file_has_content(path: str, text: str) -> bool:
-    try:
-        with open(path, "r", encoding="utf-8", newline="") as fh:
-            return fh.read() == text
-    except OSError:
-        return False
-
-
-# ---------------------------------------------------------------------------
-# Escaping for bash
-# ---------------------------------------------------------------------------
-
-ACK = 6
-TAB = 9
-LF = 10
-CR = 13
-US = 31
-SPACE = 32
-AMPERSTAND = 38
-SINGLE_QUOTE = 39
-STAR = 42
-PLUS = 43
-NINE = 57
-COLON = 58
-EQUALS = 61
-QUESTION = 63
-UPPERCASE_Z = 90
-OPEN_BRACKET = 91
-BACKSLASH = 92
-UNDERSCORE = 95
-CLOSE_BRACKET = 93
-BACKTICK = 96
-LOWERCASE_Z = 122
-OPEN_CURLY_BRACE = 123
-CLOSE_CURLY_BRACE = 125
-TILDE = 126
-DEL = 127
-
-
-def bash_escape(value: str) -> str:
-    """Escape a string for safe use in bash."""
-    if value == "":
-        return "''"
-    raw = value.encode("utf-8", "surrogateescape")
-    out: list[str] = []
-    escape = False
-
-    for char in raw:
-        if char == ACK:
-            escape = True
-            out.append("\\x%02x" % char)
-        elif char == TAB:
-            escape = True
-            out.append("\\t")
-        elif char == LF:
-            escape = True
-            out.append("\\n")
-        elif char == CR:
-            escape = True
-            out.append("\\r")
-        elif char <= US:
-            escape = True
-            out.append("\\x%02x" % char)
-        elif char <= AMPERSTAND:
-            escape = True
-            out.append(chr(char))
-        elif char == SINGLE_QUOTE:
-            escape = True
-            out.append("\\'")
-        elif char <= PLUS:
-            escape = True
-            out.append(chr(char))
-        elif char <= NINE:
-            out.append(chr(char))
-        elif char <= QUESTION:
-            escape = True
-            out.append(chr(char))
-        elif char <= UPPERCASE_Z:
-            out.append(chr(char))
-        elif char == OPEN_BRACKET:
-            escape = True
-            out.append(chr(char))
-        elif char == BACKSLASH:
-            escape = True
-            out.append("\\\\")
-        elif char == UNDERSCORE:
-            out.append(chr(char))
-        elif char <= CLOSE_BRACKET:
-            escape = True
-            out.append(chr(char))
-        elif char <= BACKTICK:
-            escape = True
-            out.append(chr(char))
-        elif char <= TILDE:
-            escape = True
-            out.append(chr(char))
-        elif char == DEL:
-            escape = True
-            out.append("\\x%02x" % char)
-        else:
-            escape = True
-            out.append("\\x%02x" % char)
-
-    result = "".join(out)
-    if escape:
-        return "$'" + result + "'"
-    return result
 
 
 # ---------------------------------------------------------------------------
@@ -2024,28 +1866,6 @@ def detect_editor(pathenv: str) -> str:
         if look_path(editor[0], pathenv):
             return " ".join(editor)
     return ""
-
-
-def look_path(file: str, pathenv: str) -> str | None:
-    if "/" in file or (os.sep in file):
-        return file if is_executable(file) else None
-    if not pathenv:
-        return None
-    for directory in pathenv.split(":"):
-        if directory == "":
-            directory = "."
-        candidate = os.path.join(directory, file)
-        if is_executable(candidate):
-            return candidate
-    return None
-
-
-def is_executable(path: str) -> bool:
-    try:
-        st = os.stat(path)
-    except OSError:
-        return False
-    return not stat.S_ISDIR(st.st_mode) and bool(st.st_mode & 0o111)
 
 
 def cmd_help(env: dict[str, str], args: list[str]) -> None:

@@ -502,7 +502,8 @@ source compilation 70 / 73 / 78 ms, `python3 <clone> version` 39 / 41 / 44 ms.
 | 1a - core: constants/errors/logging/diff | upstream pass; 75 project tests | 44 / 50 / 53 | 392 / 403 / 434 | 77 / 84 / 88 | 81 / 85 / 91 | 81 / 84 / 90 | `direnv_mod` 7530 us cumulative (was 2823) | accepted |
 | 1b - core: watches | upstream pass; 75 project tests | 46 / 47 / 53 | 387 / 408 / 448 | 79 / 81 / 93 | 77 / 81 / 85 | 78 / 83 / 89 | `direnv_mod` ~7.8 ms cumulative (7747 / 7826 / 7876 us in three runs; one 15995 us outlier) | accepted |
 | 1c - core: paths and hashes | upstream pass; 75 project tests | 46 / 47 / 52 | 384 / 397 / 439 | 77 / 79 / 84 | 77 / 80 / 84 | 78 / 81 / 85 | `direnv_mod` 8871 / 9926 / 9237 us cumulative in three runs | accepted |
-| 2 - runtime seam | - | - | - | - | - | - | - | - |
+| 2a - runtime: escaping/stdlib/look_path | upstream pass; 75 project tests | 46 / 49 / 62 | 394 / 404 / 431 | 80 / 82 / 86 | 79 / 82 / 88 | 80 / 83 / 101 | `direnv_mod` 10419 / 10383 / 10579 us cumulative in three runs | accepted |
+| 2b - runtime seam and Config/RC | - | - | - | - | - | - | - | - |
 | 3 - shell adapters | - | - | - | - | - | - | - | - |
 | 4 - commands/CLI | - | - | - | - | - | - | - | - |
 | 5 - validation | - | - | - | - | - | - | - | - |

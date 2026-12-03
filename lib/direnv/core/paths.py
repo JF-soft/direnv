@@ -126,3 +126,25 @@ def parse_duration(text: str) -> float | None:
         pos = match.end()
         found = True
     return total if found else None
+
+
+def look_path(file: str, pathenv: str) -> str | None:
+    if "/" in file or (os.sep in file):
+        return file if is_executable(file) else None
+    if not pathenv:
+        return None
+    for directory in pathenv.split(":"):
+        if directory == "":
+            directory = "."
+        candidate = os.path.join(directory, file)
+        if is_executable(candidate):
+            return candidate
+    return None
+
+
+def is_executable(path: str) -> bool:
+    try:
+        st = os.stat(path)
+    except OSError:
+        return False
+    return not stat.S_ISDIR(st.st_mode) and bool(st.st_mode & 0o111)
