@@ -53,6 +53,7 @@ def cmd_status(env: dict[str, str], args: list[str], config: Config) -> None:
     else:
         print("No .envrc or .env found")
 
+
 def format_rc(desc: str, rc: RC) -> None:
     work_dir = os.path.dirname(rc.path)
     print(desc, "RC path", rc.path)
@@ -61,6 +62,7 @@ def format_rc(desc: str, rc: RC) -> None:
     print(desc, "RC allowed", ALLOW_STATUS_NUMBER[rc.allowed()])
     print(desc, "RC allowPath", rc.allow_path)
 
+
 def cmd_reload(env: dict[str, str], args: list[str], config: Config) -> None:
     found = config.find_rc()
     if found is None:
@@ -68,6 +70,7 @@ def cmd_reload(env: dict[str, str], args: list[str], config: Config) -> None:
     if found.allowed() == DENIED:
         raise DirenvError(NOT_ALLOWED_MESSAGE % found.path)
     found.touch()
+
 
 def cmd_log(env: dict[str, str], args: list[str], config: Config) -> None:
     if len(args) != 3:

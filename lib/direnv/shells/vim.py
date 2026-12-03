@@ -14,9 +14,7 @@ class VimShell(Shell):
     name = "vim"
 
     def hook(self) -> str:
-        raise DirenvError(
-            "this feature is not supported. Install the direnv.vim plugin instead"
-        )
+        raise DirenvError("this feature is not supported. Install the direnv.vim plugin instead")
 
     @staticmethod
     def _escape(value: str) -> str:
@@ -36,5 +34,3 @@ class VimShell(Shell):
 
     def dump(self, env: dict[str, str]) -> str:
         return "".join(self._export(key, value) for key, value in env.items())
-
-

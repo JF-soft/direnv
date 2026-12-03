@@ -36,5 +36,3 @@ set @edit:before-readline = $@edit:before-readline {
         import json
 
         return json.dumps(env, separators=(",", ":")) + "\n"
-
-

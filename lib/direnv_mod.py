@@ -129,29 +129,6 @@ def __getattr__(name: str):
 # ---------------------------------------------------------------------------
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 def cmd_version(env: dict[str, str], args: list[str]) -> None:
     if len(args) > 1:
         at_least = args[1] if args[1].startswith("v") else "v" + args[1]
@@ -159,7 +136,9 @@ def cmd_version(env: dict[str, str], args: list[str]) -> None:
             raise DirenvError(f"{at_least} is not a valid semver version")
         current = VERSION if VERSION.startswith("v") else "v" + VERSION
         if semver_compare(current, at_least) < 0:
-            raise DirenvError(f"current version {current} is older than the desired version {at_least}")
+            raise DirenvError(
+                f"current version {current} is older than the desired version {at_least}"
+            )
     else:
         print(VERSION)
 
@@ -182,13 +161,15 @@ def semver_compare(a: str, b: str) -> int:
     return (pa > pb) - (pa < pb)
 
 
-
-
-
-
-
-EDITORS = [["editor"], ["subl", "-w"], ["mate", "-w"], ["open", "-t", "-W"], ["nano"], ["vim"], ["emacs"]]
-
+EDITORS = [
+    ["editor"],
+    ["subl", "-w"],
+    ["mate", "-w"],
+    ["open", "-t", "-W"],
+    ["nano"],
+    ["vim"],
+    ["emacs"],
+]
 
 
 def cmd_help(env: dict[str, str], args: list[str]) -> None:
@@ -246,13 +227,6 @@ _LINE_PATTERN = r"""
 _LINE_RE = None
 
 
-
-
-
-
-
-
-
 # ---------------------------------------------------------------------------
 # Command table
 # ---------------------------------------------------------------------------
@@ -279,29 +253,137 @@ class Command:
 
 
 COMMANDS = [
-    Command("allow", "Grants direnv permission to load the given .envrc or .env file.", "allow", ["[PATH_TO_RC]"], ["permit", "grant"]),
-    Command("apply_dump", "Accepts a filename containing `direnv dump` output and generates a series of bash export statements to apply the given env", "apply_dump", ["FILE"], [], True),
-    Command("show_dump", "Show the data inside of a dump for debugging purposes", "show_dump", ["DUMP"], [], True),
-    Command("check-required", "Checks if required files have been allowed", "check_required", ["SHELL", "ENVRC_PATH", "PATH..."], [], True),
-    Command("block", "Revokes the authorization of a given .envrc or .env file.", "deny", ["[PATH_TO_RC]"], ["deny", "disallow", "revoke"]),
-    Command("dotenv", "Transforms a .env file to evaluatable `export KEY=PAIR` statements", "dotenv", ["[SHELL]", "[PATH_TO_DOTENV]"], [], True),
-    Command("dump", "Used to export the inner bash state at the end of execution", "dump", ["[SHELL]", "[FILE]"], [], True),
-    Command("edit", "Opens PATH_TO_RC or the current .envrc or .env into an $EDITOR and allow\n  the file to be loaded afterwards.", "edit", ["[PATH_TO_RC]"], []),
-    Command("exec", "Executes a command after loading the first .envrc or .env found in DIR", "exec", ["DIR", "COMMAND", "[...ARGS]"], []),
-    Command("export", "Loads an .envrc or .env and prints the diff in terms of exports.\n  Supported SHELL values are: " + supported_shell_list(), "export", ["SHELL"], []),
-    Command("fetchurl", "Fetches a given URL into direnv's CAS", "fetchurl", ["<url>", "[<integrity-hash>]"], []),
+    Command(
+        "allow",
+        "Grants direnv permission to load the given .envrc or .env file.",
+        "allow",
+        ["[PATH_TO_RC]"],
+        ["permit", "grant"],
+    ),
+    Command(
+        "apply_dump",
+        "Accepts a filename containing `direnv dump` output and generates a series of bash export statements to apply the given env",
+        "apply_dump",
+        ["FILE"],
+        [],
+        True,
+    ),
+    Command(
+        "show_dump",
+        "Show the data inside of a dump for debugging purposes",
+        "show_dump",
+        ["DUMP"],
+        [],
+        True,
+    ),
+    Command(
+        "check-required",
+        "Checks if required files have been allowed",
+        "check_required",
+        ["SHELL", "ENVRC_PATH", "PATH..."],
+        [],
+        True,
+    ),
+    Command(
+        "block",
+        "Revokes the authorization of a given .envrc or .env file.",
+        "deny",
+        ["[PATH_TO_RC]"],
+        ["deny", "disallow", "revoke"],
+    ),
+    Command(
+        "dotenv",
+        "Transforms a .env file to evaluatable `export KEY=PAIR` statements",
+        "dotenv",
+        ["[SHELL]", "[PATH_TO_DOTENV]"],
+        [],
+        True,
+    ),
+    Command(
+        "dump",
+        "Used to export the inner bash state at the end of execution",
+        "dump",
+        ["[SHELL]", "[FILE]"],
+        [],
+        True,
+    ),
+    Command(
+        "edit",
+        "Opens PATH_TO_RC or the current .envrc or .env into an $EDITOR and allow\n  the file to be loaded afterwards.",
+        "edit",
+        ["[PATH_TO_RC]"],
+        [],
+    ),
+    Command(
+        "exec",
+        "Executes a command after loading the first .envrc or .env found in DIR",
+        "exec",
+        ["DIR", "COMMAND", "[...ARGS]"],
+        [],
+    ),
+    Command(
+        "export",
+        "Loads an .envrc or .env and prints the diff in terms of exports.\n  Supported SHELL values are: "
+        + supported_shell_list(),
+        "export",
+        ["SHELL"],
+        [],
+    ),
+    Command(
+        "fetchurl",
+        "Fetches a given URL into direnv's CAS",
+        "fetchurl",
+        ["<url>", "[<integrity-hash>]"],
+        [],
+    ),
     Command("help", "Shows this help", "help", ["[SHOW_PRIVATE]"], ["--help"]),
     Command("hook", "Used to setup the shell hook", "hook", ["SHELL"], []),
     Command("prune", "Removes old allowed and required files", "prune", [], []),
     Command("reload", "Triggers an env reload", "reload", [], []),
     Command("status", "Prints some debug status information", "status", ["[--json]"], []),
-    Command("stdlib", "Displays the stdlib available in the .envrc execution context", "stdlib", [], []),
-    Command("version", "prints the version or checks that direnv is no older than VERSION_AT_LEAST.", "version", ["[VERSION_AT_LEAST]"], ["--version"]),
-    Command("watch", "Adds a path to the list that direnv watches for changes", "watch", ["SHELL", "PATH..."], [], True),
-    Command("watch-dir", "Recursively adds a directory to the list that direnv watches for changes", "watch_dir", ["SHELL", "DIR"], [], True),
-    Command("watch-list", "Pipe pairs of `mtime path` to stdin to build a list of files to watch.", "watch_list", ["[SHELL]"], [], True),
+    Command(
+        "stdlib", "Displays the stdlib available in the .envrc execution context", "stdlib", [], []
+    ),
+    Command(
+        "version",
+        "prints the version or checks that direnv is no older than VERSION_AT_LEAST.",
+        "version",
+        ["[VERSION_AT_LEAST]"],
+        ["--version"],
+    ),
+    Command(
+        "watch",
+        "Adds a path to the list that direnv watches for changes",
+        "watch",
+        ["SHELL", "PATH..."],
+        [],
+        True,
+    ),
+    Command(
+        "watch-dir",
+        "Recursively adds a directory to the list that direnv watches for changes",
+        "watch_dir",
+        ["SHELL", "DIR"],
+        [],
+        True,
+    ),
+    Command(
+        "watch-list",
+        "Pipe pairs of `mtime path` to stdin to build a list of files to watch.",
+        "watch_list",
+        ["[SHELL]"],
+        [],
+        True,
+    ),
     Command("watch-print", "prints the watched paths", "watch_print", ["[--null]"], [], True),
-    Command("current", "Reports whether direnv's view of a file is current (or stale)", "current", ["PATH"], [], True),
+    Command(
+        "current",
+        "Reports whether direnv's view of a file is current (or stale)",
+        "current",
+        ["PATH"],
+        [],
+        True,
+    ),
     Command("log", "Logs a given message", "log", ["[--status | --error]", "<message>"], []),
 ]
 
@@ -337,10 +419,23 @@ _ACTION_MODULES: dict[str, tuple[str, str]] = {
     "export": ("direnv.commands.export", "cmd_export"),
 }
 
-_CONFIG_ACTIONS = frozenset({
-    "allow", "deny", "check_required", "export", "exec", "hook", "stdlib",
-    "status", "reload", "log", "fetchurl", "prune", "edit",
-})
+_CONFIG_ACTIONS = frozenset(
+    {
+        "allow",
+        "deny",
+        "check_required",
+        "export",
+        "exec",
+        "hook",
+        "stdlib",
+        "status",
+        "reload",
+        "log",
+        "fetchurl",
+        "prune",
+        "edit",
+    }
+)
 
 
 def dispatch(env: dict[str, str], argv: list[str]) -> None:
@@ -368,7 +463,6 @@ def dispatch(env: dict[str, str], argv: list[str]) -> None:
         func(env, args)
     else:
         func(env, args, config)
-
 
 
 def main(argv: list[str] | None = None) -> int:

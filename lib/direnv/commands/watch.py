@@ -42,6 +42,7 @@ def cmd_watch(env: dict[str, str], args: list[str]) -> None:
 
     sys.stdout.write(shell.export({DIRENV_WATCHES: watches.marshal()}))
 
+
 def cmd_watch_dir(env: dict[str, str], args: list[str]) -> None:
     if len(args) < 3:
         raise DirenvError("a directory is required to add to the list of watches")
@@ -75,6 +76,7 @@ def cmd_watch_dir(env: dict[str, str], args: list[str]) -> None:
 
     sys.stdout.write(shell.export({DIRENV_WATCHES: watches.marshal()}))
 
+
 def cmd_watch_list(env: dict[str, str], args: list[str]) -> None:
     shell_name = args[1] if len(args) >= 2 else "bash"
     shell = detect_shell(shell_name)
@@ -100,6 +102,7 @@ def cmd_watch_list(env: dict[str, str], args: list[str]) -> None:
         watches.new_time(parts[1], mtime, True)
 
     sys.stdout.write(shell.export({DIRENV_WATCHES: watches.marshal()}))
+
 
 def cmd_watch_print(env: dict[str, str], args: list[str]) -> None:
     watches = FileTimes()

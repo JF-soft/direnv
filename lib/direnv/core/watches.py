@@ -39,7 +39,9 @@ class FileTime:
             log_debug(f"Check: {self.path}: appeared")
             raise CheckFailed(f'File "{self.path}" newly created')
         if int(st.st_mtime) != self.modtime:
-            log_debug(f"Check: {self.path}: stale (stat: {int(st.st_mtime)}, lastcheck: {self.modtime})")
+            log_debug(
+                f"Check: {self.path}: stale (stat: {int(st.st_mtime)}, lastcheck: {self.modtime})"
+            )
             raise CheckFailed(f'File "{self.path}" has changed')
         log_debug(f"Check: {self.path}: up to date")
 

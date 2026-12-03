@@ -47,5 +47,3 @@ class MurexShell(Shell):
 
     def dump(self, env: dict[str, str]) -> str:
         return self._json_document(env)
-
-

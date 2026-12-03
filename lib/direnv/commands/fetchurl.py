@@ -69,7 +69,9 @@ def cmd_fetchurl(env: dict[str, str], args: list[str], config: Config) -> None:
         if not integrity:
             if sys.stdout.isatty():
                 print(f"Found hash: {calculated}\n")
-                print("Invoke fetchurl again with the hash as an argument to get the disk location:\n")
+                print(
+                    "Invoke fetchurl again with the hash as an argument to get the disk location:\n"
+                )
                 print(f'  direnv fetchurl "{url}" "{calculated}"')
                 print(f"  #=> {cas_file}")
             else:
@@ -79,6 +81,7 @@ def cmd_fetchurl(env: dict[str, str], args: list[str], config: Config) -> None:
     finally:
         if tmp_path and os.path.exists(tmp_path):
             os.remove(tmp_path)
+
 
 def parse_sri(value: str):
     import base64

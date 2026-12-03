@@ -12,5 +12,3 @@ class GzEnvShell(Shell):
 
     def dump(self, env: dict[str, str]) -> str:
         return gzenv_marshal(env)
-
-

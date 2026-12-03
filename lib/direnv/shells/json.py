@@ -15,5 +15,3 @@ class JsonShell(Shell):
         import json
 
         return json.dumps(env, indent=2, sort_keys=True)
-
-

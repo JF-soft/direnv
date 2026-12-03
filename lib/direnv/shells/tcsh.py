@@ -92,5 +92,3 @@ class TcshShell(Shell):
 
     def dump(self, env: dict[str, str]) -> str:
         return self.export({k: v for k, v in env.items()})
-
-

@@ -40,5 +40,3 @@ class Shell:
 
     def dump(self, env: dict[str, str]) -> str:
         raise NotImplementedError
-
-

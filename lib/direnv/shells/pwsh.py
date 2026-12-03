@@ -90,5 +90,3 @@ else {
     def _unset(self, key: str) -> str:
         key = self._escape_verbatim_env_key(key)
         return f"Remove-Item -LiteralPath 'env:/{key}';"
-
-

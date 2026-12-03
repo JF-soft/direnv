@@ -17,7 +17,9 @@ NOT_ALLOWED_MESSAGE = "%s is blocked. Run `direnv allow` to approve its content"
 
 
 class RC:
-    def __init__(self, path: str, allow_path: str, deny_path: str, times: FileTimes, config: "Config"):
+    def __init__(
+        self, path: str, allow_path: str, deny_path: str, times: FileTimes, config: "Config"
+    ):
         self.path = path
         self.allow_path = allow_path
         self.deny_path = deny_path

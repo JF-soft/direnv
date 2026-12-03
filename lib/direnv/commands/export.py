@@ -107,6 +107,7 @@ def cmd_export(env: dict[str, str], args: list[str], config: Config) -> None:
     if err is not None:
         raise err
 
+
 def diff_status(diff: EnvDiff) -> str:
     if not diff.any():
         return ""

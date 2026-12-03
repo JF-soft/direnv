@@ -6,4 +6,5 @@ pkg/
 src/
 __pycache__/
 *.pyc
+.venv/
 direnv-go/

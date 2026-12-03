@@ -12,9 +12,7 @@ from ..core.errors import DirenvError
 # lib/direnv/runtime/bash.py -> lib/, the directory of the public entry point.
 # Keeping this as the base preserves the lookup of stdlib.sh in both the
 # checkout (repo root) and the installed layout (/usr/share/direnv).
-_here = os.path.dirname(
-    os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
-)
+_here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
 
 
 def stdlib_text() -> str:
@@ -45,9 +43,7 @@ def stdlib_file(config: "Config") -> "tuple[str, bool]":
     process-fork test allows only one second. Falls back to a temporary file
     when the cache directory is not usable (the caller then deletes it).
     """
-    text = stdlib_text().replace(
-        '"$(command -v direnv)"', bash_escape(config.self_path), 1
-    )
+    text = stdlib_text().replace('"$(command -v direnv)"', bash_escape(config.self_path), 1)
     import tempfile
 
     try:
@@ -55,9 +51,7 @@ def stdlib_file(config: "Config") -> "tuple[str, bool]":
         path = os.path.join(config.cache_dir, "stdlib.sh")
         if _file_has_content(path, text):
             return path, False
-        fd, tmp_path = tempfile.mkstemp(
-            prefix="direnv-stdlib-", suffix=".sh", dir=config.cache_dir
-        )
+        fd, tmp_path = tempfile.mkstemp(prefix="direnv-stdlib-", suffix=".sh", dir=config.cache_dir)
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
         os.replace(tmp_path, path)
@@ -239,7 +233,9 @@ class BashRuntime:
             if return_code == 0 and buf:
                 try:
                     parsed = json.loads(buf.decode("utf-8"))
-                    if isinstance(parsed, dict) and all(isinstance(v, str) for v in parsed.values()):
+                    if isinstance(parsed, dict) and all(
+                        isinstance(v, str) for v in parsed.values()
+                    ):
                         new_env = parsed
                 except (UnicodeDecodeError, json.JSONDecodeError) as exc:
                     err = exc

@@ -55,7 +55,9 @@ def cmd_allow(env: dict[str, str], args: list[str], config: Config) -> None:
             print(f"moving {old_allow_dir} to {config.allow_dir()}")
             os.makedirs(os.path.dirname(config.allow_dir()), mode=0o755, exist_ok=True)
             os.rename(old_allow_dir, config.allow_dir())
-            print(f"creating a symlink back from {config.allow_dir()} to {old_allow_dir} for back-compat.")
+            print(
+                f"creating a symlink back from {config.allow_dir()} to {old_allow_dir} for back-compat."
+            )
             os.symlink(config.allow_dir(), old_allow_dir)
             print("")
             print("All done, have a nice day!")
@@ -71,6 +73,7 @@ def cmd_allow(env: dict[str, str], args: list[str], config: Config) -> None:
     required = env.get(DIRENV_REQUIRED, "")
     if required:
         allow_required_files(rc.path, required, config)
+
 
 def allow_required_files(rc_path: str, required_paths: str, config: Config) -> None:
     rc_dir = os.path.dirname(rc_path)
@@ -92,6 +95,7 @@ def allow_required_files(rc_path: str, required_paths: str, config: Config) -> N
             fh.write(rel_path + "\n")
         print(f"direnv: allowing {rel_path}")
 
+
 def cmd_deny(env: dict[str, str], args: list[str], config: Config) -> None:
     rc_path = _rc_arg_path(args)
     rc = find_rc(rc_path, config)
@@ -106,6 +110,7 @@ def cmd_deny(env: dict[str, str], args: list[str], config: Config) -> None:
 
         shutil.rmtree(allowed_dir)
     rc.deny()
+
 
 def cmd_check_required(env: dict[str, str], args: list[str], config: Config) -> None:
     if len(args) < 2:
@@ -154,6 +159,7 @@ def cmd_check_required(env: dict[str, str], args: list[str], config: Config) -> 
         message = file_list + " approval. Run 'direnv allow' to approve."
         print(f"log_error {bash_escape(message)};")
         print("exit 0;")
+
 
 def _rc_arg_path(args: list[str]) -> str:
     if len(args) > 1:

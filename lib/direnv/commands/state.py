@@ -41,6 +41,7 @@ def cmd_current(env: dict[str, str], args: list[str]) -> None:
         watches = FileTimes.unmarshal(watch_string)
     watches.check_one(args[1])
 
+
 def cmd_dump(env: dict[str, str], args: list[str]) -> None:
     target = args[1] if len(args) > 1 else "gzenv"
     if len(args) > 2:
@@ -67,6 +68,7 @@ def cmd_dump(env: dict[str, str], args: list[str]) -> None:
         if close_writer:
             writer.close()
 
+
 def cmd_apply_dump(env: dict[str, str], args: list[str]) -> None:
     if len(args) < 2:
         raise DirenvError("not enough arguments")
@@ -79,6 +81,7 @@ def cmd_apply_dump(env: dict[str, str], args: list[str]) -> None:
         raise DirenvError("invalid dump")
     diff = build_env_diff(env, {str(k): str(v) for k, v in dumped_env.items()})
     print(diff.to_shell(get_shell("bash")))
+
 
 def cmd_show_dump(env: dict[str, str], args: list[str]) -> None:
     import json

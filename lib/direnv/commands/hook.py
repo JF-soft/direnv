@@ -21,6 +21,7 @@ def cmd_hook(env: dict[str, str], args: list[str], config: Config) -> None:
     hook = hook.replace("{{.SelfPath}}", config.self_path)
     sys.stdout.write(hook)
 
+
 def cmd_stdlib(env: dict[str, str], args: list[str], config: Config) -> None:
     text = stdlib_text().replace('"$(command -v direnv)"', bash_escape(config.self_path), 1)
     print(text)

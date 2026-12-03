@@ -276,7 +276,16 @@ python -m unittest discover tests
 
 # Project tests against the installed package
 python -m unittest discover /usr/share/direnv/tests
+
+# Formatting (development only; the runtime has no dependencies)
+uv sync
+uv run ruff format lib tests
+uv run ruff format --check lib tests
 ```
+
+`pyproject.toml` and `uv.lock` configure only the development environment; the
+clone is not installed as a Python package and the version stays in
+`lib/direnv_mod.py`. Ruff excludes `tests/upstream`, which stays verbatim.
 
 The upstream suite is a verbatim copy in `tests/upstream/test`; the runner
 stages a temporary copy with the layout the upstream tests expect. The suite

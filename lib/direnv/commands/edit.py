@@ -1,6 +1,14 @@
 from __future__ import annotations
 
-EDITORS = [["editor"], ["subl", "-w"], ["mate", "-w"], ["open", "-t", "-W"], ["nano"], ["vim"], ["emacs"]]
+EDITORS = [
+    ["editor"],
+    ["subl", "-w"],
+    ["mate", "-w"],
+    ["open", "-t", "-W"],
+    ["nano"],
+    ["vim"],
+    ["emacs"],
+]
 
 from ..core.errors import CheckFailed, DirenvError
 from ..core.configuration import Config
@@ -59,12 +67,14 @@ def cmd_edit(env: dict[str, str], args: list[str], config: Config) -> None:
     if found is not None and (times is None or _times_changed(times)):
         found.allow()
 
+
 def _times_changed(times: FileTimes) -> bool:
     try:
         times.check()
         return False
     except (CheckFailed, OSError):
         return True
+
 
 def detect_editor(pathenv: str) -> str:
     for editor in EDITORS:

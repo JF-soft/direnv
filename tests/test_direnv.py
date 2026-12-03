@@ -49,9 +49,7 @@ elif REPO_DIRENV.exists():
 else:
     _found = shutil.which("direnv")
     if _found is None:
-        raise RuntimeError(
-            "no direnv executable found; set DIRENV_TEST_BIN or put direnv on PATH"
-        )
+        raise RuntimeError("no direnv executable found; set DIRENV_TEST_BIN or put direnv on PATH")
     DIRENV = Path(_found)
 
 
@@ -116,9 +114,7 @@ def _xonsh_usable() -> bool:
                     text=True,
                     timeout=120,
                 )
-                _XONSH_USABLE = (
-                    probe.returncode == 0 and "direnv-probe" in probe.stdout
-                )
+                _XONSH_USABLE = probe.returncode == 0 and "direnv-probe" in probe.stdout
             except (OSError, subprocess.TimeoutExpired):
                 _XONSH_USABLE = False
     return _XONSH_USABLE
@@ -142,7 +138,9 @@ class DirenvTestCase(unittest.TestCase):
         }
         (self.base / "home").mkdir()
 
-    def run_direnv(self, *args: str, cwd: Path | None = None, env: dict | None = None, check: bool = True):
+    def run_direnv(
+        self, *args: str, cwd: Path | None = None, env: dict | None = None, check: bool = True
+    ):
         result = subprocess.run(
             [sys.executable, str(DIRENV), *args],
             cwd=str(cwd or self.project),
@@ -288,9 +286,7 @@ class DirenvTestCase(unittest.TestCase):
         self.assertIn("export HELLO=$'world';", result.stdout)
 
     def test_export_pwsh(self) -> None:
-        (self.project / ".envrc").write_text(
-            "export HELLO=\"it's\"\n", encoding="utf-8"
-        )
+        (self.project / ".envrc").write_text('export HELLO="it\'s"\n', encoding="utf-8")
         self.allow()
         result = self.run_direnv("export", "pwsh")
         self.assertIn("${env:HELLO}='it''s';", result.stdout)
@@ -305,9 +301,7 @@ class DirenvTestCase(unittest.TestCase):
         (self.project / ".envrc").write_text("export HELLO=world\n", encoding="utf-8")
         self.allow()
         result = self.run_direnv("export", "gha")
-        self.assertRegex(
-            result.stdout, r"HELLO<<ghadelimiter_[0-9a-f]{32}\nworld\n"
-        )
+        self.assertRegex(result.stdout, r"HELLO<<ghadelimiter_[0-9a-f]{32}\nworld\n")
 
     def test_export_vim(self) -> None:
         (self.project / ".envrc").write_text("export HELLO=world\n", encoding="utf-8")
@@ -355,9 +349,7 @@ class DirenvTestCase(unittest.TestCase):
         marker = self.base / "bash-ran"
         wrapper = self.base / "bash-wrapper"
         wrapper.write_text(
-            "#!/bin/sh\n"
-            'printf "ran\\n" >> "$DIRENV_TEST_BASH_MARKER"\n'
-            f'exec "{real_bash}" "$@"\n',
+            f'#!/bin/sh\nprintf "ran\\n" >> "$DIRENV_TEST_BASH_MARKER"\nexec "{real_bash}" "$@"\n',
             encoding="utf-8",
         )
         wrapper.chmod(0o755)
@@ -466,7 +458,7 @@ class DirenvTestCase(unittest.TestCase):
         (self.project / ".env").write_text(
             "A=uno\n"
             "export B='dos palabras'\n"
-            "C=\"tres\\ncuatro\"\n"
+            'C="tres\\ncuatro"\n'
             "D=$A-mas\n"
             "E=${NO_EXISTE:-defecto}\n",
             encoding="utf-8",
@@ -502,7 +494,9 @@ class DirenvTestCase(unittest.TestCase):
     def test_check_required_security(self) -> None:
         (self.project / ".envrc").write_text("require_allowed ../secreto\n", encoding="utf-8")
         self.allow()
-        result = self.run_direnv("check-required", "bash", str(self.project / ".envrc"), "../secreto")
+        result = self.run_direnv(
+            "check-required", "bash", str(self.project / ".envrc"), "../secreto"
+        )
         self.assertIn("path must not contain", result.stdout)
         self.assertIn("exit 1;", result.stdout)
 
@@ -562,32 +556,26 @@ class DirenvTestCase(unittest.TestCase):
     def test_exec_loads_the_environment(self) -> None:
         (self.project / ".envrc").write_text("export EXECVAR=loaded\n", encoding="utf-8")
         self.allow()
-        result = self.run_direnv(
-            "exec", str(self.project), "bash", "-c", "echo $EXECVAR"
-        )
+        result = self.run_direnv("exec", str(self.project), "bash", "-c", "echo $EXECVAR")
         self.assertEqual(result.stdout.strip(), "loaded")
 
     def test_exec_with_a_command_file(self) -> None:
         (self.project / ".envrc").write_text("export EXECVAR=file\n", encoding="utf-8")
         self.allow()
         script = self.project / "run.sh"
-        script.write_text("#!/bin/bash\necho \"$EXECVAR\"\n", encoding="utf-8")
+        script.write_text('#!/bin/bash\necho "$EXECVAR"\n', encoding="utf-8")
         script.chmod(0o755)
         result = self.run_direnv("exec", str(script))
         self.assertEqual(result.stdout.strip(), "file")
 
     def test_exec_refuses_unauthorized_envrc(self) -> None:
         (self.project / ".envrc").write_text("export EXECVAR=blocked\n", encoding="utf-8")
-        result = self.run_direnv(
-            "exec", str(self.project), "bash", "-c", "echo hi", check=False
-        )
+        result = self.run_direnv("exec", str(self.project), "bash", "-c", "echo hi", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("blocked", result.stderr)
 
     def test_exec_missing_command(self) -> None:
-        result = self.run_direnv(
-            "exec", str(self.project), "definitely-not-a-command", check=False
-        )
+        result = self.run_direnv("exec", str(self.project), "definitely-not-a-command", check=False)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("not found", result.stderr)
 
@@ -617,9 +605,7 @@ class DirenvTestCase(unittest.TestCase):
             data["config"]["ConfigDir"],
             str(Path(self.env["XDG_CONFIG_HOME"]) / "direnv"),
         )
-        self.assertEqual(
-            data["state"]["loadedRC"]["path"], str(self.project / ".envrc")
-        )
+        self.assertEqual(data["state"]["loadedRC"]["path"], str(self.project / ".envrc"))
         self.assertEqual(data["state"]["loadedRC"]["allowed"], 0)
         self.assertEqual(data["state"]["foundRC"]["allowed"], 0)
 
@@ -654,9 +640,7 @@ class DirenvTestCase(unittest.TestCase):
         (self.project / ".envrc").write_text("export PRUNE=1\n", encoding="utf-8")
         self.allow()
         path_hash = direnv_module.path_hash(str(self.project / ".envrc"))
-        stale_dir = (
-            Path(self.env["XDG_DATA_HOME"]) / "direnv" / "allowed-required" / path_hash
-        )
+        stale_dir = Path(self.env["XDG_DATA_HOME"]) / "direnv" / "allowed-required" / path_hash
         stale_dir.mkdir(parents=True)
         (stale_dir / "deadbeef").write_text("whatever\n", encoding="utf-8")
         self.run_direnv("prune")
@@ -749,9 +733,7 @@ class GhaShellTest(unittest.TestCase):
         with contextlib.redirect_stderr(stderr):
             out = self.shell.export({"A-B": "x", "GOOD": "y"})
         self.assertEqual(self.parse(out), {"GOOD": "y"})
-        self.assertIn(
-            "Skipping invalid environment variable key: A-B", stderr.getvalue()
-        )
+        self.assertIn("Skipping invalid environment variable key: A-B", stderr.getvalue())
 
     def test_dump_lists_every_variable(self) -> None:
         out = self.shell.dump({"A": "1", "B": "2\n3"})
@@ -824,7 +806,7 @@ class MurexShellTest(unittest.TestCase):
     def test_hook_parses_and_applies_the_diff(self) -> None:
         hook = self.shell.hook()
         self.assertIn("event: onPrompt direnv_hook=before", hook)
-        self.assertIn('formap key value', hook)
+        self.assertIn("formap key value", hook)
         self.assertIn('!export "$key"', hook)
         self.assertIn("{{.SelfPath}}", hook)
 
@@ -855,7 +837,7 @@ class SystemdShellTest(unittest.TestCase):
         expected = {
             "Key": " just a Value",
             "Ex1": "'single quotes \\' works like that'",
-            "Ex2": "\"however, you can't use quotes inline\"",
+            "Ex2": '"however, you can\'t use quotes inline"',
             "Ex3": '"double quotes \\" are doing the \\"same\\" way"',
             "Ex4": '"quotes allows escapes: \\n \\x"',
             "Ex5": '"quotes are doing trick for chars: \\", \\, $"',

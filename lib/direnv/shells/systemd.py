@@ -22,9 +22,9 @@ class SystemdShell(Shell):
     @staticmethod
     def _cut_encapsulated(value: str, quote: str) -> tuple[str, bool]:
         if value.startswith(quote):
-            inner = value[len(quote):]
+            inner = value[len(quote) :]
             if inner.endswith(quote):
-                return inner[:-len(quote)], True
+                return inner[: -len(quote)], True
         return value, False
 
     @classmethod
@@ -42,12 +42,8 @@ class SystemdShell(Shell):
 
     def export(self, export: dict[str, str | None]) -> str:
         return "".join(
-            self._export(key, value)
-            for key, value in export.items()
-            if value is not None
+            self._export(key, value) for key, value in export.items() if value is not None
         )
 
     def dump(self, env: dict[str, str]) -> str:
         return "".join(self._export(key, value) for key, value in env.items())
-
-

@@ -46,14 +46,11 @@ class GhaShell(Shell):
         delimiter = self._generate_delimiter()
         if delimiter in key or delimiter in value:
             sys.stderr.write(
-                f"direnv: Delimiter collision detected for key {key}, "
-                "regenerating delimiter\n"
+                f"direnv: Delimiter collision detected for key {key}, regenerating delimiter\n"
             )
             delimiter = self._generate_delimiter()
             if delimiter in key or delimiter in value:
-                raise DirenvError(
-                    f"delimiter collision after regeneration for key {key}"
-                )
+                raise DirenvError(f"delimiter collision after regeneration for key {key}")
         return f"{key}<<{delimiter}\n{value}\n{delimiter}\n"
 
     def _check_key(self, key: str) -> bool:
@@ -79,5 +76,3 @@ class GhaShell(Shell):
                 continue
             out.append(self._export(key, value))
         return "".join(out)
-
-
