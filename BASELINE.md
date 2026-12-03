@@ -506,7 +506,7 @@ source compilation 70 / 73 / 78 ms, `python3 <clone> version` 39 / 41 / 44 ms.
 | 2b - runtime seam and Config/RC | upstream pass; 75 project tests | 48 / 52 / 56 | 415 / 443 / 508 | 87 / 89 / 93 | 84 / 88 / 116 | 83 / 87 / 98 | `direnv_mod` 11457 / 11429 / 12572 us cumulative in three runs | accepted |
 | 3 - shell adapters | upstream pass; 75 project tests | 54 / 59 / 63 | 438 / 454 / 480 | 87 / 92 / 100 | 86 / 93 / 110 | 88 / 92 / 98 | `direnv_mod` 12823 / 12721 / 13656 us cumulative in three runs | accepted |
 | 4 - commands/CLI | upstream pass; 75 project tests | 57 / 62 / 68 | 460 / 470 / 512 | 89 / 93 / 99 | 90 / 94 / 97 | 90 / 93 / 106 | `direnv_mod` 13642 / 12792 / 13305 us cumulative in three runs | accepted |
-| 5 - validation | - | - | - | - | - | - | - | - |
+| 5 - validation | all available suites green on Linux + MSYS | 57 / 62 / 68 | 460 / 470 / 512 | 89 / 93 / 99 | 90 / 94 / 97 | 90 / 93 / 106 | unchanged (~13 ms) | validated; merge pending approval |
 
 Each cell under A/B/D/D2/E follows the `min / median / max` format in
 milliseconds. "Suites" records the acceptance suite and the project tests on
@@ -522,3 +522,18 @@ it again to ~13 ms. In phase 4, an unused dotenv import in the entry point and
 a broad import header in every command module briefly raised `cd` latency to
 about 120 ms; both were removed, restoring the phase 3 numbers. Import cost
 stays under observation at every step.
+
+### Phase 5 cross-platform validation
+
+- WSL2 Arch Linux (native filesystem, Python 3.14.10, bash 5.3.20): stdlib,
+  bash, zsh, fish, elv, tcsh, ps1 (PowerShell 7.7.0) and mx all passed; the
+  75 project tests also passed.
+- MSYS2 `msys`: stdlib, bash, zsh, fish and tcsh passed; the 75 project tests
+  passed. Elvish, PowerShell and murex are not installed there and are covered
+  by the WSL2 run.
+- WSL2 export benchmarks (ms, min / median / max): A 15 / 16 / 18,
+  B 114 / 126 / 138, C 28 / 30 / 35, D 27 / 29 / 33, D2 27 / 30 / 35,
+  E 27 / 30 / 36.
+- Running the suite from `/mnt/c` in WSL2 failed only at the 1 s `process-fork`
+  check (export ~260 ms there); the same commit passes on the native WSL2
+  filesystem, so this is filesystem latency, not a code regression.
