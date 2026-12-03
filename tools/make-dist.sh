@@ -75,15 +75,14 @@ fi
 FILES=(bin/direnv lib/direnv stdlib.sh LICENSE man tests tools/run-upstream-tests.sh)
 
 # Deterministic tarball: fixed metadata and gzip -n (no timestamp) so the
-# sha256 is stable across rebuilds of the same tree. The mtime is the
-# SOURCE_DATE_EPOCH of the packed files: the timestamp of the last commit
-# that touched them, so the sha only changes when the content changes (not
-# on every unrelated commit).
-MTIME=$(git log -1 --format=%ct -- "${FILES[@]}")
-if [ -z "$MTIME" ]; then
-  echo "error: could not determine the packed files' last-commit timestamp" >&2
-  exit 1
-fi
+# sha256 is stable across rebuilds of the same tree. Every packed file gets a
+# fixed SOURCE_DATE_EPOCH in the past (2020-01-01T00:00:00Z). It must be in the
+# past: direnv's watch registry prefers the newer of lstat/stat mtimes for a
+# symlink, so a future mtime on the target files would hide a symlink swap
+# created at test runtime (the upstream `symlink-changed` test, see
+# docs/error_omarchy.md). A constant also ties the sha256 to content alone,
+# not to commit dates.
+SOURCE_DATE_EPOCH=1577836800
 # Stage the packed files under a directory named after the package. This keeps
 # symlink targets intact: `tar --transform` would also rewrite the target of
 # each symlink (for example scenarios/symlink-dir/bar -> foo).
@@ -100,7 +99,7 @@ tar -C "$STAGE" -cf - \
     --exclude='.direnv' --exclude='.venv' \
     --sort=name \
     --owner=0 --group=0 --numeric-owner \
-    --mtime="@$MTIME" \
+    --mtime="@$SOURCE_DATE_EPOCH" \
     --mode='u+rwX,go+rX,go-w' \
     "$NAME" | gzip -n > "$OUT"
 

@@ -441,6 +441,14 @@ xonsh, with the stdlib cache already warm.
   startup performance, `.exe` command lookup, and the PowerShell hook (the
   upstream `.ps1` suite runs with pwsh 7.2+ on Linux; the MSYS2 `direnv` is a
   POSIX launcher, so PowerShell on Windows would need a launcher shim).
+- `uv` 0.13.x prints `warning: No requires-python value found in the workspace.
+  Defaulting to >=3.14.` during the upstream `layout_uv` and `uv-layout`
+  scenarios. It is emitted by `uv sync --frozen` from the verbatim `stdlib.sh`
+  because the verbatim fixture
+  `tests/upstream/test/scenarios/uv-layout/pyproject.toml` declares no
+  `requires-python`. The `Using CPython ... interpreter at: /usr/bin/python`
+  lines are normal uv output. Both suites still pass; neither the fixture nor
+  the stdlib is modified.
 
 ## Modularization (next branch)
 

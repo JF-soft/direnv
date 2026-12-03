@@ -21,8 +21,8 @@ jobs:
       - name: Checkout the tagged commit
         uses: actions/checkout@v4
         with:
-          # Full history: make-dist derives the tarball mtime from the last
-          # commit that touched the packed files.
+          # Full history: keep the tag's provenance available to the release
+          # job (make-dist itself uses a fixed SOURCE_DATE_EPOCH).
           fetch-depth: 0
 
       # The acceptance suite is vendored in tests/upstream/test. Clone the
