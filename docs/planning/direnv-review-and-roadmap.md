@@ -173,8 +173,11 @@ reverted before the next one starts.
 
 ### Phase 1 - Extract the core
 
-- Move environment handling, state, diff, authorization, watches and
-  configuration/path resolution into `lib/direnv/core/`.
+- Move environment handling, state, diff, watches and path/hash/XDG
+  resolution into `lib/direnv/core/`.
+- Keep `Config`, `RC` and `find_rc` in the entry point for now: they call
+  `bash_escape` and `stdlib_file`, so moving them before the runtime seam
+  would make the core depend on Bash details. They move in phase 2.
 - Re-export through the lazy facade; keep every external interface identical.
 - Add unit tests where coverage is missing.
 
@@ -184,6 +187,8 @@ profile compared with the frozen reference.
 ### Phase 2 - Add the runtime seam
 
 - Define the runtime contract and adapt the existing Bash evaluation behind it.
+- Move `Config`, `RC` and `find_rc` into the core once the runtime seam owns
+  `stdlib.sh` lookup and Bash escaping.
 - Keep the same `stdlib.sh`, the same environment protocol and the same error
   handling. Do not add runtime selection or the POSIX runtime.
 
