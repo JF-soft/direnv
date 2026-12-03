@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import os
 
+from ..core.authorization import DENIED, NOT_ALLOWED, NOT_ALLOWED_MESSAGE
+from ..core.constants import DIRENV_DIFF, DIRENV_DIR, DIRENV_FILE, DIRENV_WATCHES
+from ..core.environment import build_env_diff, to_go_env
 from ..core.errors import DirenvError
 
 # lib/direnv/runtime/bash.py -> lib/, the directory of the public entry point.
@@ -173,3 +176,84 @@ def bash_escape(value: str) -> str:
     if escape:
         return "$'" + result + "'"
     return result
+
+
+class BashRuntime:
+    """Evaluate an authorized Configuration file with Bash and stdlib.sh."""
+
+    identifier = "bash"
+
+    def load(self, rc: "RC", previous_env: dict[str, str]):
+        """Evaluate ``rc`` and return (environment, error)."""
+        config = rc.config
+        new_env = dict(previous_env)
+        new_env[DIRENV_WATCHES] = rc.times.marshal()
+        err: Exception | None = None
+        stdlib_path: str | None = None
+        stdlib_is_temp = False
+
+        try:
+            status = rc.allowed()
+            if status == NOT_ALLOWED:
+                err = DirenvError(NOT_ALLOWED_MESSAGE % rc.path)
+                return new_env, err
+            if status == DENIED:
+                return new_env, None
+
+            import json
+            import subprocess
+
+            fn = "dotenv" if os.path.basename(rc.path) == ".env" else "source_env"
+            prelude = "set -euo pipefail && " if config.strict_env else ""
+            rc_path = rc.path.replace("\\", "/")
+            stdlib_path, stdlib_is_temp = stdlib_file(config)
+            arg = (
+                f"{prelude}source {bash_escape(stdlib_path)} && "
+                f"__main__ {fn} {bash_escape(rc_path)}"
+            )
+
+            stdin = subprocess.DEVNULL if config.disable_stdin else None
+            try:
+                proc = subprocess.Popen(
+                    [config.bash_path, "-c", arg],
+                    cwd=config.work_dir,
+                    env=to_go_env(new_env),
+                    stdin=stdin,
+                    stdout=subprocess.PIPE,
+                    stderr=None,
+                )
+            except OSError as exc:
+                err = exc
+                return new_env, err
+
+            buf = bytearray()
+            assert proc.stdout is not None
+            while True:
+                line = proc.stdout.readline()
+                buf.extend(line)
+                if not line or line == b"}\n":
+                    break
+            proc.stdout.close()
+            return_code = proc.wait()
+
+            if return_code == 0 and buf:
+                try:
+                    parsed = json.loads(buf.decode("utf-8"))
+                    if isinstance(parsed, dict) and all(isinstance(v, str) for v in parsed.values()):
+                        new_env = parsed
+                except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                    err = exc
+            elif return_code != 0:
+                err = DirenvError(f"failed to load {rc.path} (exit code {return_code})")
+
+            return new_env, err
+        finally:
+            if stdlib_path is not None and stdlib_is_temp:
+                try:
+                    os.unlink(stdlib_path)
+                except OSError:
+                    pass
+            # Record the context even if loading was denied or failed.
+            new_env[DIRENV_DIR] = "-" + os.path.dirname(rc.path)
+            new_env[DIRENV_FILE] = rc.path
+            new_env[DIRENV_DIFF] = build_env_diff(previous_env, new_env).serialize()
