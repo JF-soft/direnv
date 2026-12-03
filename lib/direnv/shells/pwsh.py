@@ -1,0 +1,349 @@
+"""PowerShell 7.2+ adapter."""
+
+from .base import Shell
+
+
+class PwshShell(Shell):
+    """PowerShell 7.2+ support (upstream internal/cmd/shell_pwsh.go).
+
+    Values are PowerShell verbatim strings, so only a single quote needs
+    doubling. Keys are wrapped in ``${env:...}``; the characters PowerShell
+    does not allow in such names (``* ? : = [ ]``) become ``\\xHH``, and the
+    braces are backtick-escaped. Unsets use ``Remove-Item -LiteralPath`` so
+    the key is never interpreted as a wildcard.
+    """
+
+    name = "pwsh"
+
+    @staticmethod
+    def _escape_verbatim(value: str) -> str:
+        return value.replace("'", "''")
+
+    @staticmethod
+    def _escape_env_key(key: str) -> str:
+        if not key:
+            return "__DiReNv_UnReAcHaBlE__"
+        out = []
+        for char in key:
+            if char in "*:=?[]":
+                out.append(f"\\x{ord(char):02x}")
+            elif char == "{":
+                out.append("`{")
+            elif char == "}":
+                out.append("`}")
+            else:
+                out.append(char)
+        return "".join(out)
+
+    @staticmethod
+    def _escape_verbatim_env_key(key: str) -> str:
+        if not key:
+            return "__DiReNv_UnReAcHaBlE__"
+        return key.replace("'", "''")
+
+    def hook(self) -> str:
+        return """using namespace System;
+using namespace System.Management.Automation;
+
+if ($PSVersionTable.PSVersion.Major -lt 7 -or ($PSVersionTable.PSVersion.Major -eq 7 -and $PSVersionTable.PSVersion.Minor -lt 2)) {
+    throw "direnv: PowerShell version $($PSVersionTable.PSVersion) does not meet the minimum required version 7.2!"
+}
+
+$hook = [EventHandler[LocationChangedEventArgs]] {
+  param([object] $source, [LocationChangedEventArgs] $eventArgs)
+  end {
+    $export = (& '{{.PwshSelfPath}}' export pwsh) -join [Environment]::NewLine;
+    if ($export) {
+      Invoke-Expression -Command $export;
+    }
+  }
+};
+$currentAction = $ExecutionContext.SessionState.InvokeCommand.LocationChangedAction;
+if ($currentAction) {
+  $ExecutionContext.SessionState.InvokeCommand.LocationChangedAction = [Delegate]::Combine($currentAction, $hook);
+}
+else {
+  $ExecutionContext.SessionState.InvokeCommand.LocationChangedAction = $hook;
+};
+"""
+
+    def export(self, export: dict[str, str | None]) -> str:
+        unsets = []
+        exports = []
+        for key, value in export.items():
+            if not key:
+                continue
+            if value is None:
+                unsets.append(self._unset(key))
+            else:
+                exports.append(self._export(key, value))
+        return "".join(unsets) + "".join(exports)
+
+    def dump(self, env: dict[str, str]) -> str:
+        return "".join(self._export(key, value) for key, value in env.items())
+
+    def _export(self, key: str, value: str) -> str:
+        key = self._escape_env_key(key)
+        value = self._escape_verbatim(value)
+        return f"${{env:{key}}}='{value}';"
+
+    def _unset(self, key: str) -> str:
+        key = self._escape_verbatim_env_key(key)
+        return f"Remove-Item -LiteralPath 'env:/{key}';"
+
+
+class GhaShell(Shell):
+    """GitHub Actions ``$GITHUB_ENV`` support (upstream shell_gha.go).
+
+    Each value is written as a heredoc-style ``KEY<<DELIMITER`` block with a
+    random delimiter, so multi-line values reach the Actions runner intact.
+    Removals are a no-op: the runner overwrites the environment file.
+    """
+
+    name = "gha"
+
+    @staticmethod
+    def _valid_key(key: str) -> bool:
+        """Go's ``^[A-Za-z_][A-Za-z0-9_]*$`` without importing ``re``."""
+        if not key:
+            return False
+        first = key[0]
+        if first != "_" and not ("A" <= first <= "Z") and not ("a" <= first <= "z"):
+            return False
+        for char in key[1:]:
+            if (
+                char != "_"
+                and not ("0" <= char <= "9")
+                and not ("A" <= char <= "Z")
+                and not ("a" <= char <= "z")
+            ):
+                return False
+        return True
+
+    def hook(self) -> str:
+        raise DirenvError("Hook not implemented for GitHub Actions shell")
+
+    @staticmethod
+    def _generate_delimiter() -> str:
+        return "ghadelimiter_" + os.urandom(16).hex()
+
+    def _export(self, key: str, value: str) -> str:
+        delimiter = self._generate_delimiter()
+        if delimiter in key or delimiter in value:
+            sys.stderr.write(
+                f"direnv: Delimiter collision detected for key {key}, "
+                "regenerating delimiter\n"
+            )
+            delimiter = self._generate_delimiter()
+            if delimiter in key or delimiter in value:
+                raise DirenvError(
+                    f"delimiter collision after regeneration for key {key}"
+                )
+        return f"{key}<<{delimiter}\n{value}\n{delimiter}\n"
+
+    def _check_key(self, key: str) -> bool:
+        if self._valid_key(key):
+            return True
+        sys.stderr.write(f"direnv: Skipping invalid environment variable key: {key}\n")
+        return False
+
+    def export(self, export: dict[str, str | None]) -> str:
+        out = []
+        for key, value in export.items():
+            if not self._check_key(key):
+                continue
+            if value is None:
+                continue
+            out.append(self._export(key, value))
+        return "".join(out)
+
+    def dump(self, env: dict[str, str]) -> str:
+        out = []
+        for key, value in env.items():
+            if not self._check_key(key):
+                continue
+            out.append(self._export(key, value))
+        return "".join(out)
+
+
+class VimShell(Shell):
+    """Vim support for the direnv.vim plugin (upstream shell_vim.go).
+
+    The output is Vim script: ``call setenv('KEY', 'value')`` per variable and
+    ``v:null`` for removals. There is no hook; use the plugin instead.
+    """
+
+    name = "vim"
+
+    def hook(self) -> str:
+        raise DirenvError(
+            "this feature is not supported. Install the direnv.vim plugin instead"
+        )
+
+    @staticmethod
+    def _escape(value: str) -> str:
+        return "'" + value.replace("\n", "\\n").replace("'", "''") + "'"
+
+    def _export(self, key: str, value: str) -> str:
+        return f"call setenv({self._escape(key)},{self._escape(value)})\n"
+
+    def export(self, export: dict[str, str | None]) -> str:
+        out = []
+        for key, value in export.items():
+            if value is None:
+                out.append(f"call setenv({self._escape(key)},v:null)\n")
+            else:
+                out.append(self._export(key, value))
+        return "".join(out)
+
+    def dump(self, env: dict[str, str]) -> str:
+        return "".join(self._export(key, value) for key, value in env.items())
+
+
+class MurexShell(Shell):
+    """Murex shell support (upstream shell_murex.go).
+
+    Both `export` and `dump` emit a single JSON document; the hook (installed
+    with `direnv hook murex`) parses it with `formap` and applies it with
+    `export`. The output matches Go's encoding/json, which upstream uses:
+    compact, sorted keys, literal UTF-8, HTML-escaped ``<``, ``>`` and ``&``,
+    plus a trailing newline.
+    """
+
+    name = "murex"
+
+    def hook(self) -> str:
+        return """event: onPrompt direnv_hook=before {
+	"{{.SelfPath}}" export murex -> set exports
+	if { $exports != "" } {
+		$exports -> :json: formap key value {
+			if { is-null value } then {
+				!export "$key"
+			} else {
+				$value -> export "$key"
+			}
+		}
+	}
+}"""
+
+    @staticmethod
+    def _json_document(items: dict[str, str | None]) -> str:
+        import json
+
+        body = json.dumps(
+            dict(sorted(items.items())),
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        for char, escape in (("<", "\\u003c"), (">", "\\u003e"), ("&", "\\u0026")):
+            body = body.replace(char, escape)
+        return body + "\n"
+
+    def export(self, export: dict[str, str | None]) -> str:
+        return self._json_document(export)
+
+    def dump(self, env: dict[str, str]) -> str:
+        return self._json_document(env)
+
+
+class SystemdShell(Shell):
+    """systemd EnvironmentFile support (upstream shell_systemd.go).
+
+    Not a shell: the output is a systemd ``EnvironmentFile`` and there is no
+    hook. Removals are skipped because the format cannot unset variables.
+    Values keep upstream's sanitizer: if the value contains a newline, a
+    backslash or a quote it is re-quoted, stripping any quoting already
+    present in the value itself.
+    """
+
+    name = "systemd"
+
+    def hook(self) -> str:
+        raise DirenvError("this feature is not supported")
+
+    @staticmethod
+    def _cut_encapsulated(value: str, quote: str) -> tuple[str, bool]:
+        if value.startswith(quote):
+            inner = value[len(quote):]
+            if inner.endswith(quote):
+                return inner[:-len(quote)], True
+        return value, False
+
+    @classmethod
+    def _sanitize(cls, value: str) -> str:
+        if not any(char in value for char in "\n\\\"'"):
+            return value
+        inner, encapsulated = cls._cut_encapsulated(value, "'")
+        if encapsulated:
+            return "'" + inner.replace("'", "\\'") + "'"
+        inner, _ = cls._cut_encapsulated(value, '"')
+        return '"' + inner.replace('"', '\\"') + '"'
+
+    def _export(self, key: str, value: str) -> str:
+        return f"{key}={self._sanitize(value)}\n"
+
+    def export(self, export: dict[str, str | None]) -> str:
+        return "".join(
+            self._export(key, value)
+            for key, value in export.items()
+            if value is not None
+        )
+
+    def dump(self, env: dict[str, str]) -> str:
+        return "".join(self._export(key, value) for key, value in env.items())
+
+
+class XonshShell(Shell):
+    """xonsh support: the hook applies `export json` through XSH.env."""
+
+    name = "xonsh"
+    hook_only = True
+
+    def hook(self) -> str:
+        return '''# direnv xonsh hook (generated by `direnv hook xonsh`)
+import json
+import subprocess
+
+from xonsh.events import events
+
+_DIRENV_EXE = {{.PySelfPath}}
+
+
+def _direnv_update():
+    from xonsh.built_ins import XSH
+
+    r = subprocess.run(
+        [_DIRENV_EXE, "export", "json"],
+        capture_output=True,
+        text=True,
+        env=XSH.env.detype(),
+    )
+    if r.stderr.strip():
+        print(r.stderr, end="")
+    if r.returncode == 0 and r.stdout.strip():
+        for key, value in json.loads(r.stdout).items():
+            if value is None:
+                XSH.env.pop(key, None)
+            else:
+                XSH.env[key] = value
+
+
+@events.on_chdir
+def _direnv_on_chdir(olddir, newdir, **kw):
+    _direnv_update()
+
+
+_direnv_update()
+'''
+
+    def export(self, export: dict[str, str | None]) -> str:
+        raise DirenvError(
+            "the xonsh target does not have an export format; use 'export json'"
+        )
+
+    def dump(self, env: dict[str, str]) -> str:
+        raise DirenvError(
+            "the xonsh target does not have a dump format; use 'dump json'"
+        )
+
+
