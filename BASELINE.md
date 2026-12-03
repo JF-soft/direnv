@@ -441,3 +441,54 @@ xonsh, with the stdlib cache already warm.
   startup performance, `.exe` command lookup, and the PowerShell hook (the
   upstream `.ps1` suite runs with pwsh 7.2+ on Linux; the MSYS2 `direnv` is a
   POSIX launcher, so PowerShell on Windows would need a launcher shim).
+
+## Modularization (next branch)
+
+**Status:** planned. No measurements have been recorded yet; the tables below
+are the format to fill in before and after each extraction step. This section
+is kept separate from the release baselines above, which are not modified.
+
+This section holds the frozen reference and the results for the incremental
+modularization plan in `docs/planning/direnv-review-and-roadmap.md`.
+
+### Method
+
+- Freeze the reference before the first extraction, on the same machine and
+  with the same Python used for every comparison run.
+- Use `tools/benchmark.sh` for scenarios A, B, C, D, D2 and E, and
+  `python3 -X importtime -c 'import direnv_mod'` to attribute import cost.
+- Use 20 runs per measurement and report min / median / max in milliseconds.
+  Discard nothing; the existing Benchmarks section documents the method.
+- Gates: < 250 ms for A, D, D2 and E, and < 1 s for B. The < 100 ms `cd`
+  aspiration from the old review is not a gate.
+- Fill in the environment when freezing the reference: date, system, bash,
+  Python, clone commit, xonsh version, runs per measurement and the reference
+  binary when one is used.
+
+### Reference (before extraction)
+
+| Scenario | min | median | max |
+| --- | ---: | ---: | ---: |
+| A - no `.envrc` | - | - | - |
+| B - project load | - | - | - |
+| C - unauthorized | - | - | - |
+| D - warm load | - | - | - |
+| D2 - warm subdirectory | - | - | - |
+| E - warm unload | - | - | - |
+| `direnv version` floor | - | - | - |
+
+### Results per phase
+
+| Phase | Suites | A | B | D | D2 | E | Import-time delta | Decision |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 - reference | - | - | - | - | - | - | - | - |
+| 1 - core | - | - | - | - | - | - | - | - |
+| 2 - runtime seam | - | - | - | - | - | - | - | - |
+| 3 - shell adapters | - | - | - | - | - | - | - | - |
+| 4 - commands/CLI | - | - | - | - | - | - | - | - |
+| 5 - validation | - | - | - | - | - | - | - | - |
+
+Each cell under A/B/D/D2/E follows the `min / median / max` format in
+milliseconds. "Suites" records the acceptance suite and the project tests on
+each platform where they run. "Decision" records acceptance, adjustment or
+revert for that phase.
