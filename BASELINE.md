@@ -504,7 +504,7 @@ source compilation 70 / 73 / 78 ms, `python3 <clone> version` 39 / 41 / 44 ms.
 | 1c - core: paths and hashes | upstream pass; 75 project tests | 46 / 47 / 52 | 384 / 397 / 439 | 77 / 79 / 84 | 77 / 80 / 84 | 78 / 81 / 85 | `direnv_mod` 8871 / 9926 / 9237 us cumulative in three runs | accepted |
 | 2a - runtime: escaping/stdlib/look_path | upstream pass; 75 project tests | 46 / 49 / 62 | 394 / 404 / 431 | 80 / 82 / 86 | 79 / 82 / 88 | 80 / 83 / 101 | `direnv_mod` 10419 / 10383 / 10579 us cumulative in three runs | accepted |
 | 2b - runtime seam and Config/RC | upstream pass; 75 project tests | 48 / 52 / 56 | 415 / 443 / 508 | 87 / 89 / 93 | 84 / 88 / 116 | 83 / 87 / 98 | `direnv_mod` 11457 / 11429 / 12572 us cumulative in three runs | accepted |
-| 3 - shell adapters | upstream pass; 75 project tests | 58 / 61 / 66 | 454 / 477 / 512 | 94 / 98 / 137 | 94 / 100 / 107 | 98 / 104 / 110 | `direnv_mod` 14698 / 16609 / 13912 us cumulative in three runs | accepted |
+| 3 - shell adapters | upstream pass; 75 project tests | 54 / 59 / 63 | 438 / 454 / 480 | 87 / 92 / 100 | 86 / 93 / 110 | 88 / 92 / 98 | `direnv_mod` 12823 / 12721 / 13656 us cumulative in three runs | accepted |
 | 4 - commands/CLI | - | - | - | - | - | - | - | - |
 | 5 - validation | - | - | - | - | - | - | - | - |
 
@@ -517,4 +517,5 @@ duration parsing before any core code moves. In phase 2b, an eager `import re`
 added only for a postponed annotation raised import time to ~30 ms; removing
 it restored ~12 ms. In phase 3, importing all 13 shell adapters at startup
 raised it to ~25 ms; the registry now imports each adapter on first use.
-Import cost stays under observation at every step.
+Trimming duplicated class bodies out of the generated adapter modules lowered
+it again to ~13 ms. Import cost stays under observation at every step.
