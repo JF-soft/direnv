@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import os
 
+from ..core.constants import DIRENV_WATCHES
 from ..core.environment import to_go_env
 from ..core.errors import DirenvError
-from .dump import read_dump
+from ..core.watches import FileTimes
+from .dump import preserve_non_shell_keys, read_nul_dump
 from .stdlib import stdlib_file, stdlib_text
 
 
@@ -129,6 +131,10 @@ class BashRuntime:
 
         try:
             text = stdlib_text()
+            try:
+                text += stdlib_text("stdlib_overlay.sh")
+            except DirenvError:
+                pass
         except DirenvError:
             return "unknown"
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
@@ -140,6 +146,20 @@ class BashRuntime:
         err: Exception | None = None
         stdlib_path: str | None = None
         stdlib_is_temp = False
+        overlay_path: str | None = None
+        overlay_is_temp = False
+
+        # PROTOTYPE (proto-watch-protocol): fixed cache paths avoid importing
+        # tempfile and shutil during evaluation.
+        os.makedirs(config.cache_dir, exist_ok=True)
+        watch_path = os.path.join(config.cache_dir, "direnv-proto-watch-%d" % os.getpid())
+        dump_path = os.path.join(config.cache_dir, "direnv-proto-dump-%d" % os.getpid())
+        for prototype_path in (watch_path, dump_path):
+            with open(prototype_path, "w", encoding="utf-8"):
+                pass
+        new_env["DIRENV_PROTO_WATCH_FILE"] = watch_path
+        new_env["DIRENV_PROTO_DUMP_FILE"] = dump_path
+        new_env["DIRENV_PROTO_DUMP_FORMAT"] = "nul"
 
         try:
             import subprocess
@@ -148,8 +168,12 @@ class BashRuntime:
             prelude = "set -euo pipefail && " if config.strict_env else ""
             rc_path = rc.path.replace("\\", "/")
             stdlib_path, stdlib_is_temp = _stdlib_file(config)
+            overlay_path, overlay_is_temp = stdlib_file(
+                config, "stdlib_overlay.sh", stdlib_text("stdlib_overlay.sh")
+            )
             arg = (
                 f"{prelude}source {bash_escape(stdlib_path)} && "
+                f"source {bash_escape(overlay_path)} && "
                 f"__main__ {fn} {bash_escape(rc_path)}"
             )
 
@@ -160,15 +184,30 @@ class BashRuntime:
                     cwd=config.work_dir,
                     env=to_go_env(new_env),
                     stdin=stdin,
-                    stdout=subprocess.PIPE,
+                    stdout=subprocess.DEVNULL,
                     stderr=None,
                 )
             except OSError as exc:
                 err = exc
                 return new_env, err
 
-            parsed, parse_error = read_dump(proc)
             return_code = proc.wait()
+            try:
+                parsed = read_nul_dump(dump_path)
+                parse_error = None
+            except (OSError, ValueError) as exc:
+                parsed = None
+                parse_error = exc
+            if parsed is not None:
+                parsed = preserve_non_shell_keys(parsed, initial_env)
+
+            # PROTOTYPE: feed the collected paths into the core watch registry.
+            with open(watch_path, "rb") as pending:
+                data = pending.read()
+            for raw_path in data.split(b"\0"):
+                if raw_path:
+                    rc.times.update(raw_path.decode("utf-8", "surrogateescape"))
+            new_env[DIRENV_WATCHES] = rc.times.marshal()
 
             if return_code == 0:
                 if parsed is not None:
@@ -178,8 +217,26 @@ class BashRuntime:
             else:
                 err = DirenvError(f"failed to load {rc.path} (exit code {return_code})")
 
+            # PROTOTYPE: keep watches added by commands that still use the
+            # original protocol, such as watch-dir.
+            if parsed is not None and parsed.get(DIRENV_WATCHES):
+                dumped = FileTimes.unmarshal(parsed[DIRENV_WATCHES])
+                for item in dumped.list:
+                    rc.times.new_time(item.path, item.modtime, item.exists)
+            new_env[DIRENV_WATCHES] = rc.times.marshal()
+
             return new_env, err
         finally:
+            for prototype_path in (watch_path, dump_path):
+                try:
+                    os.unlink(prototype_path)
+                except OSError:
+                    pass
+            if overlay_path is not None and overlay_is_temp:
+                try:
+                    os.unlink(overlay_path)
+                except OSError:
+                    pass
             if stdlib_path is not None and stdlib_is_temp:
                 try:
                     os.unlink(stdlib_path)
