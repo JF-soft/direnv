@@ -22,4 +22,8 @@ def runtime_for(identifier: str) -> Runtime:
         from .bash import BashRuntime
 
         return BashRuntime()
+    if identifier == "posix":
+        from .posix import PosixRuntime
+
+        return PosixRuntime()
     raise DirenvError(f"runtime '{identifier}' is not available")

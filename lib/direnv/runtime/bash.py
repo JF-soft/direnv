@@ -1,4 +1,4 @@
-"""Bash evaluation runtime: standard library lookup and shell escaping."""
+"""Bash evaluation runtime: shell escaping and evaluation."""
 
 from __future__ import annotations
 
@@ -6,67 +6,14 @@ import os
 
 from ..core.environment import to_go_env
 from ..core.errors import DirenvError
-
-# lib/direnv/runtime/bash.py -> lib/, the directory of the public entry point.
-# Keeping this as the base preserves the lookup of stdlib.sh in both the
-# checkout (repo root) and the installed layout (/usr/share/direnv).
-_here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+from .dump import read_dump
+from .stdlib import stdlib_file, stdlib_text
 
 
-def stdlib_text() -> str:
-    """Locate and read stdlib.sh next to the program or in its installation."""
-    here = _here
-    candidates = [
-        os.environ.get("DIRENV_STDLIB", ""),
-        os.path.join(here, "stdlib.sh"),
-        os.path.join(os.path.dirname(here), "stdlib.sh"),
-        "/usr/share/direnv/stdlib.sh",
-        "/usr/local/share/direnv/stdlib.sh",
-    ]
-    for candidate in candidates:
-        if candidate and os.path.isfile(candidate):
-            with open(candidate, "r", encoding="utf-8") as fh:
-                return fh.read()
-    raise DirenvError("could not find stdlib.sh")
-
-
-def stdlib_file(config: "Config") -> "tuple[str, bool]":
-    """Return a path to the stdlib with the self path substituted, and
-    whether the caller must delete it.
-
-    The substituted copy lives in direnv's cache directory and is rewritten
-    atomically only when its content changes, so evaluating an .envrc does
-    not spawn a second Python process (``direnv stdlib``). That process is
-    cheap on Linux but significant under MSYS2, where the upstream
-    process-fork test allows only one second. Falls back to a temporary file
-    when the cache directory is not usable (the caller then deletes it).
-    """
+def _stdlib_file(config: "Config") -> "tuple[str, bool]":
+    """Return the stdlib path with the self executable path substituted."""
     text = stdlib_text().replace('"$(command -v direnv)"', bash_escape(config.self_path), 1)
-    import tempfile
-
-    try:
-        os.makedirs(config.cache_dir, mode=0o755, exist_ok=True)
-        path = os.path.join(config.cache_dir, "stdlib.sh")
-        if _file_has_content(path, text):
-            return path, False
-        fd, tmp_path = tempfile.mkstemp(prefix="direnv-stdlib-", suffix=".sh", dir=config.cache_dir)
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(text)
-        os.replace(tmp_path, path)
-        return path, False
-    except OSError:
-        fd, path = tempfile.mkstemp(prefix="direnv-stdlib-", suffix=".sh")
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(text)
-        return path, True
-
-
-def _file_has_content(path: str, text: str) -> bool:
-    try:
-        with open(path, "r", encoding="utf-8", newline="") as fh:
-            return fh.read() == text
-    except OSError:
-        return False
+    return stdlib_file(config, "stdlib.sh", text)
 
 
 # ---------------------------------------------------------------------------
@@ -195,13 +142,12 @@ class BashRuntime:
         stdlib_is_temp = False
 
         try:
-            import json
             import subprocess
 
             fn = "dotenv" if os.path.basename(rc.path) == ".env" else "source_env"
             prelude = "set -euo pipefail && " if config.strict_env else ""
             rc_path = rc.path.replace("\\", "/")
-            stdlib_path, stdlib_is_temp = stdlib_file(config)
+            stdlib_path, stdlib_is_temp = _stdlib_file(config)
             arg = (
                 f"{prelude}source {bash_escape(stdlib_path)} && "
                 f"__main__ {fn} {bash_escape(rc_path)}"
@@ -221,26 +167,15 @@ class BashRuntime:
                 err = exc
                 return new_env, err
 
-            buf = bytearray()
-            assert proc.stdout is not None
-            while True:
-                line = proc.stdout.readline()
-                buf.extend(line)
-                if not line or line == b"}\n":
-                    break
-            proc.stdout.close()
+            parsed, parse_error = read_dump(proc)
             return_code = proc.wait()
 
-            if return_code == 0 and buf:
-                try:
-                    parsed = json.loads(buf.decode("utf-8"))
-                    if isinstance(parsed, dict) and all(
-                        isinstance(v, str) for v in parsed.values()
-                    ):
-                        new_env = parsed
-                except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                    err = exc
-            elif return_code != 0:
+            if return_code == 0:
+                if parsed is not None:
+                    new_env = parsed
+                elif parse_error is not None:
+                    err = parse_error
+            else:
                 err = DirenvError(f"failed to load {rc.path} (exit code {return_code})")
 
             return new_env, err

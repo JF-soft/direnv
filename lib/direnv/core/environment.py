@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from .constants import (
     DIRENV_CONFIG,
+    DIRENV_EXE_PATH,
     DIRENV_BASH,
     DIRENV_DIFF,
     DIRENV_DIR,
     DIRENV_DUMP_FILE_PATH,
     DIRENV_FILE,
+    DIRENV_POSIX_SH,
     DIRENV_RUNTIME,
     DIRENV_WATCHES,
 )
@@ -63,7 +65,9 @@ def gzenv_unmarshal(text: str):
 
 IGNORED_KEYS = {
     DIRENV_CONFIG,
+    DIRENV_EXE_PATH,
     DIRENV_BASH,
+    DIRENV_POSIX_SH,
     DIRENV_RUNTIME,
     "DIRENV_IN_ENVRC",
     "COMP_WORDBREAKS",
