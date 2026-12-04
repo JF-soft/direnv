@@ -14,7 +14,10 @@ Both runtimes must produce the same variables and exit status for:
 - `find_up`, `source_env`, `source_env_if_exists`, `source_up`,
   `source_up_if_exists`.
 - `dotenv`, `dotenv_if_exists`, including values with spaces and quoting.
-- `PATH_add`, `path_add`, `MANPATH_add` and `semver_search`.
+- `PATH_add`, `path_add`, `PATH_rm`, `path_rm`, `MANPATH_add` and
+  `semver_search`.
+- `env_vars_required` and `require_allowed`, including their diagnostics and
+  exit status.
 - `layout` and `direnv_layout_dir` (the CACHEDIR.TAG behaviour).
 - Loading user extensions from `direnvrc` and `lib/*.sh` before the Envrc.
 
@@ -34,6 +37,9 @@ with a clear "not found" error. A silent no-op would not be compatible.
 - `semver_search` uses `find -maxdepth`/`-mindepth`, which are widely
   available but not specified by POSIX. Utility portability is a separate
   phase; the contract is currently verified on Linux and MSYS2.
+- `PATH_rm` matches entries with POSIX shell patterns in a `case` statement;
+  upstream's extglob `+(...)` form is not part of this contract. `require_allowed`
+  uses an internal POSIX serialization target for `check-required` diagnostics.
 - POSIX mode uses `trap ... 0` rather than `trap ... EXIT`, and resolves the
   direnv executable from `DIRENV_EXE_PATH`. These are interpreter details,
   not part of the shared contract.

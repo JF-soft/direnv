@@ -35,6 +35,13 @@ class Shell:
     def hook(self) -> str:
         raise DirenvError("this feature is not supported")
 
+    @staticmethod
+    def quote(value: str) -> str:
+        """Quote a literal for this adapter's shell syntax."""
+        import shlex
+
+        return shlex.quote(value)
+
     def export(self, export: dict[str, str | None]) -> str:
         raise NotImplementedError
 

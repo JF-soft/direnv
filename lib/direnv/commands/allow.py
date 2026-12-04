@@ -5,7 +5,6 @@ from ..core.constants import (
     DIRENV_REQUIRED,
 )
 from ..core.errors import DirenvError
-from ..runtime.bash import bash_escape
 from ..shells.registry import detect_shell
 from ..core.paths import (
     file_hash,
@@ -110,12 +109,12 @@ def cmd_check_required(env: dict[str, str], args: list[str], config: Config) -> 
     for rel_path in args[3:]:
         if os.path.isabs(rel_path):
             message = "require_allowed: path must be relative: " + rel_path
-            print(f"log_error {bash_escape(message)};")
+            print(f"log_error {shell.quote(message)};")
             print("exit 1;")
             return
         if ".." in rel_path:
             message = "require_allowed: path must not contain '..': " + rel_path
-            print(f"log_error {bash_escape(message)};")
+            print(f"log_error {shell.quote(message)};")
             print("exit 1;")
             return
 
@@ -135,7 +134,7 @@ def cmd_check_required(env: dict[str, str], args: list[str], config: Config) -> 
         else:
             file_list = " and ".join(missing) + " require"
         message = file_list + " approval. Run 'direnv allow' to approve."
-        print(f"log_error {bash_escape(message)};")
+        print(f"log_error {shell.quote(message)};")
         print("exit 0;")
 
 

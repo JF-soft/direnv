@@ -71,6 +71,37 @@ SCENARIOS = [
         },
         "exact": {"FROM_RC": "rc", "FROM_LIB": "lib", "A": "1"},
     },
+    {
+        "name": "env_vars_required",
+        "files": {".envrc": "export KEEP=1\nenv_vars_required KEEP MISSING\n"},
+        "exact": {"KEEP": "1"},
+        "stderr_contains": ["env var MISSING is required"],
+        "fails": True,
+    },
+    {
+        "name": "path_rm",
+        "files": {
+            "bin/.keep": "",
+            "skip/.keep": "",
+            ".envrc": (
+                "path_add MY_PATH bin skip\n"
+                "export RESULT=$MY_PATH\n"
+                "path_rm MY_PATH '*skip*'\n"
+                "export RESULT2=$MY_PATH\n"
+            ),
+        },
+        "contains": {"RESULT": "skip", "RESULT2": "bin"},
+        "not_contains": {"RESULT2": "skip"},
+    },
+    {
+        "name": "require_allowed",
+        "files": {
+            "secret.txt": "secret\n",
+            ".envrc": "require_allowed secret.txt\nexport REQUIRED=ok\n",
+        },
+        "exact": {"REQUIRED": "ok"},
+        "required": ["secret.txt"],
+    },
 ]
 
 
@@ -101,7 +132,7 @@ class PosixContractTest(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
 
-        def run(*args: str) -> subprocess.CompletedProcess[str]:
+        def run(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
             result = subprocess.run(
                 [sys.executable, str(DIRENV), *args],
                 cwd=str(project),
@@ -109,15 +140,23 @@ class PosixContractTest(unittest.TestCase):
                 capture_output=True,
                 text=True,
             )
-            if result.returncode != 0:
+            if check and result.returncode != 0:
                 self.fail(
                     f"{runtime} {scenario['name']}: direnv {' '.join(args)} "
                     f"failed with {result.returncode}\nstderr:\n{result.stderr}"
                 )
             return result
 
+        check = not scenario.get("fails", False)
         run("allow")
-        return json.loads(run("export", "json").stdout)
+        if scenario.get("required"):
+            first = json.loads(run("export", "json", check=check).stdout or "{}")
+            for key, value in first.items():
+                if key.startswith("DIRENV_") and value is not None:
+                    env[key] = value
+            run("allow")
+        result = run("export", "json", check=check)
+        return json.loads(result.stdout or "{}"), result.stderr
 
     def test_contract_scenarios_are_equivalent(self) -> None:
         runtimes = ["bash"]
@@ -126,8 +165,12 @@ class PosixContractTest(unittest.TestCase):
         for scenario in SCENARIOS:
             for runtime in runtimes:
                 with self.subTest(scenario=scenario["name"], runtime=runtime):
-                    data = self.run_case(runtime, scenario)
+                    data, stderr = self.run_case(runtime, scenario)
                     for key, value in scenario.get("exact", {}).items():
                         self.assertEqual(data.get(key), value)
                     for key, fragment in scenario.get("contains", {}).items():
                         self.assertIn(fragment, data.get(key, ""))
+                    for key, fragment in scenario.get("not_contains", {}).items():
+                        self.assertNotIn(fragment, data.get(key, ""))
+                    for fragment in scenario.get("stderr_contains", []):
+                        self.assertIn(fragment, stderr)
