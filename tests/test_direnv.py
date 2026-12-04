@@ -299,7 +299,7 @@ class DirenvTestCase(unittest.TestCase):
         (self.project / ".envrc").write_text("export HELLO=world\n", encoding="utf-8")
         self.allow()
         result = self.run_direnv("export", "vim")
-        self.assertIn("call setenv('HELLO','world')\n", result.stdout)
+        self.assertIn('call setenv("HELLO","world")\n', result.stdout)
 
     def test_hook_vim_is_not_supported(self) -> None:
         result = self.run_direnv("hook", "vim", check=False)
@@ -746,25 +746,35 @@ class VimShellTest(unittest.TestCase):
     def test_export_emits_setenv_calls(self) -> None:
         self.assertEqual(
             self.shell.export({"FOO": "bar"}),
-            "call setenv('FOO','bar')\n",
+            'call setenv("FOO","bar")\n',
         )
 
-    def test_quotes_are_doubled_and_newlines_escaped(self) -> None:
+    def test_values_use_double_quoted_strings(self) -> None:
+        # Port of direnv/direnv#1673 (clone #23; report #1676 was a
+        # duplicate): single quotes are literal, a double quote is
+        # backslash-escaped, a newline becomes the \n sequence (a NUL in
+        # the Vim string that setenv exports as a real LF), and a
+        # backslash is doubled.
         self.assertEqual(
-            self.shell.export({"FOO": "it's", "BAR": "a\nb"}),
-            "call setenv('FOO','it''s')\ncall setenv('BAR','a\\nb')\n",
+            self.shell.export(
+                {"FOO": "it's", "BAR": "a\nb", "DQ": 'a"b', "BS": "a\\b"}
+            ),
+            'call setenv("FOO","it\'s")\n'
+            'call setenv("BAR","a\\nb")\n'
+            'call setenv("DQ","a\\"b")\n'
+            'call setenv("BS","a\\\\b")\n',
         )
 
     def test_unsets_use_v_null(self) -> None:
         self.assertEqual(
             self.shell.export({"DROP": None}),
-            "call setenv('DROP',v:null)\n",
+            'call setenv("DROP",v:null)\n',
         )
 
     def test_dump_lists_every_variable(self) -> None:
         self.assertEqual(
             self.shell.dump({"A": "1", "B": "x'y"}),
-            "call setenv('A','1')\ncall setenv('B','x''y')\n",
+            'call setenv("A","1")\ncall setenv("B","x\'y")\n',
         )
 
     def test_hook_points_at_the_plugin(self) -> None:
