@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 
-from ..core.constants import DIRENV_WATCHES
 from ..core.environment import to_go_env
 from ..core.errors import DirenvError
 
@@ -176,11 +175,10 @@ class BashRuntime:
 
     identifier = "bash"
 
-    def load(self, rc: "RC", previous_env: dict[str, str]):
-        """Evaluate ``rc`` and return (environment, error)."""
+    def load(self, rc: "RC", initial_env: dict[str, str]):
+        """Evaluate ``rc`` from the prepared env and return (env, error)."""
         config = rc.config
-        new_env = dict(previous_env)
-        new_env[DIRENV_WATCHES] = rc.times.marshal()
+        new_env = dict(initial_env)
         err: Exception | None = None
         stdlib_path: str | None = None
         stdlib_is_temp = False
@@ -241,5 +239,3 @@ class BashRuntime:
                     os.unlink(stdlib_path)
                 except OSError:
                     pass
-            # Record the context even if evaluation failed.
-            rc.record_context(previous_env, new_env)

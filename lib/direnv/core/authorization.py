@@ -85,6 +85,12 @@ class RC:
     def touch(self) -> None:
         touch(self.path)
 
+    def prepare_env(self, previous_env: dict[str, str]) -> dict[str, str]:
+        """Seed the evaluation environment with the current watch registry."""
+        env = dict(previous_env)
+        env[DIRENV_WATCHES] = self.times.marshal()
+        return env
+
     def record_context(self, previous_env: dict[str, str], new_env: dict[str, str]) -> None:
         """Record the RC context and diff in the resulting environment.
 
@@ -107,16 +113,17 @@ class RC:
         """
         status = self.allowed()
         if status == DENIED:
-            new_env = dict(previous_env)
-            new_env[DIRENV_WATCHES] = self.times.marshal()
+            new_env = self.prepare_env(previous_env)
             self.record_context(previous_env, new_env)
             return new_env, None
         if status == NOT_ALLOWED:
-            new_env = dict(previous_env)
-            new_env[DIRENV_WATCHES] = self.times.marshal()
+            new_env = self.prepare_env(previous_env)
             self.record_context(previous_env, new_env)
             return new_env, DirenvError(NOT_ALLOWED_MESSAGE % self.path)
-        return self.config.runtime.load(self, previous_env)
+
+        new_env, err = self.config.runtime.load(self, self.prepare_env(previous_env))
+        self.record_context(previous_env, new_env)
+        return new_env, err
 
 
 def find_rc(wd: str, config: "Config") -> "RC | None":

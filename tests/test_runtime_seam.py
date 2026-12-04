@@ -73,8 +73,25 @@ class RuntimeSeamTest(unittest.TestCase):
 
         self.assertEqual(len(fake.calls), 1)
         self.assertEqual(fake.calls[0][0], str(self.project / ".envrc"))
+        self.assertIn(dm.DIRENV_WATCHES, fake.calls[0][1])
         self.assertIn("FROM_FAKE_RUNTIME", out.getvalue())
         self.assertNotIn("REAL_BASH", out.getvalue())
+
+    def test_core_seeds_watches_and_records_context(self) -> None:
+        self.allow()
+        config = dm.Config(self.env)
+        fake = FakeRuntime()
+        config.runtime = fake
+        rc_path = str(self.project / ".envrc")
+
+        new_env, err = config.env_from_rc(rc_path, dict(self.env))
+
+        self.assertIsNone(err)
+        self.assertIn(dm.DIRENV_WATCHES, fake.calls[0][1])
+        self.assertEqual(new_env[dm.DIRENV_WATCHES], fake.calls[0][1][dm.DIRENV_WATCHES])
+        self.assertEqual(new_env[dm.DIRENV_DIR], "-" + str(self.project))
+        self.assertEqual(new_env[dm.DIRENV_FILE], rc_path)
+        self.assertIn(dm.DIRENV_DIFF, new_env)
 
     def test_not_allowed_rc_is_decided_by_the_core(self) -> None:
         config = dm.Config(self.env)
