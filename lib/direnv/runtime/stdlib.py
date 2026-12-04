@@ -39,25 +39,23 @@ def stdlib_text(filename: str = "stdlib.sh") -> str:
 def stdlib_file(config: "Config", filename: str, text: str) -> "tuple[str, bool]":
     """Return a cached path for ``text`` and whether the caller must delete it.
 
-    Rewriting only when the content changes keeps evaluation cheap: it does
-    not spawn a second Python process. Falls back to a temporary file when
-    the cache directory is not usable.
+    Rewriting only when the content changes keeps evaluation cheap. The normal
+    path uses fixed names in the cache directory and never imports tempfile
+    or shutil; the temporary-file fallback is reserved for an unusable cache.
     """
-    import tempfile
-
     try:
         os.makedirs(config.cache_dir, mode=0o755, exist_ok=True)
         path = os.path.join(config.cache_dir, filename)
         if _file_has_content(path, text):
             return path, False
-        fd, tmp_path = tempfile.mkstemp(
-            prefix="direnv-" + filename + "-", suffix=".sh", dir=config.cache_dir
-        )
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+        staging = path + ".tmp"
+        with open(staging, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
-        os.replace(tmp_path, path)
+        os.replace(staging, path)
         return path, False
     except OSError:
+        import tempfile
+
         fd, path = tempfile.mkstemp(prefix="direnv-" + filename + "-", suffix=".sh")
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)

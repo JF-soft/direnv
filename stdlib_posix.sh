@@ -44,12 +44,19 @@ __direnv_absolute() {
   esac
 }
 
-# PROTOTYPE (proto-watch-protocol): append paths to a core-provided file
-# instead of spawning a Python process per watch_file call.
+# Append paths to a core-provided file instead of spawning a Python process.
 __direnv_watch_append() {
-  [ -n "${DIRENV_PROTO_WATCH_FILE:-}" ] || return 1
+  [ -n "${DIRENV_WATCH_FILE:-}" ] || return 1
   for __direnv_watch_path do
-    printf '%s\000' "$__direnv_watch_path" >>"$DIRENV_PROTO_WATCH_FILE" || return 1
+    printf '%s\000' "$__direnv_watch_path" >>"$DIRENV_WATCH_FILE" || return 1
+  done
+}
+
+# A 'D:' marker asks the core to expand the directory recursively.
+__direnv_watch_dir_append() {
+  [ -n "${DIRENV_WATCH_FILE:-}" ] || return 1
+  for __direnv_watch_path do
+    printf 'D:%s\000' "$__direnv_watch_path" >>"$DIRENV_WATCH_FILE" || return 1
   done
 }
 
@@ -58,8 +65,7 @@ watch_file() {
 }
 
 watch_dir() {
-  __direnv_watch_out=$("$direnv" watch-dir posix "$1") || return $?
-  eval "$__direnv_watch_out"
+  __direnv_watch_dir_append "$@"
 }
 
 find_up() {
@@ -289,13 +295,13 @@ path_rm() {
 }
 
 __main__() {
-  # PROTOTYPE: diagnostics to stderr; the environment goes to a file via the
-  # export -p builtin, so no Python process is needed at exit.
+  # Diagnostics to stderr; the environment goes to a file via the export -p
+  # builtin, so no Python process is needed at exit.
   exec 1>&2
 
   __direnv_dump_at_exit() {
     __direnv_ret=$?
-    export -p >"$DIRENV_PROTO_DUMP_FILE"
+    export -p >"$DIRENV_DUMP_FILE"
     trap - 0
     exit "$__direnv_ret"
   }
