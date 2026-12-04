@@ -24,7 +24,8 @@ def cmd_prune(env: dict[str, str], args: list[str], config: Config) -> None:
             continue
         try:
             with open(filename, "r", encoding="utf-8") as fh:
-                envrc = fh.read().strip()
+                # The first line is the RC path; later lines hold metadata.
+                envrc = fh.readline().strip()
         except OSError:
             continue
         if not envrc:

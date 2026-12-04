@@ -14,6 +14,7 @@ class Runtime(Protocol):
     """The seam used by the core to evaluate a Configuration file."""
 
     identifier: str
+    library_version: str
 
     def load(
         self, rc: Any, previous_env: dict[str, str]

@@ -1,7 +1,7 @@
 # Maintainer: JF-soft
 pkgname=direnv
 pkgver=2.38.2
-pkgrel=11
+pkgrel=12
 pkgdesc="Compatible direnv clone written in Python (standard library only)"
 arch=('any')
 url="https://github.com/JF-soft/direnv"
@@ -16,7 +16,7 @@ conflicts=('direnv')
 # the sha256 below). When upstream publishes a new stable release, bump
 # pkgver/VERSION; for clone-only changes, bump pkgrel.
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver-$pkgrel/$pkgname-$pkgver.tar.gz")
-sha256sums=('61bd3524127b7ab03e2380f1bbc12a66b923006ea5a262c5639d1085e5f0507b')
+sha256sums=('7c5fb8918f4ec082319e0a726c2daf47a073aaf4448baa46327985323bbdfac9')
 
 prepare() {
   # makepkg extracts the release tarball automatically; nothing to patch.

@@ -545,6 +545,11 @@ stays under observation at every step.
 - Running the suite from `/mnt/c` in WSL2 failed only at the 1 s `process-fork`
   check (export ~260 ms there); the same commit passes on the native WSL2
   filesystem, so this is filesystem latency, not a code regression.
+- The 1 s `symlink-changed` and `inherit` checks are intermittent on the native
+  WSL2 filesystem under load: the same commit fails in roughly one of three
+  runs with `'A' == 'B'` or `'world' == 'goodbye'`. Unmodified `next`
+  (`7772925`) shows the same failure rate, so this is mtime/timing sensitivity
+  in the fixtures, not a regression from the runtime-seam work.
 - A back-to-back `main` vs `next` comparison, with a median-latency chart for
   MSYS2, WSL2 and Omarchy, is in
   `docs/planning/benchmark-main-vs-next.md`.
