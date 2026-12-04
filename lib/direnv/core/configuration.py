@@ -14,6 +14,7 @@ from .constants import (
     DIRENV_DIFF,
     DIRENV_FILE,
     DIRENV_LOG_FORMAT,
+    DIRENV_RUNTIME,
     DIRENV_WATCHES,
 )
 from .environment import load_env_diff
@@ -55,6 +56,7 @@ class Config:
         self.strict_env = False
         self.load_dotenv = False
         self._bash_path = ""
+        self.runtime_name = env.get(DIRENV_RUNTIME, "") or "bash"
         self._runtime: Runtime | None = None
         self._runtime_identity: str | None = None
         self._path_env = env.get("PATH", "")
@@ -102,9 +104,9 @@ class Config:
     def runtime(self) -> Runtime:
         """Resolve the evaluator through the runtime contract on first use."""
         if self._runtime is None:
-            from direnv.runtime.registry import default_runtime
+            from direnv.runtime.registry import runtime_for
 
-            self._runtime = default_runtime()
+            self._runtime = runtime_for(self.runtime_name)
         return self._runtime
 
     @runtime.setter

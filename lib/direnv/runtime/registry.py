@@ -1,20 +1,25 @@
-"""Resolve the evaluator used by the shared core.
+"""Resolve the evaluator selected by the core.
 
 Selection lives here so the core only depends on the Runtime contract. The
-default evaluator is imported on first use: most commands never evaluate a
-Configuration file.
+evaluator is imported on first use: most commands never load an environment.
+An unavailable or unknown runtime is an error; there is no silent fallback
+to the traditional Bash backend.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from ..core.errors import DirenvError
+
 if TYPE_CHECKING:
     from .interface import Runtime
 
 
-def default_runtime() -> Runtime:
-    """Return the traditional Bash evaluator."""
-    from .bash import BashRuntime
+def runtime_for(identifier: str) -> Runtime:
+    """Return the evaluator for an explicit runtime identifier."""
+    if identifier == "bash":
+        from .bash import BashRuntime
 
-    return BashRuntime()
+        return BashRuntime()
+    raise DirenvError(f"runtime '{identifier}' is not available")

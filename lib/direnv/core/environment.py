@@ -9,6 +9,7 @@ from .constants import (
     DIRENV_DIR,
     DIRENV_DUMP_FILE_PATH,
     DIRENV_FILE,
+    DIRENV_RUNTIME,
     DIRENV_WATCHES,
 )
 from .errors import DirenvError
@@ -63,6 +64,7 @@ def gzenv_unmarshal(text: str):
 IGNORED_KEYS = {
     DIRENV_CONFIG,
     DIRENV_BASH,
+    DIRENV_RUNTIME,
     "DIRENV_IN_ENVRC",
     "COMP_WORDBREAKS",
     "PS1",

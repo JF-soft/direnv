@@ -18,6 +18,7 @@ from test_direnv import direnv_module as dm
 
 from direnv.commands.export import cmd_export
 from direnv.core.authorization import ALLOWED, NOT_ALLOWED, RC
+from direnv.core.constants import DIRENV_RUNTIME
 
 
 class FakeRuntime:
@@ -151,4 +152,31 @@ class RuntimeSeamTest(unittest.TestCase):
 
     def test_default_runtime_is_bash(self) -> None:
         config = dm.Config(self.env)
+        self.assertEqual(config.runtime_name, "bash")
         self.assertEqual(config.runtime.identifier, "bash")
+
+    def test_explicit_bash_selection(self) -> None:
+        env = dict(self.env)
+        env[DIRENV_RUNTIME] = "bash"
+        config = dm.Config(env)
+
+        self.assertEqual(config.runtime_name, "bash")
+        self.assertEqual(config.runtime.identifier, "bash")
+
+    def test_unavailable_runtime_has_no_fallback(self) -> None:
+        env = dict(self.env)
+        env[DIRENV_RUNTIME] = "posix"
+        config = dm.Config(env)
+
+        with self.assertRaises(dm.DirenvError) as raised:
+            _ = config.runtime
+
+        self.assertIn("posix", str(raised.exception))
+
+    def test_unknown_runtime_is_rejected(self) -> None:
+        env = dict(self.env)
+        env[DIRENV_RUNTIME] = "bogus"
+        config = dm.Config(env)
+
+        with self.assertRaises(dm.DirenvError):
+            _ = config.runtime

@@ -20,6 +20,7 @@ def cmd_status(env: dict[str, str], args: list[str], config: Config) -> None:
         output = {
             "config": {"SelfPath": config.self_path, "ConfigDir": config.conf_dir},
             "runtime": {
+                "selection": config.runtime_name,
                 "identifier": config.runtime.identifier,
                 "library_version": config.runtime.library_version,
             },
@@ -37,6 +38,7 @@ def cmd_status(env: dict[str, str], args: list[str], config: Config) -> None:
 
     print("direnv exec path", config.self_path)
     print("DIRENV_CONFIG", config.conf_dir)
+    print("runtime selection", config.runtime_name)
     print("runtime", config.runtime_identity)
     print("bash_path", config.bash_path)
     print("disable_stdin", config.disable_stdin)
