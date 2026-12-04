@@ -1,6 +1,7 @@
 # Prototype verdict: builtin-driven watch and environment dump
 
-**Branch:** `proto-watch-protocol` (throwaway, not for merge).
+**Origin:** prototype on `proto-watch-protocol`, consolidated into `next` after
+the review in issue #61.
 **Question:** can the two Python subprocesses of a first load — `direnv watch`
 and `direnv dump json` — be removed by letting the evaluating shell write to
 files that the core reads directly?
@@ -64,18 +65,14 @@ The gain is substantial on both platforms and worth a real implementation
 decision. The earlier "do not adopt" conclusion was based on noisy numbers and
 is withdrawn.
 
-A proper implementation still needs to:
+The implementation now on `next` resolves the design questions: `watch_dir`
+is expanded recursively in the core, the clone-owned overlay is loaded after
+the verbatim upstream `stdlib.sh` and ships in both packages, and both file
+protocols are documented in the Compatibility contract with cross-runtime
+scenarios. Issue #61 records the review fixes applied to that implementation.
 
-- decide how `watch_dir` avoids its own subprocess (recursive expansion in the
-  core) or accept a smaller gain;
-- decide the policy change that lets the Bash overlay sit on top of the
-  verbatim upstream `stdlib.sh` (ADR, AGENTS update, tarball and PKGBUILD
-  entries);
-- formalize both file protocols in the Compatibility contract and scenarios;
-- re-measure the final design before tagging a release.
-
-Keep this branch as the primary source for that decision. Issue #59 confirms
-the gain on native Omarchy: the first load falls from 102 to 49 ms with Bash
-and from 97 to 46 ms with POSIX, with no regressions in any scenario. The
-prototype is not a release candidate: re-measure the final design (#57, #58)
-before tagging (#60).
+Only the release steps remain (#60): re-measure the final design and bump the
+version, `pkgrel` and checksums before tagging. Issue #59 confirms the gain on
+native Omarchy: the first load fell from 102 to 49 ms with Bash and from 97 to
+46 ms with POSIX, with no regressions in any scenario. A back-to-back run of
+the consolidated code measured 45 ms for the first load on Omarchy.
