@@ -1,6 +1,6 @@
 {
   "title": "Bash vs POSIX: median execution latency",
-  "subtitle": "20 runs per measurement; same checkout and method for each platform pair (2026-12-04)",
+  "subtitle": "20 runs per measurement; same checkout and method for each platform pair (2026-12-04, after the stdlib wave)",
   "scenarios": ["version", "A", "B", "C", "D", "D2", "E"],
   "platforms": [
     {
@@ -10,12 +10,12 @@
         {
           "label": "bash",
           "color": "#1f4e79",
-          "values": [64, 89, 631, 117, 114, 117, 116]
+          "values": [71, 100, 670, 127, 141, 129, 125]
         },
         {
           "label": "posix",
           "color": "#e07b39",
-          "values": [67, 93, 283, 120, 114, 119, 117]
+          "values": [68, 96, 547, 123, 121, 117, 124]
         }
       ]
     },
@@ -26,12 +26,12 @@
         {
           "label": "bash",
           "color": "#1f4e79",
-          "values": [13, 20, 126, 29, 29, 28, 29]
+          "values": [13, 20, 131, 29, 28, 29, 29]
         },
         {
           "label": "posix",
           "color": "#e07b39",
-          "values": [14, 20, 66, 28, 29, 28, 28]
+          "values": [14, 20, 115, 30, 33, 36, 33]
         }
       ]
     }
