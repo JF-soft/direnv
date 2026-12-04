@@ -6,11 +6,10 @@ import os
 import shlex
 from typing import TYPE_CHECKING
 
-from ..core.constants import DIRENV_EXE_PATH, DIRENV_WATCHES
+from ..core.constants import DIRENV_EXE_PATH
 from ..core.environment import to_go_env
 from ..core.errors import DirenvError
-from ..core.watches import FileTimes
-from .dump import preserve_non_shell_keys, read_export_dump
+from .channel import DumpFormat, EvaluationChannel
 from .stdlib import stdlib_file, stdlib_text
 
 if TYPE_CHECKING:
@@ -37,23 +36,12 @@ class PosixRuntime:
     def load(self, rc: "RC", initial_env: dict[str, str]):
         """Evaluate ``rc`` from the prepared env and return (env, error)."""
         config: "Config" = rc.config
-        new_env = dict(initial_env)
+        channel = EvaluationChannel(config, DumpFormat.EXPORT)
+        new_env = channel.prepare_env(initial_env)
         new_env[DIRENV_EXE_PATH] = config.self_path
         err: Exception | None = None
         stdlib_path: str | None = None
         stdlib_is_temp = False
-
-        # PROTOTYPE (proto-watch-protocol): fixed cache paths avoid importing
-        # tempfile and shutil during evaluation.
-        os.makedirs(config.cache_dir, exist_ok=True)
-        watch_path = os.path.join(config.cache_dir, "direnv-proto-watch-%d" % os.getpid())
-        dump_path = os.path.join(config.cache_dir, "direnv-proto-dump-%d" % os.getpid())
-        for prototype_path in (watch_path, dump_path):
-            with open(prototype_path, "w", encoding="utf-8"):
-                pass
-        new_env["DIRENV_PROTO_WATCH_FILE"] = watch_path
-        new_env["DIRENV_PROTO_DUMP_FILE"] = dump_path
-        new_env["DIRENV_PROTO_DUMP_FORMAT"] = "export"
 
         try:
             import subprocess
@@ -80,22 +68,7 @@ class PosixRuntime:
                 return new_env, err
 
             return_code = proc.wait()
-            try:
-                parsed = read_export_dump(dump_path)
-                parse_error = None
-            except (OSError, ValueError) as exc:
-                parsed = None
-                parse_error = exc
-            if parsed is not None:
-                parsed = preserve_non_shell_keys(parsed, initial_env)
-
-            # PROTOTYPE: feed the collected paths into the core watch registry.
-            with open(watch_path, "rb") as pending:
-                data = pending.read()
-            for raw_path in data.split(b"\0"):
-                if raw_path:
-                    rc.times.update(raw_path.decode("utf-8", "surrogateescape"))
-            new_env[DIRENV_WATCHES] = rc.times.marshal()
+            parsed, parse_error = channel.read(rc, initial_env)
 
             if return_code == 0:
                 if parsed is not None:
@@ -104,23 +77,9 @@ class PosixRuntime:
                     err = parse_error
             else:
                 err = DirenvError(f"failed to load {rc.path} (exit code {return_code})")
-
-            # PROTOTYPE: preserve watches from commands still using the
-            # original protocol, such as watch-dir.
-            if parsed is not None and parsed.get(DIRENV_WATCHES):
-                dumped = FileTimes.unmarshal(parsed[DIRENV_WATCHES])
-                for item in dumped.list:
-                    rc.times.new_time(item.path, item.modtime, item.exists)
-            new_env[DIRENV_WATCHES] = rc.times.marshal()
             return new_env, err
         finally:
-            for prototype_path in (watch_path, dump_path):
-                if os.environ.get("DIRENV_PROTO_KEEP"):
-                    continue
-                try:
-                    os.unlink(prototype_path)
-                except OSError:
-                    pass
+            channel.cleanup()
             if stdlib_path is not None and stdlib_is_temp:
                 try:
                     os.unlink(stdlib_path)

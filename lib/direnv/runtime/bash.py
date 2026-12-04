@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import os
 
-from ..core.constants import DIRENV_WATCHES
 from ..core.environment import to_go_env
 from ..core.errors import DirenvError
-from ..core.watches import FileTimes
-from .dump import preserve_non_shell_keys, read_nul_dump
+from .channel import DumpFormat, EvaluationChannel
 from .stdlib import stdlib_file, stdlib_text
 
 
@@ -142,24 +140,13 @@ class BashRuntime:
     def load(self, rc: "RC", initial_env: dict[str, str]):
         """Evaluate ``rc`` from the prepared env and return (env, error)."""
         config = rc.config
-        new_env = dict(initial_env)
+        channel = EvaluationChannel(config, DumpFormat.NUL)
+        new_env = channel.prepare_env(initial_env)
         err: Exception | None = None
         stdlib_path: str | None = None
         stdlib_is_temp = False
         overlay_path: str | None = None
         overlay_is_temp = False
-
-        # PROTOTYPE (proto-watch-protocol): fixed cache paths avoid importing
-        # tempfile and shutil during evaluation.
-        os.makedirs(config.cache_dir, exist_ok=True)
-        watch_path = os.path.join(config.cache_dir, "direnv-proto-watch-%d" % os.getpid())
-        dump_path = os.path.join(config.cache_dir, "direnv-proto-dump-%d" % os.getpid())
-        for prototype_path in (watch_path, dump_path):
-            with open(prototype_path, "w", encoding="utf-8"):
-                pass
-        new_env["DIRENV_PROTO_WATCH_FILE"] = watch_path
-        new_env["DIRENV_PROTO_DUMP_FILE"] = dump_path
-        new_env["DIRENV_PROTO_DUMP_FORMAT"] = "nul"
 
         try:
             import subprocess
@@ -192,22 +179,7 @@ class BashRuntime:
                 return new_env, err
 
             return_code = proc.wait()
-            try:
-                parsed = read_nul_dump(dump_path)
-                parse_error = None
-            except (OSError, ValueError) as exc:
-                parsed = None
-                parse_error = exc
-            if parsed is not None:
-                parsed = preserve_non_shell_keys(parsed, initial_env)
-
-            # PROTOTYPE: feed the collected paths into the core watch registry.
-            with open(watch_path, "rb") as pending:
-                data = pending.read()
-            for raw_path in data.split(b"\0"):
-                if raw_path:
-                    rc.times.update(raw_path.decode("utf-8", "surrogateescape"))
-            new_env[DIRENV_WATCHES] = rc.times.marshal()
+            parsed, parse_error = channel.read(rc, initial_env)
 
             if return_code == 0:
                 if parsed is not None:
@@ -217,21 +189,9 @@ class BashRuntime:
             else:
                 err = DirenvError(f"failed to load {rc.path} (exit code {return_code})")
 
-            # PROTOTYPE: keep watches added by commands that still use the
-            # original protocol, such as watch-dir.
-            if parsed is not None and parsed.get(DIRENV_WATCHES):
-                dumped = FileTimes.unmarshal(parsed[DIRENV_WATCHES])
-                for item in dumped.list:
-                    rc.times.new_time(item.path, item.modtime, item.exists)
-            new_env[DIRENV_WATCHES] = rc.times.marshal()
-
             return new_env, err
         finally:
-            for prototype_path in (watch_path, dump_path):
-                try:
-                    os.unlink(prototype_path)
-                except OSError:
-                    pass
+            channel.cleanup()
             if overlay_path is not None and overlay_is_temp:
                 try:
                     os.unlink(overlay_path)
