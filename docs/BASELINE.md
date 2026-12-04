@@ -472,30 +472,33 @@ again with the same method before the release decision (#60).
 
 #### Final implementation on Omarchy (#60)
 
-Measured 2026-12-04 with the same `tools/benchmark.sh -n 20`, back to back on
-the same machine after the prototype was consolidated into `next` and the
-review and escaping fixes were merged. No run was discarded. The baseline rows
-are the installed `direnv` 2.38.2-14 from the comparison above; the final rows
-are the tip of `next`. Bash is the default runtime; POSIX used
-`DIRENV_RUNTIME=posix DIRENV_POSIX_SH=/usr/bin/dash`. Environment: Omarchy,
-kernel 7.2.15-4-omarchy, Python 3.14.8, GNU bash 5.3.20 and dash 0.5.13.4.
+Measured 2026-12-04 with `tools/benchmark.sh -n 20 -r /usr/bin/direnv`, back to
+back on the same machine after the prototype was consolidated into `next` and
+the review and escaping fixes were merged. No run was discarded. The baseline
+is the installed `direnv` 2.38.2-14; the final rows are the tip of `next`. Bash
+is the default runtime; POSIX used `DIRENV_RUNTIME=posix
+DIRENV_POSIX_SH=/usr/bin/dash`. Environment: Omarchy, kernel
+7.2.15-4-omarchy, Python 3.14.8, GNU bash 5.3.20 and dash 0.5.13.4. The
+`version` floor was timed separately (the `-r` comparison covers export only).
 
 Values are `min / median / max` in milliseconds.
 
 | Scenario | baseline bash | final bash | baseline posix | final posix |
 | --- | ---: | ---: | ---: | ---: |
 | `version` (floor) | 11 / 11 / 11 | 8 / 8 / 8 | 11 / 11 / 12 | 8 / 8 / 9 |
-| A: no `.envrc`, no state | 18 / 19 / 19 | 13 / 13 / 15 | 18 / 18 / 19 | 14 / 14 / 14 |
-| B: authorized `.envrc`, first load | 101 / 102 / 104 | 45 / 45 / 47 | 96 / 97 / 99 | 43 / 44 / 44 |
-| C: unauthorized `.envrc` | 24 / 25 / 25 | 20 / 20 / 22 | 24 / 25 / 25 | 20 / 21 / 21 |
-| D: unchanged `.envrc`, state loaded | 23 / 25 / 25 | 19 / 20 / 21 | 24 / 24 / 25 | 19 / 20 / 21 |
-| D2: inherited `.envrc` from a subdirectory | 24 / 24 / 26 | 19 / 20 / 20 | 23 / 24 / 25 | 20 / 20 / 21 |
-| E: unload | 24 / 24 / 26 | 19 / 20 / 21 | 25 / 25 / 25 | 19 / 20 / 21 |
+| A: no `.envrc`, no state | 18 / 18 / 19 | 13 / 13 / 14 | 17 / 18 / 18 | 13 / 13 / 14 |
+| B: authorized `.envrc`, first load | 100 / 102 / 104 | 45 / 45 / 47 | 95 / 97 / 101 | 42 / 43 / 43 |
+| C: unauthorized `.envrc` | 24 / 25 / 25 | 19 / 20 / 20 | 24 / 25 / 26 | 19 / 19 / 20 |
+| D: unchanged `.envrc`, state loaded | 24 / 25 / 26 | 19 / 19 / 20 | 23 / 24 / 25 | 19 / 19 / 20 |
+| D2: inherited `.envrc` from a subdirectory | 24 / 25 / 25 | 19 / 19 / 20 | 25 / 25 / 25 | 19 / 19 / 20 |
+| E: unload | 24 / 24 / 25 | 19 / 19 / 20 | 25 / 25 / 26 | 19 / 19 / 21 |
 
 On the median the first load falls from 102 to 45 ms with Bash (-56%) and from
-97 to 44 ms with POSIX (-55%); no scenario regressed. These numbers supersede
+97 to 43 ms with POSIX (-56%); no scenario regressed. These numbers supersede
 the prototype table for the release decision in #60; the README's ~45 ms first
-load refers to this run.
+load refers to this run. The charts and tables in
+`docs/planning/benchmark-baseline-vs-next.md` and
+`docs/planning/benchmark-upstream-vs-next.md` use the same medians.
 
 #### Against upstream direnv (Go)
 
@@ -689,12 +692,12 @@ stays under observation at every step.
   runs with `'A' == 'B'` or `'world' == 'goodbye'`. Unmodified `next`
   (`7772925`) shows the same failure rate, so this is mtime/timing sensitivity
   in the fixtures, not a regression from the runtime-seam work.
-- A back-to-back `main` vs `next` comparison, with a median-latency chart for
-  MSYS2, WSL2 and Omarchy, is in
-  `docs/planning/benchmark-main-vs-next.md`.
-- A comparison against the native Go reference (upstream `v2.38.2`) on
+- The back-to-back comparison of the released direnv against the final `next`
+  is in `docs/planning/benchmark-baseline-vs-next.md`: the first load falls by
+  56% in both runtimes and no scenario regresses.
+- The comparison against the native Go reference (upstream `v2.38.2`) on
   Omarchy is in `docs/planning/benchmark-upstream-vs-next.md`: the clone is
-  9-19x slower on the paths without state and 7x on a first load.
+  8-20x slower on the paths without state and ~4x on a first load.
 - Commit `abbf274` applies `ruff format` to all Python sources except the
   verbatim upstream tests. Both suites were re-run green on MSYS2 and WSL2;
   benchmark medians stayed in the same range (one noisy run showed higher

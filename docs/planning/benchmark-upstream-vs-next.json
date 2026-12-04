@@ -1,0 +1,39 @@
+{
+  "title": "Upstream direnv (Go) vs final next: median latency",
+  "subtitle": "20 runs per measurement, back to back with -r direnv-upstream (2026-12-04, Omarchy)",
+  "scenarios": ["version", "A", "B", "C", "D", "D2", "E"],
+  "platforms": [
+    {
+      "name": "Bash runtime",
+      "scenarios": ["version", "A", "B", "C", "D", "D2", "E"],
+      "series": [
+        {
+          "label": "upstream v2.38.2 (Go)",
+          "color": "#1f4e79",
+          "values": [1, 1, 11, 1, 1, 1, 1]
+        },
+        {
+          "label": "final next",
+          "color": "#e07b39",
+          "values": [8, 13, 45, 20, 19, 19, 19]
+        }
+      ]
+    },
+    {
+      "name": "POSIX runtime (dash)",
+      "scenarios": ["version", "A", "B", "C", "D", "D2", "E"],
+      "series": [
+        {
+          "label": "upstream v2.38.2 (Go)",
+          "color": "#1f4e79",
+          "values": [1, 1, 11, 1, 1, 1, 1]
+        },
+        {
+          "label": "final next",
+          "color": "#e07b39",
+          "values": [8, 13, 43, 19, 19, 19, 19]
+        }
+      ]
+    }
+  ]
+}
