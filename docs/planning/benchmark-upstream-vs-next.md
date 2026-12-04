@@ -3,7 +3,7 @@
 **Date:** 2026-12-04
 **Reference:** upstream direnv at tag `v2.38.2`, built from the read-only
 `upstream/` clone with `CGO_ENABLED=0 go build` (static Go binary).
-**Clone:** the tip of `next`, with the file-based watch/dump protocol, the
+**Clone:** `next` at `da40bc6`, with the file-based watch/dump protocol, the
 review fixes and the ported escaping fixes.
 **Method:** `tools/benchmark.sh -n 20 -r /tmp/opencode/direnv-upstream`, back to
 back on the same machine with the same scratch layout; no run was discarded.

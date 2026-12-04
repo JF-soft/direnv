@@ -1,13 +1,16 @@
-# Code review: port escaping fixes to the modular layout (PR #36)
+# Code review: ported escaping fixes in the modular layout (historical)
 
-- Reviewed change: `git diff origin/main...HEAD` on branch `port-escaping-fixes`.
-- Fixed point: `origin/main` = `a754b41` (merge of PR #35, tag `v2.38.2-11`).
-- Commits in scope (oldest first):
-  - `151bb3d` Port the vim escaping fix to the modular layout
-  - `905aff6` Port the systemd escaping fix to the modular layout
-  - `8a500ec` Port the tcsh escaping fix and raw-byte output to the modular layout
-  - `72b0ab2` Format the ported vim changes with ruff
+- Reviewed change: the vim, systemd and tcsh escaping fixes ported to the
+  modular layout, now integrated into `next`.
+- Fixed point: the release line before the port.
+- Commits in scope after integration (oldest first):
+  - `bb28091` Port the vim escaping fix to the modular layout
+  - `2067849` Port the systemd escaping fix to the modular layout
+  - `d67800c` Port the tcsh escaping fix and raw-byte output to the modular layout
+  - `1fa5b13` Format the ported vim changes with ruff
 - Date: 2026-12-04.
+- Status: historical record. The temporary branch used during the review was
+  deleted; its findings are kept here as part of the project history.
 - Method: two independent sub-agents with fresh contexts, run in parallel. The Standards and Spec axes are reported separately and are deliberately not merged or reranked. The user is preparing a separate ChatGPT review for later comparison.
 
 ## Standards
@@ -37,7 +40,7 @@ No breach found of the "never modify/skip upstream tests" rule (`tests/upstream/
 
 - **Validation auto-skip.** Issue #23: *"PART B round-trips `direnv export vim` byte-exactly through a real nvim for values with LF, quotes, UTF-8, control bytes, spaces, and an empty value."* The new probe skips *all* of PART B when the editor's `system()` uses cmd.exe, so the central round-trip check never runs on that platform.
 - **Weakened tcsh check.** Issue #16: *"A real (unescaped) newline inside double quotes fails (`Unmatched '\"'`)".* A9 now accepts any failure whose text merely contains `"'` instead of the documented error.
-- **Extra commit:** ADR-0002 says *"one commit per fix"*, but 72b0ab2 adds a standalone ruff-format commit.
+- **Extra commit:** ADR-0002 says *"one commit per fix"*, but `1fa5b13` adds a standalone ruff-format commit.
 
 ### (c) Implemented but wrong
 

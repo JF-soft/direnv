@@ -3,7 +3,7 @@
 **Date:** 2026-12-04
 **Baseline:** installed `direnv` 2.38.2-14 (`/usr/bin/direnv`), byte-identical
 to `main` before the docs relocation.
-**Clone:** the tip of `next`, with the file-based watch/dump protocol, the
+**Clone:** `next` at `da40bc6`, with the file-based watch/dump protocol, the
 review fixes and the ported escaping fixes.
 **Method:** `tools/benchmark.sh -n 20 -r /usr/bin/direnv`, back to back on the
 same machine with the same scratch layout; no run was discarded. POSIX mode

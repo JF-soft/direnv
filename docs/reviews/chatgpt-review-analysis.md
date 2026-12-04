@@ -2,7 +2,7 @@
 
 - Document analysed: `docs/reviews/code-review-chatgpt.md` (Spanish, 180 lines).
 - Snapshot it reviewed: `a754b41` (merge of PR #35, tag `v2.38.2-11`); its tree is identical to `7772925` (`next`).
-- This is **not** a review of PR #36. Our separate review of that change is `docs/reviews/port-escaping-fixes-review.md`. The two sets of findings are complementary: ChatGPT reviewed the released modularization, our local review reviewed the escaping-fix port.
+- This is **not** a review of the escaping-fix port. Our separate review of that change is `docs/reviews/escaping-fixes-review.md` (historical; the fixes are now integrated into `next`). The two sets of findings are complementary: ChatGPT reviewed the released modularization, our local review reviewed the escaping-fix port.
 - Method: two independent sub-agents with fresh contexts, run in parallel. The Standards and Spec axes are kept separate and are not merged or reranked.
 - Date: 2026-12-04.
 

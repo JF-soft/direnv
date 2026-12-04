@@ -135,7 +135,7 @@ Esto es una mejora del proceso de integración, no un defecto de la refactorizac
 
 ### Trazabilidad de benchmarks
 
-`docs/planning/benchmark-main-vs-next.md` identifica los commits usados para las mediciones (`main` `3a879fd`, `next` `26c94e6` y `af6354e`). El snapshot de este ZIP tiene otro identificador. Como el contenido de este ZIP coincide con el ZIP de `next` anterior, no hay evidencia de que las cifras sean incorrectas; aun así, conviene que el documento de benchmarks identifique también el tree hash o el snapshot exacto al que corresponden las mediciones.
+El documento de benchmarks al que se refería este hallazgo (`benchmark-main-vs-next.md`) fue sustituido por `docs/planning/benchmark-baseline-vs-next.md`, que identifica el método, el entorno y el commit del clon (`da40bc6`) usado en las mediciones finales. Las comparaciones contra el release y contra upstream están ahora en `docs/planning/` con sus gráficos y datos JSON; el historial completo sigue en `docs/BASELINE.md`.
 
 ## Aspectos que considero bien resueltos
 
