@@ -38,6 +38,13 @@ ms, `direnv dump json` 123 ms, the Python floor 89 ms and `bash + stdlib.sh` 77
 ms. The first load now starts only two processes: the `direnv export` Python
 process and the evaluating shell.
 
+A final startup pass changed the launcher shebang to `/usr/bin/python3 -S` and
+replaced `mkstemp` with fixed paths in direnv's cache directory, removing the
+`tempfile` (and transitive `shutil`) imports from evaluation. Back-to-back
+against the previous prototype it saves another ~10 ms on MSYS2 (553 to 543
+ms) and ~5 ms on WSL2 (78 to 73 ms). Project tests, upstream suites and the
+direct-shebang test stayed green with `-S`.
+
 Two implementation traps were found and fixed during the prototype: the core
 was reading the dump file before waiting for the exit trap, and `export -p`
 cannot represent environment keys that are not valid shell identifiers.
