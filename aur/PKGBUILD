@@ -38,6 +38,7 @@ package() {
   mkdir -p "$pkgdir/usr/lib/direnv"
   cp -a lib/direnv/. "$pkgdir/usr/lib/direnv/"
   install -Dm644 stdlib.sh "$pkgdir/usr/share/direnv/stdlib.sh"
+  install -Dm644 stdlib_posix.sh "$pkgdir/usr/share/direnv/stdlib_posix.sh"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   for page in man/*.1; do
     install -Dm644 "$page" "$pkgdir/usr/share/man/man1/$(basename "$page")"

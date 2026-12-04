@@ -539,6 +539,11 @@ stays under observation at every step.
 - MSYS2 `msys`: stdlib, bash, zsh, fish and tcsh passed; the 75 project tests
   passed. Elvish, PowerShell and murex are not installed there and are covered
   by the WSL2 run.
+- POSIX runtime with Dash: 91 project tests and the full upstream suite pass
+  on the native WSL2 filesystem; MSYS2 with Dash passes as well. The seven
+  cross-runtime contract scenarios pass under both the Bash and POSIX
+  runtimes. Dash is the only certified interpreter; BusyBox Ash is deferred
+  to the portability phase.
 - WSL2 export benchmarks (ms, min / median / max): A 15 / 16 / 18,
   B 114 / 126 / 138, C 28 / 30 / 35, D 27 / 29 / 33, D2 27 / 30 / 35,
   E 27 / 30 / 36.
