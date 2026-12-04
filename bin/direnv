@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/python3 -S
 """direnv entry point.
 
 A small launcher for the implementation package (lib/direnv/main.py): the

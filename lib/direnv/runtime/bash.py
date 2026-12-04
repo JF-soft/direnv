@@ -149,15 +149,15 @@ class BashRuntime:
         overlay_path: str | None = None
         overlay_is_temp = False
 
-        # PROTOTYPE (proto-watch-protocol): same file-based watch channel as
-        # the POSIX runtime, loaded after the verbatim upstream stdlib.
-        import tempfile
-
-        watch_fd, watch_path = tempfile.mkstemp(prefix="direnv-proto-watch-")
-        os.close(watch_fd)
+        # PROTOTYPE (proto-watch-protocol): fixed cache paths avoid importing
+        # tempfile and shutil during evaluation.
+        os.makedirs(config.cache_dir, exist_ok=True)
+        watch_path = os.path.join(config.cache_dir, "direnv-proto-watch-%d" % os.getpid())
+        dump_path = os.path.join(config.cache_dir, "direnv-proto-dump-%d" % os.getpid())
+        for prototype_path in (watch_path, dump_path):
+            with open(prototype_path, "w", encoding="utf-8"):
+                pass
         new_env["DIRENV_PROTO_WATCH_FILE"] = watch_path
-        dump_fd, dump_path = tempfile.mkstemp(prefix="direnv-proto-dump-")
-        os.close(dump_fd)
         new_env["DIRENV_PROTO_DUMP_FILE"] = dump_path
         new_env["DIRENV_PROTO_DUMP_FORMAT"] = "nul"
 
