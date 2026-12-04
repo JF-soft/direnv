@@ -163,15 +163,12 @@ class RuntimeSeamTest(unittest.TestCase):
         self.assertEqual(config.runtime_name, "bash")
         self.assertEqual(config.runtime.identifier, "bash")
 
-    def test_unavailable_runtime_has_no_fallback(self) -> None:
+    def test_posix_runtime_resolves(self) -> None:
         env = dict(self.env)
         env[DIRENV_RUNTIME] = "posix"
         config = dm.Config(env)
 
-        with self.assertRaises(dm.DirenvError) as raised:
-            _ = config.runtime
-
-        self.assertIn("posix", str(raised.exception))
+        self.assertEqual(config.runtime.identifier, "posix")
 
     def test_unknown_runtime_is_rejected(self) -> None:
         env = dict(self.env)

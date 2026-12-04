@@ -12,8 +12,10 @@ from .constants import (
     DIRENV_BASH,
     DIRENV_CONFIG,
     DIRENV_DIFF,
+    DIRENV_EXE_PATH,
     DIRENV_FILE,
     DIRENV_LOG_FORMAT,
+    DIRENV_POSIX_SH,
     DIRENV_RUNTIME,
     DIRENV_WATCHES,
 )
@@ -28,7 +30,7 @@ if TYPE_CHECKING:
 
 def self_path() -> str:
     """Absolute executable path, resolving symbolic links."""
-    override = os.environ.get("DIRENV_EXE_PATH", "")
+    override = os.environ.get(DIRENV_EXE_PATH, "")
     if override:
         return override.replace("\\", "/")
     arg = sys.argv[0] if sys.argv else "direnv"
@@ -56,6 +58,7 @@ class Config:
         self.strict_env = False
         self.load_dotenv = False
         self._bash_path = ""
+        self._posix_path = ""
         self.runtime_name = env.get(DIRENV_RUNTIME, "") or "bash"
         self._runtime: Runtime | None = None
         self._runtime_identity: str | None = None
@@ -99,6 +102,16 @@ class Config:
             if not self._bash_path:
                 raise DirenvError("can't find bash")
         return self._bash_path
+
+    @property
+    def posix_path(self) -> str:
+        """Resolve the POSIX interpreter on first use: most commands never need it."""
+        if not self._posix_path:
+            configured = self.env.get(DIRENV_POSIX_SH, "")
+            self._posix_path = configured or look_path("dash", self._path_env) or ""
+            if not self._posix_path:
+                raise DirenvError("can't find dash")
+        return self._posix_path
 
     @property
     def runtime(self) -> Runtime:

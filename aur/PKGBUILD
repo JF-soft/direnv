@@ -1,7 +1,7 @@
 # Maintainer: JF-soft
 pkgname=direnv
 pkgver=2.38.2
-pkgrel=12
+pkgrel=13
 pkgdesc="Compatible direnv clone written in Python (standard library only)"
 arch=('any')
 url="https://github.com/JF-soft/direnv"
@@ -16,7 +16,7 @@ conflicts=('direnv')
 # the sha256 below). When upstream publishes a new stable release, bump
 # pkgver/VERSION; for clone-only changes, bump pkgrel.
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver-$pkgrel/$pkgname-$pkgver.tar.gz")
-sha256sums=('7c5fb8918f4ec082319e0a726c2daf47a073aaf4448baa46327985323bbdfac9')
+sha256sums=('9268ab43997b7506b7fdce33acd8c0c0689f67523de216b2d4ea346cccc33bbe')
 
 prepare() {
   # makepkg extracts the release tarball automatically; nothing to patch.
@@ -38,6 +38,7 @@ package() {
   mkdir -p "$pkgdir/usr/lib/direnv"
   cp -a lib/direnv/. "$pkgdir/usr/lib/direnv/"
   install -Dm644 stdlib.sh "$pkgdir/usr/share/direnv/stdlib.sh"
+  install -Dm644 stdlib_posix.sh "$pkgdir/usr/share/direnv/stdlib_posix.sh"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   for page in man/*.1; do
     install -Dm644 "$page" "$pkgdir/usr/share/man/man1/$(basename "$page")"
