@@ -39,9 +39,9 @@ def stdlib_text(filename: str = "stdlib.sh") -> str:
 def stdlib_file(config: "Config", filename: str, text: str) -> "tuple[str, bool]":
     """Return a cached path for ``text`` and whether the caller must delete it.
 
-    Rewriting only when the content changes keeps evaluation cheap. The normal
-    path uses fixed names in the cache directory and never imports tempfile
-    or shutil; the temporary-file fallback is reserved for an unusable cache.
+    Rewriting only when the content changes keeps evaluation cheap. Both paths
+    use fixed names and neither imports tempfile or shutil; the fallback under
+    TMPDIR is only reached when the cache directory is unusable.
     """
     try:
         os.makedirs(config.cache_dir, mode=0o755, exist_ok=True)
@@ -54,10 +54,9 @@ def stdlib_file(config: "Config", filename: str, text: str) -> "tuple[str, bool]
         os.replace(staging, path)
         return path, False
     except OSError:
-        import tempfile
-
-        fd, path = tempfile.mkstemp(prefix="direnv-" + filename + "-", suffix=".sh")
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+        fallback_dir = os.environ.get("TMPDIR") or "/tmp"
+        path = os.path.join(fallback_dir, f"direnv-{filename}-{os.getpid()}")
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
         return path, True
 

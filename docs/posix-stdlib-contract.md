@@ -40,9 +40,8 @@ exported to the hook.
 - **Watch file.** `watch_file` appends each path as a NUL-delimited record.
   `watch_dir` appends a record prefixed with `D:`; the core expands that
   directory recursively and registers every file and directory beneath it.
-  Neither helper starts a `direnv` process. A Watch produced by a helper that
-  still uses the original protocol is merged from the dump's `DIRENV_WATCHES`
-  value before the single final Watch list is written.
+  Neither helper starts a `direnv` process. The core writes one final Watch
+  list after ingesting the file; no legacy watch protocol is merged.
 - **Dump file.** At exit the Bash runtime writes NUL-delimited `KEY=VALUE`
   records with `compgen -e` and `printf`; the POSIX runtime writes the
   `export -p` listing. The core parses both encodings in-process and does not
@@ -50,6 +49,8 @@ exported to the hook.
   Runtime and is not part of this contract.
 - **Observable result.** For the same Envrc, both runtimes produce the same
   variables, Watch list and exit status. Diagnostics go to stderr in both.
+  Evaluation neither imports `tempfile`/`shutil` nor starts `direnv watch`,
+  `direnv watch-dir` or `direnv dump` as a subprocess.
 
 ## Known limitations of the first slice
 
@@ -80,6 +81,7 @@ exported to the hook.
 The contract scenarios run from `python -m unittest discover tests`, once
 with the Bash runtime and once with the POSIX runtime, and compare the same
 observable values. Alongside the supported-subset cases they cover multi-line
-values, keys that are not shell identifiers, recursive directory watches and
-the Runtime identity change caused by the overlay. `tools/posix-contract-check.sh`
+values, keys that are not shell identifiers and recursive directory watches.
+Project tests also assert the Runtime identity changes caused by the overlay
+and by the POSIX Stdlib. `tools/posix-contract-check.sh`
 runs only that module for diagnosis against a chosen `DIRENV_POSIX_SH`.
