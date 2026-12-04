@@ -6,7 +6,7 @@
 **Method:** `tools/benchmark.sh`, 20 runs per measurement, min / median / max
 in milliseconds, no runs discarded. Each platform pair was measured back to
 back with the same checkout layout, Python and environment. These numbers are
-not comparable with older `BASELINE.md` tables taken under different load.
+not comparable with older `../BASELINE.md` tables taken under different load.
 
 ![Median latency, main vs next](benchmark-main-vs-next.svg)
 
@@ -102,5 +102,5 @@ DIRENV_BIN=/path/to/main/bin/direnv tools/benchmark.sh -n 20
 
 The temporary checkouts used for this comparison were removed after the
 measurements. For a comparison with the native Go reference on Omarchy, see
-`benchmark-upstream-vs-next.md`. See `BASELINE.md` for the per-phase history
+`benchmark-upstream-vs-next.md`. See `../BASELINE.md` for the per-phase history
 and the frozen targets.

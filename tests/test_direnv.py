@@ -334,7 +334,7 @@ class DirenvTestCase(unittest.TestCase):
         """The no-.envrc, no-state fast path must not spawn bash.
 
         That early return is what keeps the common cd close to the
-        interpreter startup floor (see the benchmarks in BASELINE.md).
+        interpreter startup floor (see the benchmarks in docs/BASELINE.md).
         """
         real_bash = shutil.which("bash")
         self.assertIsNotNone(real_bash)

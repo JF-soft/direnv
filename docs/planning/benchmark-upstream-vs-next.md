@@ -60,5 +60,5 @@ tools/benchmark.sh -n 20
 DIRENV_BIN=/tmp/direnv-upstream tools/benchmark.sh -n 20
 ```
 
-The reference binary is built outside the repository. See `BASELINE.md` for
+The reference binary is built outside the repository. See `../BASELINE.md` for
 the earlier reference runs and the frozen performance targets.

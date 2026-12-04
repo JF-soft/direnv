@@ -9,7 +9,7 @@
 # (bash, zsh, fish, elv, tcsh, pwsh, murex); missing shells are skipped with
 # a message.
 #
-# DIRENV_BIN overrides the binary under test (default: bin/direnv). BASELINE.md
+# DIRENV_BIN overrides the binary under test (default: bin/direnv). docs/BASELINE.md
 # uses this to run the same suites against the real direnv reference.
 #
 # The suite is copied to a temporary directory that reproduces the upstream

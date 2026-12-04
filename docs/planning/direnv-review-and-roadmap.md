@@ -33,7 +33,7 @@ implementation language because of the MSYS2 target and the Xonsh integration.
   PKGBUILD build without publishing a GitHub release.
 - Both PKGBUILDs install the `lib/direnv/` tree to `/usr/lib/direnv/` and run
   `python3 -m compileall /usr/lib/direnv`.
-- `BASELINE.md` records the accepted suites and the performance targets:
+- `../BASELINE.md` records the accepted suites and the performance targets:
   < 250 ms for the common `cd` scenarios and < 1 s for a project load.
 - `GLOSSARY.md` and `docs/adr/` already exist and are the authoritative domain
   vocabulary and decision log (ADR-0001, ADR-0002).
@@ -62,7 +62,7 @@ implementation language because of the MSYS2 target and the Xonsh integration.
 | D4 | Contracts | Small conceptual contracts; functions or `Protocol`, no mandatory inheritance; exact signatures deferred to implementation | Avoid premature abstraction |
 | D5 | Runtime selection | No POSIX runtime and no automatic selection in this plan; the Bash runtime keeps its current semantics | POSIX work is a separate, later plan |
 | D6 | Quality gate | Characterization tests plus full suite plus measured benchmarks at every extraction step | Prevent silent behavioral or performance regressions |
-| D7 | Performance targets | Existing `BASELINE.md` targets are the gate; < 100 ms `cd` remains an aspiration | Do not invent a new threshold |
+| D7 | Performance targets | Existing `../BASELINE.md` targets are the gate; < 100 ms `cd` remains an aspiration | Do not invent a new threshold |
 | D8 | Branch policy | `next` is temporary; `main` continues as the release line; periodic merges of `main` into `next` | Consistent with ADR-0002; no new ADR needed for the branch |
 | D9 | Tooling | `uv` and `pyproject.toml` for development only; runtime stays stdlib-only | No build or install path changes; no version duplication |
 | D10 | Domain docs | Add `Runtime` and `Shell adapter` to `GLOSSARY.md`; record D1–D4 in ADR-0003 | Terms and decisions are now settled |
@@ -134,7 +134,7 @@ reverted before the next one starts.
 - Run the full acceptance suite, project tests and benchmarks on every
   available platform.
 - Record the environment, the 20-run min/median/max values and the import-time
-  profile in the "Modularization (next branch)" section of `BASELINE.md`.
+  profile in the "Modularization (next branch)" section of `../BASELINE.md`.
 - Add characterization tests for behavior that will be moved in phase 1.
 
 **Gate:** reference recorded; all suites green before any code moves.
@@ -186,13 +186,13 @@ and export benchmarks within the frozen targets.
 
 - Run the full suite on every available platform, including the MSYS2 `msys`
   environment where it can run.
-- Fill in the before/after benchmark table in `BASELINE.md` and compare with
+- Fill in the before/after benchmark table in `../BASELINE.md` and compare with
   the < 250 ms and < 1 s targets.
 - Merge `next` into `main` and delete the branch. Only after this does the
   POSIX runtime plan start.
 
 **Gate:** all suites green on all available platforms, no unexplained
-performance regression, and the decision to merge recorded in `BASELINE.md`.
+performance regression, and the decision to merge recorded in `../BASELINE.md`.
 
 ## 8. Testing strategy
 
@@ -217,7 +217,7 @@ is reported and fixed in the clone, never excluded or marked expected.
   Record the scenarios as A, B, C, D, D2 and E, as defined by
   `tools/benchmark.sh`.
 - Compare each phase against the frozen reference on the same machine. The
-  gate is the existing `BASELINE.md` target: < 250 ms for A, D, D2 and E, and
+  gate is the existing `../BASELINE.md` target: < 250 ms for A, D, D2 and E, and
   < 1 s for B. The < 100 ms aspiration in the old review is not a gate.
 - If the facade or package layer adds a measurable cost that breaks the gate,
   collapse that layer rather than micro-optimize elsewhere. Do not optimize
@@ -254,7 +254,7 @@ is reported and fixed in the clone, never excluded or marked expected.
 - [ ] The Bash runtime is behind the documented runtime contract.
 - [ ] Each interactive shell has its own adapter; Xonsh uses its own events.
 - [ ] The CLI dispatches commands without importing unused modules.
-- [ ] `GLOSSARY.md`, ADR-0003 and the `BASELINE.md` section are in English.
+- [ ] `GLOSSARY.md`, ADR-0003 and the `../BASELINE.md` section are in English.
 - [ ] All suites are green on every available platform.
 - [ ] Before/after benchmarks are recorded and meet the existing targets.
 - [ ] `next` is merged into `main` and deleted; the POSIX plan can then start.
@@ -265,6 +265,6 @@ is reported and fixed in the clone, never excluded or marked expected.
 - `docs/adr/0001-agent-skills-configuration.md`: issue tracker and domain docs.
 - `docs/adr/0002-integration-workflow.md`: branch and release policy.
 - `docs/adr/0003-incremental-modularization.md`: this plan's architecture ADR.
-- `BASELINE.md`, section "Modularization (next branch)": reference and results.
+- `../BASELINE.md`, section "Modularization (next branch)": reference and results.
 - `docs/issues-benchmarks.md`: benchmark design record.
 - `docs/planning/direnv-posix-runtime-implementation-plan.md`: deferred plan.

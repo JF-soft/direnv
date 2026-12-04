@@ -56,7 +56,7 @@ decision is `docs/adr/0004-posix-runtime-and-stdlib.md`.
 
 4. **Packaging, identity and documentation** — blocked by: 2. Ships
    `stdlib_posix.sh` in both PKGBUILDs and the tarball, uses its hash as the
-   POSIX `library_version`, and records validation in `BASELINE.md`. ADR-0004
+   POSIX `library_version`, and records validation in `../BASELINE.md`. ADR-0004
    and the glossary entries are already in place.
 
 5. **Release** — blocked by: 1, 2, 3, 4. Bumps `pkgrel`, refreshes checksums,

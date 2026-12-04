@@ -19,7 +19,7 @@
 #
 # Run it from an MSYS2 `msys` shell on Windows, or from Linux. The output is a
 # set of Markdown tables (startup floor, export scenarios, xonsh cd latency)
-# ready to paste into BASELINE.md. See docs/issues-benchmarks.md for the
+# ready to paste into docs/BASELINE.md. See docs/issues-benchmarks.md for the
 # scenarios and the acceptance criteria.
 
 set -euo pipefail

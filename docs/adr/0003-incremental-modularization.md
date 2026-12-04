@@ -43,5 +43,5 @@ only release line, and the upstream fix flow is unaffected.
   package tree and precompile it with `compileall`, and the version stays in
   `lib/direnv/main.py`.
 - New glossary terms (`Runtime`, `Shell adapter`) and the benchmark section in
-  `BASELINE.md` are part of the same change.
+  `../BASELINE.md` are part of the same change.
 - `next` is deleted after validation; no release tags are cut on it.

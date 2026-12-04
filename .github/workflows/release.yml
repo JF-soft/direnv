@@ -48,7 +48,7 @@ jobs:
 
       # Runs stdlib and bash, plus zsh/fish/tcsh when available. elvish is not
       # packaged for ubuntu; that suite stays part of the local flow (see
-      # BASELINE.md).
+      # docs/BASELINE.md).
       - name: Run the vendored upstream suites
         run: |
           chmod +x bin/direnv tools/run-upstream-tests.sh
