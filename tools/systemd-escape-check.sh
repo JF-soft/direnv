@@ -20,8 +20,9 @@
 #       parser does not treat a backslash as an escape there).
 #   - a fixed direnv (double-quote the value instead, where \" IS honored):
 #       everything passes.
-#   - this clone: keeps byte parity with upstream, so PART B is expected to
-#       fail the same way until the upstream fix is ported to SystemdShell.
+#   - this clone: keeps byte parity with upstream on main, so PART B is
+#       expected to fail there the same way until the upstream fix is ported
+#       to SystemdShell; the port on this branch passes everything.
 #
 # PART A also documents that a real newline inside a double-quoted value
 # survives as a real newline, so multi-line values work in the double-quote
