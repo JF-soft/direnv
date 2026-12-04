@@ -470,6 +470,33 @@ load falls from 102 to 49 ms with Bash (-52%) and from 97 to 46 ms with POSIX
 throwaway branch, so the final implementation (#57, #58) must be measured
 again with the same method before the release decision (#60).
 
+#### Final implementation on Omarchy (#60)
+
+Measured 2026-12-04 with the same `tools/benchmark.sh -n 20`, back to back on
+the same machine after the prototype was consolidated into `next` and the
+review and escaping fixes were merged. No run was discarded. The baseline rows
+are the installed `direnv` 2.38.2-14 from the comparison above; the final rows
+are the tip of `next`. Bash is the default runtime; POSIX used
+`DIRENV_RUNTIME=posix DIRENV_POSIX_SH=/usr/bin/dash`. Environment: Omarchy,
+kernel 7.2.15-4-omarchy, Python 3.14.8, GNU bash 5.3.20 and dash 0.5.13.4.
+
+Values are `min / median / max` in milliseconds.
+
+| Scenario | baseline bash | final bash | baseline posix | final posix |
+| --- | ---: | ---: | ---: | ---: |
+| `version` (floor) | 11 / 11 / 11 | 8 / 8 / 8 | 11 / 11 / 12 | 8 / 8 / 9 |
+| A: no `.envrc`, no state | 18 / 19 / 19 | 13 / 13 / 15 | 18 / 18 / 19 | 14 / 14 / 14 |
+| B: authorized `.envrc`, first load | 101 / 102 / 104 | 45 / 45 / 47 | 96 / 97 / 99 | 43 / 44 / 44 |
+| C: unauthorized `.envrc` | 24 / 25 / 25 | 20 / 20 / 22 | 24 / 25 / 25 | 20 / 21 / 21 |
+| D: unchanged `.envrc`, state loaded | 23 / 25 / 25 | 19 / 20 / 21 | 24 / 24 / 25 | 19 / 20 / 21 |
+| D2: inherited `.envrc` from a subdirectory | 24 / 24 / 26 | 19 / 20 / 20 | 23 / 24 / 25 | 20 / 20 / 21 |
+| E: unload | 24 / 24 / 26 | 19 / 20 / 21 | 25 / 25 / 25 | 19 / 20 / 21 |
+
+On the median the first load falls from 102 to 45 ms with Bash (-56%) and from
+97 to 44 ms with POSIX (-55%); no scenario regressed. These numbers supersede
+the prototype table for the release decision in #60; the README's ~45 ms first
+load refers to this run.
+
 #### Against upstream direnv (Go)
 
 The same prototype was also measured against the real direnv, built from the
