@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import stat
 import time
 
 from .environment import gzenv_marshal, gzenv_unmarshal
@@ -70,6 +71,27 @@ class FileTimes:
         except OSError:
             raise
         self.new_time(path, modtime, exists)
+
+    def update_dir(self, directory: str) -> None:
+        """Register a directory and every path beneath it in the Watch list."""
+        if not os.path.exists(directory):
+            raise DirenvError(f"dir '{directory}' does not exist")
+
+        def walk(path: str) -> None:
+            st = get_latest_stat(path)
+            self.new_time(path, int(st.st_mtime), True)
+            if stat.S_ISDIR(st.st_mode):
+                try:
+                    entries = sorted(os.listdir(path))
+                except OSError:
+                    return
+                for name in entries:
+                    walk(os.path.join(path, name))
+
+        try:
+            walk(directory)
+        except OSError as exc:
+            raise DirenvError(f"failed to recursively watch dir '{directory}': {exc}") from exc
 
     def new_time(self, path: str, modtime: int, exists: bool) -> None:
         path = os.path.abspath(path)

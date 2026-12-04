@@ -220,9 +220,9 @@ class PosixContractTest(unittest.TestCase):
                     for key, fragment in scenario.get("not_contains", {}).items():
                         self.assertNotIn(fragment, data.get(key, ""))
                     for key in scenario.get("not_removed", []):
-                        self.assertIsNotNone(
-                            data.get(key, "kept"), f"{runtime}: {key} was removed"
-                        )
+                        # An unchanged key is absent from the Diff; a removed
+                        # one appears in the JSON export with a null value.
+                        self.assertNotIn(key, data, f"{runtime}: {key} was removed")
                     for fragment in scenario.get("stderr_contains", []):
                         self.assertIn(fragment, stderr)
                     if scenario.get("watched_paths") is not None:

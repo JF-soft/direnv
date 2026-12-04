@@ -7,7 +7,6 @@ from ..core.errors import DirenvError
 from ..core.watches import FileTimes
 from ..shells.registry import detect_shell
 import os
-import stat
 import sys
 
 
@@ -45,21 +44,7 @@ def cmd_watch_dir(env: dict[str, str], args: list[str]) -> None:
     if watch_string:
         watches = FileTimes.unmarshal(watch_string)
 
-    def walk(path: str) -> None:
-        st = os.lstat(path)
-        watches.new_time(path, int(st.st_mtime), True)
-        if stat.S_ISDIR(st.st_mode):
-            try:
-                entries = sorted(os.listdir(path))
-            except OSError:
-                return
-            for name in entries:
-                walk(os.path.join(path, name))
-
-    try:
-        walk(directory)
-    except OSError as exc:
-        raise DirenvError(f"failed to recursively watch dir '{directory}': {exc}") from exc
+    watches.update_dir(directory)
 
     sys.stdout.write(shell.export({DIRENV_WATCHES: watches.marshal()}))
 
