@@ -45,12 +45,12 @@ __direnv_absolute() {
 }
 
 watch_file() {
-  __direnv_watch_out=$("$direnv" watch bash "$@") || return $?
+  __direnv_watch_out=$("$direnv" watch posix "$@") || return $?
   eval "$__direnv_watch_out"
 }
 
 watch_dir() {
-  __direnv_watch_out=$("$direnv" watch-dir bash "$1") || return $?
+  __direnv_watch_out=$("$direnv" watch-dir posix "$1") || return $?
   eval "$__direnv_watch_out"
 }
 
@@ -144,7 +144,7 @@ dotenv() {
     log_error ".env at $__direnv_path not found"
     return 1
   fi
-  __direnv_out=$("$direnv" dotenv bash "$@") || return $?
+  __direnv_out=$("$direnv" dotenv posix "$@") || return $?
   eval "$__direnv_out"
 }
 
@@ -161,7 +161,7 @@ dotenv_if_exists() {
   if [ ! -f "$__direnv_path" ] && [ ! -p "$__direnv_path" ]; then
     return 0
   fi
-  __direnv_out=$("$direnv" dotenv bash "$@") || return $?
+  __direnv_out=$("$direnv" dotenv posix "$@") || return $?
   eval "$__direnv_out"
 }
 

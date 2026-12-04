@@ -17,6 +17,7 @@ _SHELLS: dict[str, tuple[str, str]] = {
     "gzenv": ("gzenv", "GzEnvShell"),
     "json": ("json", "JsonShell"),
     "murex": ("murex", "MurexShell"),
+    "posix": ("posix", "PosixShell"),
     "pwsh": ("pwsh", "PwshShell"),
     "systemd": ("systemd", "SystemdShell"),
     "tcsh": ("tcsh", "TcshShell"),
@@ -25,7 +26,9 @@ _SHELLS: dict[str, tuple[str, str]] = {
     "zsh": ("bash", "ZshShell"),
 }
 
-_HOOK_ONLY = frozenset({"xonsh"})
+# Hidden from the public shell list: xonsh is hook-only and posix is an
+# internal serialization target without a hook.
+_HIDDEN = frozenset({"xonsh", "posix"})
 _CACHE: dict[str, object] = {}
 
 
@@ -51,4 +54,4 @@ def detect_shell(target: str):
 
 
 def supported_shell_list() -> str:
-    return "[" + ", ".join(sorted(name for name in _SHELLS if name not in _HOOK_ONLY)) + "]"
+    return "[" + ", ".join(sorted(name for name in _SHELLS if name not in _HIDDEN)) + "]"
