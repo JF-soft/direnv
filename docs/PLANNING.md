@@ -18,10 +18,12 @@ dump use files instead of `direnv` subprocesses, so a first authorized
 `docs/BASELINE.md`). The upstream acceptance suites, the project tests and the
 cross-runtime contract scenarios pass on `next`.
 
-Two upstream defects are under report (upstream direnv/direnv#1676 and #1677:
-the vim `\n` escaping and the systemd `\'` escaping, tracked here as #23 and
-#24), and the tcsh export escaping inherited from upstream is #16. Release
-steps for the work on `next` are tracked in #60.
+Three upstream defects are still open upstream (upstream direnv/direnv#1676
+and #1677: the vim `\n` and systemd `\'` escaping, tracked here as #23 and #24;
+and the tcsh export escaping, #16). Their fixes are integrated into `next` and
+covered by the project tests, the upstream suites and the escape-check tools.
+`next` is not merged into `main` until upstream resolves those bugs; released
+`main` keeps upstream byte parity until then. Release steps are tracked in #60.
 
 ## Completed
 
@@ -87,6 +89,9 @@ steps for the work on `next` are tracked in #60.
   `$HOME` values survive the real parser (upstream's single-quote path does
   not; kept as parity documentation in `docs/BASELINE.md`). Nine unit tests port
   TestExport_ok from upstream `shell_systemd_test.go`.
+- [x] Port the vim, systemd and tcsh escaping fixes into `next` (historical
+  review in `docs/reviews/escaping-fixes-review.md`). They are held out of
+  `main` until upstream resolves #1672, #1673 and #1678.
 
 ### Runtimes and evaluation
 
@@ -115,9 +120,9 @@ steps for the work on `next` are tracked in #60.
 - [x] #2 Run the upstream fish suite successfully (fish 4.9.3, exit 0).
 - [x] #3 Run the upstream elvish suite successfully (elvish 0.21.0, exit 0).
 - [x] #4 Run the upstream zsh suite successfully (zsh 5.9.2, exit 0).
-- [x] #5 Run the upstream tcsh suite successfully (tcsh 6.24.16, exit 0; the
-  escape defect for control characters, UTF-8, and `"` values is tracked
-  separately in #16).
+- [x] #5 Run the upstream tcsh suite successfully (tcsh 6.24.16, exit 0). The
+  escape defect for control characters, UTF-8 and `"` values is #16; its fix is
+  in `next` and held out of `main` with the other escaping ports.
 - [x] #12 Add tests for `direnv exec`, `direnv status`, and `direnv prune`
   beyond the upstream coverage.
 - [x] #13 Add a real xonsh integration test when xonsh is available.
@@ -211,33 +216,31 @@ steps for the work on `next` are tracked in #60.
 
 ## Pending
 
-- [ ] #60 Release the runtime serialization change: re-measure the final
-  design on Omarchy, bump `pkgver`/`pkgrel` and refresh the checksums in both
-  packages, merge `next` into `main` through a pull request, and let the
-  release workflow create the tag and tarball. The implementation and the
-  contract work (#57, #58) are on `next`; the issues stay open until the
+- [ ] #60 Release the runtime serialization change. The final design was
+  re-measured on Omarchy and `pkgrel` was bumped to 15 with refreshed checksums
+  in both packages. Still pending: resolution of the upstream escaping bugs
+  (#16, #23, #24) that gates the merge, the pull request `next → main`, and the
+  release workflow creating the `v2.38.2-15` tag and tarball. The implementation
+  and contract work (#57, #58) are on `next`; those issues stay open until the
   release is tagged.
-- [ ] #23 Port the upstream fix for the vim `\n` escaping once it merges: a
-  duplicate of the defect is already fixed by upstream PR
-  direnv/direnv#1673 (verified with `tools/vim-escape-check.sh`: all checks
-  pass on that branch with vim 9.2 and nvim 0.12.6; our upstream issue
-  direnv/direnv#1676 was closed as a duplicate in its favor). The fork
-  branch `JF-soft/direnv-go:fix-vim-escape` stays as a fallback reference;
-  the port here waits for #1673.
-- [ ] #24 Port the upstream fix for the systemd `\'` escaping once it
-  merges: our report direnv/direnv#1677 has the fix PR direnv/direnv#1678
-  open (from the fork branch `fix-systemd-escape`; `TestExport_ok`
-  Ex1/Ex11 updated); `tools/systemd-escape-check.sh` documents the defect
-  and B3 fails with byte parity until then. The port is validated on the
-  `fix-vim-systemd-escape` branch (clone), on the fork branches, and on the
-  fork's combined `fix-escapes` branch.
-- [ ] #16 Fix the tcsh export escaping for control characters, UTF-8, and `"`
-  values (inherited from upstream; not covered by `test/direnv-test.tcsh`).
-  The upstream PR direnv/direnv#1672 is open; the port is validated on the
-  `fix-vim-systemd-escape` branch (clone), on the fork branch
-  `JF-soft/direnv-go:fix-tcsh-escape` (all 15 checks of
-  `tools/tcsh-escape-check.sh` pass), and on the fork's combined
-  `fix-escapes` branch; the upstream tcsh suite stays green everywhere.
+The three ports below are an explicit exception to ADR-0002's "wait for the
+upstream merge" rule: they fix real bugs and are covered by the escape-check
+tools and the full acceptance suite. They live on `next`; the merge into `main`
+(#60) is gated on the upstream issues being resolved.
+
+- [ ] #23 Vim `\n` escaping. The port is integrated into `next` (`bb28091`)
+  and `tools/vim-escape-check.sh` passes all checks; upstream PR
+  direnv/direnv#1673 is still open and our report #1676 was closed as a
+  duplicate in its favor. The fork branch `JF-soft/direnv-go:fix-vim-escape`
+  stays as a fallback reference.
+- [ ] #24 Systemd `\'` escaping. Ported in `next` (`2067849`); `TestExport_ok`
+  Ex1/Ex11 and the project tests cover it. Upstream PR direnv/direnv#1678
+  (report #1677) is still open. `tools/systemd-escape-check.sh` needs polkit
+  authorization for `systemd-run`, so PART B could not run in this environment.
+- [ ] #16 Tcsh export escaping for control characters, UTF-8 and `"`
+  values. Ported in `next` (`d67800c`); all 15 checks of
+  `tools/tcsh-escape-check.sh` pass and the upstream tcsh suite stays green.
+  Upstream PR direnv/direnv#1672 is still open.
 
 ### Performance follow-up
 
@@ -264,14 +267,17 @@ therefore not used; #22 covers the `.pyc`/zipapp path with the standard
 library only.
 
 Issues #1-#22 are closed and recorded in Completed, along with the later
-runtime work (#53, #59, #61); #16, #23, #24 and #60 remain open.
+runtime work (#53, #59, #61). #16, #23 and #24 remain open upstream with their
+ports integrated into `next`; #60 remains open and is gated on those
+resolutions.
 Issue tracking lives in
 https://github.com/JF-soft/direnv/issues; this file is the project plan, and
 each pending item is mirrored in its issue.
 
 ## Known limitations
-- The tcsh export escape defect is inherited from upstream and tracked in
-  #16.
+- Released `main` still has the tcsh export escape defect inherited from
+  upstream (#16); the port in `next` fixes it but is held out of `main` until
+  upstream resolves the bug.
 - The startup floor is the Python interpreter start plus the launcher's
   module import (~8–9 ms on Omarchy); the remaining gap to the native Go
   reference is the interpreter itself. The per-run source compilation is

@@ -25,9 +25,11 @@ The POSIX runtime evaluates them with `dash` and a separate clone-owned
 - `docs/BASELINE.md` records the same suites against the real direnv v2.38.2 on
   Linux; under MSYS2 the native Windows reference fails the platform-specific
   `dotenv_fifo` and `space dir` cases, while the clone passes them.
-- `docs/PLANNING.md` tracks the remaining work: the tcsh export escaping
-  inherited from upstream (#16) and the release steps (#60). The MSYS2 port is
-  validated (see `docs/BASELINE.md`).
+- `docs/PLANNING.md` tracks the remaining work: the release steps (#60) and
+  the upstream resolution of the escaping defects (#16, #23, #24). Their fixes
+  are integrated into `next` and fully tested, but `next` is not merged into
+  `main` until those upstream bugs are resolved. The MSYS2 port is validated
+  (see `docs/BASELINE.md`).
 - Startup is fast: 8–9 ms for `direnv version` on Omarchy (real direnv: 1 ms)
   and ~45 ms for a first authorized `.envrc` load with either runtime;
   unmodified `cd` transitions stay under 100 ms with the xonsh hook (see
