@@ -21,19 +21,18 @@ implementation language because of the MSYS2 target and the Xonsh integration.
 
 ## 2. Current state (verified facts)
 
-- `lib/direnv_mod.py` is 2795 lines and contains 24 commands, 14 shell classes,
-  the dotenv parser, the state/diff machinery, authorization, watches,
-  configuration and path helpers.
-- `bin/direnv` is a 37-line launcher. It adds `lib/` (or the installed
-  `/usr/lib/direnv`) to `sys.path` and imports `direnv_mod`, so Python reuses
-  the precompiled bytecode (issue #22).
-- `tools/make-dist.sh` validates `VERSION` in `lib/direnv_mod.py` against
-  `pkgver` in `aur/PKGBUILD`, packs a fixed file list, and refreshes the
-  `sha256sums` in both `aur/PKGBUILD` and `msys2/PKGBUILD`. The tool was a
-  transitional way to check PKGBUILD compilation without publishing a GitHub
-  release; it is not central to the project and stays as it is.
-- Both PKGBUILDs install `lib/direnv_mod.py` to `/usr/lib/direnv/direnv_mod.py`
-  and run `python3 -m compileall /usr/lib/direnv`.
+- The original 2795-line implementation is now split: `lib/direnv/main.py` is
+  the public entry point and `core/`, `runtime/`, `shells/` and `commands/`
+  hold the separated responsibilities (24 commands, 14 shell adapters).
+- `bin/direnv` is a short launcher with an absolute shebang. It locates the
+  `direnv` package (checkout `lib/`, installed `/usr/lib`) and imports
+  `direnv.main`, so Python reuses the precompiled bytecode (issue #22).
+- `tools/make-dist.sh` validates `VERSION` in `lib/direnv/main.py` against
+  `pkgver` in `aur/PKGBUILD`, packs the package directory and refreshes the
+  `sha256sums` in both PKGBUILDs. It remains a transitional way to check the
+  PKGBUILD build without publishing a GitHub release.
+- Both PKGBUILDs install the `lib/direnv/` tree to `/usr/lib/direnv/` and run
+  `python3 -m compileall /usr/lib/direnv`.
 - `BASELINE.md` records the accepted suites and the performance targets:
   < 250 ms for the common `cd` scenarios and < 1 s for a project load.
 - `GLOSSARY.md` and `docs/adr/` already exist and are the authoritative domain
@@ -46,8 +45,8 @@ implementation language because of the MSYS2 target and the Xonsh integration.
 2. Keep the upstream acceptance suite verbatim and green; never modify, skip or
    mark an upstream test as expected.
 3. Keep the runtime based on Bash and the unmodified upstream `stdlib.sh`.
-4. Keep the launcher, the source tarball file list, and both PKGBUILDs unchanged
-   in this plan. A `src/` layout is explicitly out of scope.
+4. Keep the launcher's absolute shebang and the installed paths. The package
+   stays flat under `lib/direnv/`; a `src/` layout is explicitly out of scope.
 5. Keep the runtime dependency-free (Python standard library only).
 6. Keep startup cost under observation: no extraction is accepted on the basis
    of code structure alone.
@@ -57,8 +56,8 @@ implementation language because of the MSYS2 target and the Xonsh integration.
 
 | ID | Decision | Choice | Reason |
 | --- | --- | --- | --- |
-| D1 | Module layout | Flat layout: public `lib/direnv_mod.py` plus internal `lib/direnv/` package | Matches mature Python CLIs such as Invoke; preserves launcher, tarball and PKGBUILDs |
-| D2 | Public facade | `lib/direnv_mod.py` keeps `VERSION` and `main()`; `lib/direnv/__init__.py` uses lazy imports, never an eager facade | Issue #21 measured the cost of eager imports |
+| D1 | Module layout | Flat package at `lib/direnv/`, with `main.py` as public entry point; no `src/` | Matches mature Python CLIs such as Invoke while keeping the MSYS2 launcher and installed paths working |
+| D2 | Public facade | `lib/direnv/main.py` keeps `VERSION` and `main()`; `lib/direnv/__init__.py` uses lazy imports, never an eager facade | Issue #21 measured the cost of eager imports |
 | D3 | Extraction order | Core, then runtime seam, then shell adapters, then commands/CLI | Each step has a smaller blast radius and a usable exit gate |
 | D4 | Contracts | Small conceptual contracts; functions or `Protocol`, no mandatory inheritance; exact signatures deferred to implementation | Avoid premature abstraction |
 | D5 | Runtime selection | No POSIX runtime and no automatic selection in this plan; the Bash runtime keeps its current semantics | POSIX work is a separate, later plan |
@@ -74,53 +73,22 @@ The following layout is the target, not a schema to fill in. A module is
 created only when a real responsibility needs it.
 
 ```text
-bin/direnv             unchanged launcher
+bin/direnv             launcher: locates the package and imports direnv.main
 stdlib.sh              unchanged, verbatim upstream library
-lib/
-    direnv_mod.py      public entry point: VERSION, main(), lazy re-exports
-    direnv/
-        __init__.py    lazy facade, no eager imports
-        core/
-            __init__.py
-            environment.py
-            state.py
-            diff.py
-            authorization.py
-            watches.py
-            configuration.py
-        runtime/
-            __init__.py
-            interface.py
-            bash.py
-        shells/
-            __init__.py
-            bash.py
-            zsh.py
-            fish.py
-            xonsh.py
-            elvish.py
-            tcsh.py
-            powershell.py
-            murex.py
-            gha.py
-            vim.py
-            systemd.py
-            json.py
-            gzenv.py
-        commands/
-            __init__.py
-            export.py
-            allow.py
-            deny.py
-            watch.py
-            dotenv.py
-            exec.py
-            dotenv_parser.py
+lib/direnv/
+    __init__.py        lazy facade, no eager imports
+    main.py            public entry point: VERSION, main(), CLI dispatch
+    core/              constants, errors, logging, environment, paths,
+                       configuration, authorization, watches
+    runtime/           interface and Bash evaluation adapter
+    shells/            one adapter per interactive shell, plus lazy registry
+    commands/          command implementations and the dotenv parser
 ```
 
-`direnv_mod.py` remains importable as a module and runnable as a script, so all
+`direnv.main` stays importable as a module and runnable as a script, so all
 existing invocation paths keep working. `src/`, `pyproject.toml`-based builds,
-setuptools entry points and changes to the release workflow are out of scope.
+setuptools entry points and a distribution as a Python package remain out of
+scope; the release workflow changes only the file paths it reads.
 
 ## 6. Internal contracts
 
@@ -259,7 +227,7 @@ is reported and fixed in the clone, never excluded or marked expected.
 
 - `pyproject.toml` and `uv.lock` live at the repository root for development
   commands (`uv sync`, `uv run`) and tool configuration only.
-- The version stays in `lib/direnv_mod.py`; `pyproject.toml` does not duplicate
+- The version stays in `lib/direnv/main.py`; `pyproject.toml` does not duplicate
   the literal. `tools/make-dist.sh` keeps its current version check.
 - Runtime dependencies remain zero. `unittest` from the standard library is
   preferred for tests; extra development dependencies are declared only where

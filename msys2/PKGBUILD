@@ -23,7 +23,7 @@ license=('spdx:MIT')
 depends=('python>=3.11' 'bash')
 
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver-$pkgrel/$pkgname-$pkgver.tar.gz")
-sha256sums=('e7ca989b181909bc5fa3ae5fa25e8110df88ae8b05a2f766914044067fe70eaa')
+sha256sums=('f5a672b31fbdf5afd796e1dea445cfc54ed36cb97c3ec11902ae94d8bccb0b84')
 
 # The release tarball contains the vendored suite's POSIX symlinks. makepkg
 # extracts with bsdtar (libarchive), which cannot create symlinks on Windows
@@ -48,14 +48,15 @@ check() {
 package() {
   cd "$pkgname-$pkgver"
   install -Dm755 bin/direnv "$pkgdir/usr/bin/direnv"
-  install -Dm644 lib/direnv_mod.py "$pkgdir/usr/lib/direnv/direnv_mod.py"
+  mkdir -p "$pkgdir/usr/lib/direnv"
+  cp -a lib/direnv/. "$pkgdir/usr/lib/direnv/"
   install -Dm644 stdlib.sh "$pkgdir/usr/share/direnv/stdlib.sh"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   for page in man/*.1; do
     install -Dm644 "$page" "$pkgdir/usr/share/man/man1/$(basename "$page")"
   done
   # Precompile against the system python that will run direnv: the launcher
-  # imports direnv_mod, so the startup does not compile the source every
+  # imports direnv.main, so the startup does not compile the source every
   # time (issue #22). Run after the install lines so the .pyc records the
   # installed file's mtime.
   python3 -m compileall "$pkgdir/usr/lib/direnv"

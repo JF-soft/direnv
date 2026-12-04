@@ -1,5 +1,5 @@
 # Development tooling only: the clone has no runtime dependencies and is not
-# installed as a Python package. The version stays in lib/direnv_mod.py.
+# installed as a Python package. The version stays in lib/direnv/main.py.
 [tool.uv]
 package = false
 

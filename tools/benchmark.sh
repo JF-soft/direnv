@@ -140,17 +140,16 @@ is_python_script() {
 }
 
 # The implementation source measured by the compile row: bin/direnv is a
-# launcher importing lib/direnv_mod.py (so Python reuses its .pyc); compiling
+# launcher importing lib/direnv/main.py (so Python reuses its .pyc); compiling
 # the launcher itself would measure nothing. Falls back to the tool itself
-# for the single-file layout.
+# for a single-file layout.
 find_impl_source() {
   local here
   here=$(dirname "$(realpath "$TOOL")")
   local candidate
   for candidate in \
-    "$here/direnv_mod.py" \
-    "$here/../lib/direnv_mod.py" \
-    "$here/../lib/direnv/direnv_mod.py"
+    "$here/direnv/main.py" \
+    "$here/../lib/direnv/main.py"
   do
     if [ -f "$candidate" ]; then
       printf '%s' "$candidate"

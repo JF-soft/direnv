@@ -31,7 +31,7 @@ from upstream without modifications.
 ## Requirements
 
 - Python 3.11+ — needed to read `direnv.toml` via `tomllib`. If you do not use
-  a TOML configuration file, Python 3.10 also works (`lib/direnv_mod.py` only
+  a TOML configuration file, Python 3.10 also works (`lib/direnv/main.py` only
   imports `tomllib` when a `direnv.toml` or `config.toml` exists).
 - `bash`
 
@@ -89,11 +89,11 @@ source on every run), `stdlib.sh` into `/usr/share/direnv/`, and the man pages
 into `/usr/share/man/man1/` (`direnv(1)`, `direnv-stdlib(1)`,
 `direnv-fetchurl(1)`).
 
-Manual: copy `bin/direnv` somewhere in your `PATH` and `lib/direnv_mod.py`
-next to it (or keep the checkout's `bin/` + `lib/` layout); keep `stdlib.sh`
-in the same directory as `direnv_mod.py`, in its parent, or in
-`/usr/share/direnv/`. The launcher's shebang is `/usr/bin/python3`, so the
-manual layout needs the interpreter at that path.
+Manual: copy `bin/direnv` somewhere in your `PATH` and keep `lib/direnv/`
+as its sibling `../lib/direnv/` (the checkout layout); keep `stdlib.sh` in
+`lib/`, one level above the package, or in `/usr/share/direnv/`. The
+launcher's shebang is `/usr/bin/python3`, so the manual layout needs the
+interpreter at that path.
 
 The absolute shebang also selects the msys Python when the hook is evaluated
 from UCRT64 or MINGW64, so the same `eval "$(direnv hook bash)"` works there
@@ -285,7 +285,7 @@ uv run ruff format --check lib tests
 
 `pyproject.toml` and `uv.lock` configure only the development environment; the
 clone is not installed as a Python package and the version stays in
-`lib/direnv_mod.py`. Ruff excludes `tests/upstream`, which stays verbatim.
+`lib/direnv/main.py`. Ruff excludes `tests/upstream`, which stays verbatim.
 
 The upstream suite is a verbatim copy in `tests/upstream/test`; the runner
 stages a temporary copy with the layout the upstream tests expect. The suite

@@ -26,10 +26,9 @@ from importlib import import_module
 
 VERSION = "2.38.2"
 
-# The internal package lives next to this file. Adding the directory keeps
-# imports working when the module is loaded directly (tests) as well as
-# through bin/direnv or `python3 lib/direnv_mod.py`.
-_here = os.path.dirname(os.path.abspath(__file__))
+# Add the parent of the package so `direnv.core`, `direnv.runtime` and
+# `direnv.shells` resolve both from a checkout and from an installed tree.
+_here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _here not in sys.path:
     sys.path.insert(0, _here)
 

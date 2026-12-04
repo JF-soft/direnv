@@ -202,7 +202,7 @@ Targets for later changes: **< 250 ms** for the common `cd` (A, D, D2, E) and
 - GNU bash 5.3.20
 - xonsh 0.24.2
 - Clone: the working tree of the released `2.38.2-6` build, with #21 (lazy
-  imports) and #22 (the `bin/direnv` launcher imports `lib/direnv_mod.py`,
+  imports) and #22 (the `bin/direnv` launcher imports `lib/direnv/main.py`,
   whose bytecode is precompiled). The `2.38.2-5` single-file build is the
   baseline column below
 - Reference: direnv v2.38.2 built with Go 1.27.4 (`CGO_ENABLED=0`), native
@@ -300,7 +300,7 @@ Both ways to avoid recompiling the source were measured before choosing
 
 | Variant | floor | A | B |
 | --- | ---: | ---: | ---: |
-| `bin/direnv` launcher + `lib/direnv_mod.py` + precompiled `.pyc` | 9 | 9 | 74 |
+| `bin/direnv` launcher + `lib/direnv/main.py` + precompiled `.pyc` | 9 | 9 | 74 |
 | zipapp with `__main__.pyc` and `direnv_mod.pyc` inside | 11 | 12 | 82 |
 | source script (pre-#22) | 23 | 23 | 129 |
 
@@ -456,7 +456,7 @@ modularization plan in `docs/planning/direnv-review-and-roadmap.md`.
 - Freeze the reference before the first extraction, on the same machine and
   with the same Python used for every comparison run.
 - Use `tools/benchmark.sh` for scenarios A, B, C, D, D2 and E, and
-  `python3 -X importtime -c 'import direnv_mod'` to attribute import cost.
+  `python3 -X importtime -c 'import direnv.main'` to attribute import cost.
 - Use 20 runs per measurement and report min / median / max in milliseconds.
   Discard nothing; the existing Benchmarks section documents the method.
 - Gates: < 250 ms for A, D, D2 and E, and < 1 s for B. The < 100 ms `cd`
@@ -478,8 +478,8 @@ modularization plan in `docs/planning/direnv-review-and-roadmap.md`.
 
 ### Reference (before extraction)
 
-`python3 -X importtime -c 'import direnv_mod'` with `PYTHONPATH=lib`:
-`direnv_mod` self 1866 µs, cumulative 2823 µs; `site` cumulative 7525 µs,
+`python3 -X importtime -c 'import direnv.main'` with `PYTHONPATH=lib`:
+`direnv.main` self 1866 µs, cumulative 2823 µs; `site` cumulative 7525 µs,
 including `_distutils_hack` 2086 µs. Startup floor from `tools/benchmark.sh`:
 `python3 -c pass` 35 / 38 / 41 ms, the old eager-import set 111 / 118 / 130 ms,
 source compilation 70 / 73 / 78 ms, `python3 <clone> version` 39 / 41 / 44 ms.
@@ -543,3 +543,7 @@ stays under observation at every step.
   verbatim upstream tests. Both suites were re-run green on MSYS2 and WSL2;
   benchmark medians stayed in the same range (one noisy run showed higher
   maxima, the following run returned to the previous values).
+- The entry point moved from `lib/direnv_mod.py` to `lib/direnv/main.py`, with
+  the launcher importing `direnv.main`. Suites were re-run green on both
+  platforms; MSYS2 medians after the move: A 65/68/74 ms, B 497/520/564 ms,
+  still inside the frozen targets.

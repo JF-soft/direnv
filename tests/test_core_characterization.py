@@ -1,7 +1,7 @@
 """Characterization tests for the core behavior extracted in phase 1.
 
 These tests use the same module loader as test_direnv, so they keep working
-when the implementation is split behind the public ``direnv_mod`` facade.
+when the implementation is split behind the public ``direnv.main`` entry point.
 They record observable behavior, not internal module layout.
 """
 

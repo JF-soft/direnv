@@ -30,7 +30,7 @@ jobs:
       # drifted from the tag.
       - name: Clone upstream at the tracked release
         run: |
-          VERSION=$(sed -n 's/^VERSION = "//p' lib/direnv_mod.py | tr -d '"')
+          VERSION=$(sed -n 's/^VERSION = "//p' lib/direnv/main.py | tr -d '"')
           git clone --depth 1 --branch "v$VERSION" \
             https://github.com/direnv/direnv upstream/
 
@@ -51,7 +51,7 @@ jobs:
       # BASELINE.md).
       - name: Run the vendored upstream suites
         run: |
-          chmod +x bin/direnv lib/direnv_mod.py tools/run-upstream-tests.sh
+          chmod +x bin/direnv tools/run-upstream-tests.sh
           tools/run-upstream-tests.sh all
 
       - name: Run the project tests
