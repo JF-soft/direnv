@@ -543,7 +543,10 @@ stays under observation at every step.
   on the native WSL2 filesystem; MSYS2 with Dash passes as well. The seven
   cross-runtime contract scenarios pass under both the Bash and POSIX
   runtimes. Dash is the only certified interpreter; BusyBox Ash is deferred
-  to the portability phase.
+  to the portability phase. The CI run exposed a real incompatibility: dash
+  0.5.12 does not accept the Bash `$'...'` quoting used by dotenv/watch
+  snippets, while dash 0.5.13 and MSYS2 dash do. Those internal snippets now
+  use a POSIX-safe serialization target with shlex.quote.
 - WSL2 export benchmarks (ms, min / median / max): A 15 / 16 / 18,
   B 114 / 126 / 138, C 28 / 30 / 35, D 27 / 29 / 33, D2 27 / 30 / 35,
   E 27 / 30 / 36.
