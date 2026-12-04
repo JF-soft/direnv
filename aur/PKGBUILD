@@ -1,7 +1,7 @@
 # Maintainer: JF-soft
 pkgname=direnv
 pkgver=2.38.2
-pkgrel=11
+pkgrel=12
 pkgdesc="Compatible direnv clone written in Python (standard library only)"
 arch=('any')
 url="https://github.com/JF-soft/direnv"
