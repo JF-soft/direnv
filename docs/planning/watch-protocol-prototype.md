@@ -32,6 +32,15 @@ scenario A doubled under external load.
 | --- | ---: | ---: | ---: |
 | MSYS2 msys | 775 | 651 | **553 (-28.6%)** |
 | WSL2 Arch | 160 | 111 | **95 (-40.6%)** |
+| Omarchy (native Linux) | 102 (bash) / 97 (posix) | not measured | **49 (-52%) / 46 (-53%)** |
+
+For Omarchy the two values are the Bash and POSIX runtimes; the intermediate
+"watch removed" stage was not measured there. The row comes from issue #59
+(2026-12-04): `tools/benchmark.sh -n 20`, back to back against the installed
+`direnv` 2.38.2-14 (`main` at `3fb78c7`). Min, median and max for every scenario
+and both runtimes are recorded in `../BASELINE.md`. No scenario regressed, so
+the change proceeds to implementation; the final design must be measured again
+before a release.
 
 Component timings on MSYS2 explain the mechanism: `direnv watch bash` is 136
 ms, `direnv dump json` 123 ms, the Python floor 89 ms and `bash + stdlib.sh` 77
@@ -65,4 +74,8 @@ A proper implementation still needs to:
 - formalize both file protocols in the Compatibility contract and scenarios;
 - re-measure the final design before tagging a release.
 
-Keep this branch as the primary source for that decision.
+Keep this branch as the primary source for that decision. Issue #59 confirms
+the gain on native Omarchy: the first load falls from 102 to 49 ms with Bash
+and from 97 to 46 ms with POSIX, with no regressions in any scenario. The
+prototype is not a release candidate: re-measure the final design (#57, #58)
+before tagging (#60).
