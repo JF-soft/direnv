@@ -175,6 +175,17 @@ class BashRuntime:
 
     identifier = "bash"
 
+    @property
+    def library_version(self) -> str:
+        """Identify the standard library that affects evaluation."""
+        import hashlib
+
+        try:
+            text = stdlib_text()
+        except DirenvError:
+            return "unknown"
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
     def load(self, rc: "RC", initial_env: dict[str, str]):
         """Evaluate ``rc`` from the prepared env and return (env, error)."""
         config = rc.config

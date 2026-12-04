@@ -56,6 +56,7 @@ class Config:
         self.load_dotenv = False
         self._bash_path = ""
         self._runtime: Runtime | None = None
+        self._runtime_identity: str | None = None
         self._path_env = env.get("PATH", "")
         self.rc_file = env.get(DIRENV_FILE, "")
         self.whitelist_prefix: list[str] = []
@@ -110,6 +111,15 @@ class Config:
     def runtime(self, value: Runtime) -> None:
         """Allow a caller to supply an evaluator that satisfies the contract."""
         self._runtime = value
+        self._runtime_identity = None
+
+    @property
+    def runtime_identity(self) -> str:
+        """The effective runtime and library version, cached on first use."""
+        if self._runtime_identity is None:
+            runtime = self.runtime
+            self._runtime_identity = f"{runtime.identifier}:{runtime.library_version}"
+        return self._runtime_identity
 
     def _load_toml(self) -> None:
         try:

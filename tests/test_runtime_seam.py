@@ -17,13 +17,14 @@ from pathlib import Path
 from test_direnv import direnv_module as dm
 
 from direnv.commands.export import cmd_export
-from direnv.core.authorization import RC
+from direnv.core.authorization import ALLOWED, NOT_ALLOWED, RC
 
 
 class FakeRuntime:
     """Minimal evaluator that records its call and returns a marked env."""
 
     identifier = "fake"
+    library_version = "test"
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, dict[str, str]]] = []
@@ -57,15 +58,15 @@ class RuntimeSeamTest(unittest.TestCase):
         os.chdir(self.project)
         self.addCleanup(os.chdir, previous_cwd)
 
-    def allow(self) -> None:
-        config = dm.Config(self.env)
+    def allow(self, config=None) -> None:
+        config = config or dm.Config(self.env)
         RC.from_path(str(self.project / ".envrc"), config).allow()
 
     def test_export_runs_through_the_injected_runtime(self) -> None:
-        self.allow()
         config = dm.Config(self.env)
         fake = FakeRuntime()
         config.runtime = fake
+        self.allow(config)
 
         out = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
@@ -78,10 +79,10 @@ class RuntimeSeamTest(unittest.TestCase):
         self.assertNotIn("REAL_BASH", out.getvalue())
 
     def test_core_seeds_watches_and_records_context(self) -> None:
-        self.allow()
         config = dm.Config(self.env)
         fake = FakeRuntime()
         config.runtime = fake
+        self.allow(config)
         rc_path = str(self.project / ".envrc")
 
         new_env, err = config.env_from_rc(rc_path, dict(self.env))
@@ -116,6 +117,37 @@ class RuntimeSeamTest(unittest.TestCase):
             cmd_export(dict(self.env), ["export", "bash"], config)
 
         self.assertEqual(fake.calls, [])
+
+    def test_allow_records_the_runtime_identity(self) -> None:
+        self.allow()
+        rc = RC.from_path(str(self.project / ".envrc"), dm.Config(self.env))
+
+        self.assertEqual(rc.allowed(), ALLOWED)
+        lines = Path(rc.allow_path).read_text(encoding="utf-8").splitlines()
+        self.assertEqual(lines[0], str(self.project / ".envrc"))
+        self.assertTrue(lines[1].startswith("runtime=bash:"))
+
+    def test_authorization_is_runtime_specific(self) -> None:
+        fake_config = dm.Config(self.env)
+        fake_config.runtime = FakeRuntime()
+        self.allow(fake_config)
+
+        fake_rc = RC.from_path(str(self.project / ".envrc"), fake_config)
+        bash_rc = RC.from_path(str(self.project / ".envrc"), dm.Config(self.env))
+
+        self.assertEqual(fake_rc.allowed(), ALLOWED)
+        self.assertEqual(bash_rc.allowed(), NOT_ALLOWED)
+
+    def test_legacy_allow_is_bash_only(self) -> None:
+        rc = RC.from_path(str(self.project / ".envrc"), dm.Config(self.env))
+        Path(rc.allow_path).parent.mkdir(parents=True, exist_ok=True)
+        Path(rc.allow_path).write_text(str(self.project / ".envrc") + "\n", encoding="utf-8")
+
+        self.assertEqual(rc.allowed(), ALLOWED)
+        fake_config = dm.Config(self.env)
+        fake_config.runtime = FakeRuntime()
+        fake_rc = RC.from_path(str(self.project / ".envrc"), fake_config)
+        self.assertEqual(fake_rc.allowed(), NOT_ALLOWED)
 
     def test_default_runtime_is_bash(self) -> None:
         config = dm.Config(self.env)

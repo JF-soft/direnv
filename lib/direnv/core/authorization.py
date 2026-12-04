@@ -57,6 +57,7 @@ class RC:
         os.makedirs(os.path.dirname(self.allow_path), mode=0o755, exist_ok=True)
         with open(self.allow_path, "w", encoding="utf-8") as fh:
             fh.write(self.path + "\n")
+            fh.write(f"runtime={self.config.runtime_identity}\n")
         self.times.update(self.allow_path)
         if os.path.exists(self.deny_path):
             os.remove(self.deny_path)
@@ -68,11 +69,28 @@ class RC:
         if os.path.exists(self.allow_path):
             os.remove(self.allow_path)
 
+    def _allow_matches_runtime(self) -> bool:
+        """Check that the authorization was granted for the effective runtime.
+
+        Older allow files have no identity line and remain valid only for the
+        traditional Bash runtime, so existing authorizations keep working.
+        """
+        try:
+            with open(self.allow_path, encoding="utf-8") as fh:
+                lines = fh.read().splitlines()
+        except OSError:
+            return False
+        if len(lines) < 2:
+            return self.config.runtime.identifier == "bash"
+        return lines[1] == f"runtime={self.config.runtime_identity}"
+
     def allowed(self) -> str:
         if os.path.exists(self.deny_path):
             return DENIED
         if os.path.exists(self.allow_path):
-            return ALLOWED
+            if self._allow_matches_runtime():
+                return ALLOWED
+            return NOT_ALLOWED
 
         path = os.path.abspath(self.path)
         if self.config.whitelist_exact.get(path):
