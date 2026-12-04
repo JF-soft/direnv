@@ -1,16 +1,13 @@
 from __future__ import annotations
 
 from ..core.authorization import (
-    ALLOWED,
     ALLOW_STATUS_NUMBER,
     DENIED,
-    NOT_ALLOWED,
     NOT_ALLOWED_MESSAGE,
-    find_rc,
 )
 from ..core.configuration import Config
-from ..core.errors import CheckFailed, DirenvError
-from ..core.logging import log_debug, log_error, log_status
+from ..core.errors import DirenvError
+from ..core.logging import log_error, log_status
 import os
 
 

@@ -553,3 +553,7 @@ stays under observation at every step.
   extra package import. It does not breach any gate. The clone-only change
   bumps `pkgrel` from 10 to 11 in both PKGBUILDs; the tarball checksum is
   unchanged because the packed files and their commit mtime did not change.
+- An import cleanup removed 129 unused imports and made `Config` lazy.
+  `import direnv.main` dropped from ~13.4 ms to ~8.9 ms cumulative on MSYS2,
+  while export medians stayed in the same range, so the small layout delta is
+  not explained by eager imports. `ruff check --select F401 lib` is clean.

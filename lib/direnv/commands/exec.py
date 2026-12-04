@@ -1,23 +1,14 @@
 from __future__ import annotations
 
 from ..core.configuration import Config
-from ..core.errors import CheckFailed, DirenvError
+from ..core.errors import DirenvError
 from ..core.environment import (
-    EnvDiff,
-    build_env_diff,
     clean_context,
-    env_is_true,
-    gzenv_marshal,
-    gzenv_unmarshal,
     to_go_env,
 )
 from ..core.paths import (
-    file_exists,
-    file_hash,
     find_env_up,
-    is_executable,
     look_path,
-    path_hash,
 )
 import os
 import stat

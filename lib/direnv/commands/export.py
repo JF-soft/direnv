@@ -3,40 +3,21 @@ from __future__ import annotations
 from ..core.errors import CheckFailed, DirenvError
 from ..core.configuration import Config
 from ..core.constants import (
-    CLEAR_COLOR,
-    DEFAULT_LOG_FORMAT,
-    DIRENV_BASH,
-    DIRENV_CONFIG,
-    DIRENV_DEBUG,
     DIRENV_DIFF,
-    DIRENV_DIR,
     DIRENV_DISABLE,
-    DIRENV_DUMP_FILE_PATH,
-    DIRENV_FILE,
-    DIRENV_LOG_FORMAT,
     DIRENV_REQUIRED,
-    DIRENV_WATCHES,
-    ERROR_COLOR,
 )
 from ..core.environment import (
     EnvDiff,
     build_env_diff,
     clean_context,
     env_is_true,
-    gzenv_marshal,
-    gzenv_unmarshal,
-    to_go_env,
 )
-from ..shells.registry import detect_shell, get_shell, supported_shell_list
+from ..shells.registry import detect_shell
 from ..core.paths import (
-    file_exists,
-    file_hash,
     find_env_up,
-    is_executable,
-    look_path,
-    path_hash,
 )
-from ..core.logging import log_debug, log_error, log_status
+from ..core.logging import log_debug, log_status
 import sys
 
 

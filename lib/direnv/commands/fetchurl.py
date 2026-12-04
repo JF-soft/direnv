@@ -1,14 +1,9 @@
 from __future__ import annotations
 
 from ..core.configuration import Config
-from ..core.errors import CheckFailed, DirenvError
+from ..core.errors import DirenvError
 from ..core.paths import (
     file_exists,
-    file_hash,
-    find_env_up,
-    is_executable,
-    look_path,
-    path_hash,
 )
 import os
 import sys

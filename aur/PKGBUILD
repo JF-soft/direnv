@@ -16,7 +16,7 @@ conflicts=('direnv')
 # the sha256 below). When upstream publishes a new stable release, bump
 # pkgver/VERSION; for clone-only changes, bump pkgrel.
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver-$pkgrel/$pkgname-$pkgver.tar.gz")
-sha256sums=('f5a672b31fbdf5afd796e1dea445cfc54ed36cb97c3ec11902ae94d8bccb0b84')
+sha256sums=('321dbfa30b9dcb33fa23122353c51b8349316a2f033f6c65817cb32afc520055')
 
 prepare() {
   # makepkg extracts the release tarball automatically; nothing to patch.

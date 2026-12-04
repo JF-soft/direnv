@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from ..core.configuration import Config
-from ..core.errors import CheckFailed, DirenvError
-from ..runtime.bash import bash_escape, stdlib_file, stdlib_text
-from ..shells.registry import detect_shell, get_shell, supported_shell_list
+from ..core.errors import DirenvError
+from ..runtime.bash import bash_escape, stdlib_text
+from ..shells.registry import detect_shell
 import sys
 
 

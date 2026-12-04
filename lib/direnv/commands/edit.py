@@ -13,23 +13,13 @@ EDITORS = [
 from ..core.errors import CheckFailed, DirenvError
 from ..core.configuration import Config
 from ..core.watches import FileTimes
-from ..runtime.bash import bash_escape, stdlib_file, stdlib_text
+from ..runtime.bash import bash_escape
 from ..core.authorization import (
-    ALLOWED,
-    ALLOW_STATUS_NUMBER,
-    DENIED,
-    NOT_ALLOWED,
-    NOT_ALLOWED_MESSAGE,
     find_rc,
 )
-from ..core.logging import log_debug, log_error, log_status
+from ..core.logging import log_error
 from ..core.paths import (
-    file_exists,
-    file_hash,
-    find_env_up,
-    is_executable,
     look_path,
-    path_hash,
 )
 import os
 

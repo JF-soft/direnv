@@ -19,9 +19,7 @@
 from __future__ import annotations
 
 import os
-import stat
 import sys
-import time
 from importlib import import_module
 
 VERSION = "2.38.2"
@@ -32,70 +30,10 @@ _here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _here not in sys.path:
     sys.path.insert(0, _here)
 
-from direnv.core.authorization import (
-    ALLOWED,
-    ALLOW_STATUS_NUMBER,
-    DENIED,
-    NOT_ALLOWED,
-    NOT_ALLOWED_MESSAGE,
-    RC,
-    find_rc,
-)
-from direnv.core.configuration import Config
-from direnv.core.constants import (
-    CLEAR_COLOR,
-    DEFAULT_LOG_FORMAT,
-    DIRENV_BASH,
-    DIRENV_CONFIG,
-    DIRENV_DEBUG,
-    DIRENV_DIFF,
-    DIRENV_DIR,
-    DIRENV_DISABLE,
-    DIRENV_DUMP_FILE_PATH,
-    DIRENV_FILE,
-    DIRENV_LOG_FORMAT,
-    DIRENV_REQUIRED,
-    DIRENV_WATCHES,
-    ERROR_COLOR,
-)
-from direnv.core.environment import (
-    IGNORED_KEYS,
-    EnvDiff,
-    build_env_diff,
-    clean_context,
-    env_is_true,
-    gzenv_marshal,
-    gzenv_unmarshal,
-    ignored_env,
-    load_env_diff,
-    to_go_env,
-)
+from direnv.core.constants import CLEAR_COLOR, ERROR_COLOR
 from direnv.core.errors import CheckFailed, DirenvError
-from direnv.core.logging import (
-    log_debug,
-    log_error,
-    log_msg,
-    log_status,
-    setup_logging,
-)
-from direnv.core.paths import (
-    each_dir,
-    file_exists,
-    file_hash,
-    find_env_up,
-    find_up,
-    is_executable,
-    look_path,
-    parse_duration,
-    path_hash,
-    touch,
-    xdg_cache_dir,
-    xdg_config_dir,
-    xdg_data_dir,
-)
-from direnv.core.watches import FileTime, FileTimes, get_latest_stat
-from direnv.runtime.bash import bash_escape, stdlib_file, stdlib_text
-from direnv.shells.registry import detect_shell, get_shell, supported_shell_list
+from direnv.core.logging import setup_logging
+from direnv.shells.registry import get_shell, supported_shell_list
 
 # Compatibility names for callers that access an adapter through the module.
 # Resolved on first attribute access so startup does not import every shell.
@@ -115,11 +53,40 @@ _LAZY_SHELLS = {
     "XONSH": "xonsh",
 }
 
+# Names that used to live in the single module, still exposed for callers and
+# tests. Each entry is (module, attribute), resolved on first access only.
+_LAZY_EXPORTS = {
+    "DIRENV_DIFF": ("direnv.core.constants", "DIRENV_DIFF"),
+    "DIRENV_DIR": ("direnv.core.constants", "DIRENV_DIR"),
+    "DIRENV_FILE": ("direnv.core.constants", "DIRENV_FILE"),
+    "DIRENV_WATCHES": ("direnv.core.constants", "DIRENV_WATCHES"),
+    "DIRENV_DUMP_FILE_PATH": ("direnv.core.constants", "DIRENV_DUMP_FILE_PATH"),
+    "DirenvError": ("direnv.core.errors", "DirenvError"),
+    "CheckFailed": ("direnv.core.errors", "CheckFailed"),
+    "build_env_diff": ("direnv.core.environment", "build_env_diff"),
+    "clean_context": ("direnv.core.environment", "clean_context"),
+    "gzenv_marshal": ("direnv.core.environment", "gzenv_marshal"),
+    "gzenv_unmarshal": ("direnv.core.environment", "gzenv_unmarshal"),
+    "load_env_diff": ("direnv.core.environment", "load_env_diff"),
+    "EnvDiff": ("direnv.core.environment", "EnvDiff"),
+    "FileTime": ("direnv.core.watches", "FileTime"),
+    "FileTimes": ("direnv.core.watches", "FileTimes"),
+    "file_hash": ("direnv.core.paths", "file_hash"),
+    "path_hash": ("direnv.core.paths", "path_hash"),
+    "parse_duration": ("direnv.core.paths", "parse_duration"),
+    "bash_escape": ("direnv.runtime.bash", "bash_escape"),
+    "stdlib_text": ("direnv.runtime.bash", "stdlib_text"),
+    "Config": ("direnv.core.configuration", "Config"),
+}
+
 
 def __getattr__(name: str):
     target = _LAZY_SHELLS.get(name)
     if target is not None:
         return get_shell(target)
+    export = _LAZY_EXPORTS.get(name)
+    if export is not None:
+        return getattr(import_module(export[0]), export[1])
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
@@ -456,7 +423,11 @@ def dispatch(env: dict[str, str], argv: list[str]) -> None:
         return
 
     module_name, func_name = _ACTION_MODULES[action]
-    config = Config(env) if action in _CONFIG_ACTIONS else None
+    config = None
+    if action in _CONFIG_ACTIONS:
+        from direnv.core.configuration import Config
+
+        config = Config(env)
     func = getattr(import_module(module_name), func_name)
     if config is None:
         func(env, args)

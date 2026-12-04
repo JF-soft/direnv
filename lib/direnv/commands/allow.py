@@ -2,38 +2,16 @@ from __future__ import annotations
 
 from ..core.configuration import Config
 from ..core.constants import (
-    CLEAR_COLOR,
-    DEFAULT_LOG_FORMAT,
-    DIRENV_BASH,
-    DIRENV_CONFIG,
-    DIRENV_DEBUG,
-    DIRENV_DIFF,
-    DIRENV_DIR,
-    DIRENV_DISABLE,
-    DIRENV_DUMP_FILE_PATH,
-    DIRENV_FILE,
-    DIRENV_LOG_FORMAT,
     DIRENV_REQUIRED,
-    DIRENV_WATCHES,
-    ERROR_COLOR,
 )
-from ..core.errors import CheckFailed, DirenvError
-from ..runtime.bash import bash_escape, stdlib_file, stdlib_text
-from ..shells.registry import detect_shell, get_shell, supported_shell_list
+from ..core.errors import DirenvError
+from ..runtime.bash import bash_escape
+from ..shells.registry import detect_shell
 from ..core.paths import (
-    file_exists,
     file_hash,
-    find_env_up,
-    is_executable,
-    look_path,
     path_hash,
 )
 from ..core.authorization import (
-    ALLOWED,
-    ALLOW_STATUS_NUMBER,
-    DENIED,
-    NOT_ALLOWED,
-    NOT_ALLOWED_MESSAGE,
     find_rc,
 )
 import os

@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from .dotenv_parser import dotenv_parse
 
-from ..core.errors import CheckFailed, DirenvError
-from ..shells.registry import detect_shell, get_shell, supported_shell_list
+from ..core.errors import DirenvError
+from ..shells.registry import detect_shell, get_shell
 import os
 
 

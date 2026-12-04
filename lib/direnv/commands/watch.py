@@ -1,24 +1,11 @@
 from __future__ import annotations
 
 from ..core.constants import (
-    CLEAR_COLOR,
-    DEFAULT_LOG_FORMAT,
-    DIRENV_BASH,
-    DIRENV_CONFIG,
-    DIRENV_DEBUG,
-    DIRENV_DIFF,
-    DIRENV_DIR,
-    DIRENV_DISABLE,
-    DIRENV_DUMP_FILE_PATH,
-    DIRENV_FILE,
-    DIRENV_LOG_FORMAT,
-    DIRENV_REQUIRED,
     DIRENV_WATCHES,
-    ERROR_COLOR,
 )
-from ..core.errors import CheckFailed, DirenvError
+from ..core.errors import DirenvError
 from ..core.watches import FileTimes
-from ..shells.registry import detect_shell, get_shell, supported_shell_list
+from ..shells.registry import detect_shell
 import os
 import stat
 import sys
