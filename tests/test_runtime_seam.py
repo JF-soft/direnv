@@ -17,6 +17,7 @@ from pathlib import Path
 from test_direnv import direnv_module as dm
 
 from direnv.commands.export import cmd_export
+from direnv.core.authorization import RC
 
 
 class FakeRuntime:
@@ -56,7 +57,12 @@ class RuntimeSeamTest(unittest.TestCase):
         os.chdir(self.project)
         self.addCleanup(os.chdir, previous_cwd)
 
+    def allow(self) -> None:
+        config = dm.Config(self.env)
+        RC.from_path(str(self.project / ".envrc"), config).allow()
+
     def test_export_runs_through_the_injected_runtime(self) -> None:
+        self.allow()
         config = dm.Config(self.env)
         fake = FakeRuntime()
         config.runtime = fake
@@ -69,6 +75,30 @@ class RuntimeSeamTest(unittest.TestCase):
         self.assertEqual(fake.calls[0][0], str(self.project / ".envrc"))
         self.assertIn("FROM_FAKE_RUNTIME", out.getvalue())
         self.assertNotIn("REAL_BASH", out.getvalue())
+
+    def test_not_allowed_rc_is_decided_by_the_core(self) -> None:
+        config = dm.Config(self.env)
+        fake = FakeRuntime()
+        config.runtime = fake
+
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(dm.DirenvError) as raised:
+                cmd_export(dict(self.env), ["export", "bash"], config)
+
+        self.assertEqual(fake.calls, [])
+        self.assertIn("blocked", str(raised.exception))
+
+    def test_denied_rc_is_decided_by_the_core(self) -> None:
+        rc = RC.from_path(str(self.project / ".envrc"), dm.Config(self.env))
+        rc.deny()
+        config = dm.Config(self.env)
+        fake = FakeRuntime()
+        config.runtime = fake
+
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            cmd_export(dict(self.env), ["export", "bash"], config)
+
+        self.assertEqual(fake.calls, [])
 
     def test_default_runtime_is_bash(self) -> None:
         config = dm.Config(self.env)

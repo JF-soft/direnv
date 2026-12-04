@@ -4,6 +4,13 @@ from __future__ import annotations
 
 import os
 
+from .constants import (
+    DIRENV_DIFF,
+    DIRENV_DIR,
+    DIRENV_FILE,
+    DIRENV_WATCHES,
+)
+from .environment import build_env_diff
 from .errors import DirenvError
 from .paths import file_hash, find_env_up, path_hash, touch
 from .watches import FileTimes
@@ -78,15 +85,37 @@ class RC:
     def touch(self) -> None:
         touch(self.path)
 
+    def record_context(self, previous_env: dict[str, str], new_env: dict[str, str]) -> None:
+        """Record the RC context and diff in the resulting environment.
+
+        Watches are not touched here: evaluation may have added files to the
+        registry, and that result must survive into the diff.
+        """
+        new_env[DIRENV_DIR] = "-" + os.path.dirname(self.path)
+        new_env[DIRENV_FILE] = self.path
+        new_env[DIRENV_DIFF] = build_env_diff(previous_env, new_env).serialize()
+
     def load(self, previous_env: dict[str, str]):
         """Load the RC and return (environment, error).
 
-        Like direnv, if execution fails the partial environment is returned
-        with the context already recorded, so the caller can emit a diff and
-        avoid retrying on every prompt. Evaluation goes through the runtime
+        Authorization is decided here, before evaluation. Like direnv, if
+        execution fails the partial environment is returned with the context
+        already recorded, so the caller can emit a diff and avoid retrying on
+        every prompt. An authorized RC is evaluated through the runtime
         contract selected by the core; the core does not know which
         interpreter is used.
         """
+        status = self.allowed()
+        if status == DENIED:
+            new_env = dict(previous_env)
+            new_env[DIRENV_WATCHES] = self.times.marshal()
+            self.record_context(previous_env, new_env)
+            return new_env, None
+        if status == NOT_ALLOWED:
+            new_env = dict(previous_env)
+            new_env[DIRENV_WATCHES] = self.times.marshal()
+            self.record_context(previous_env, new_env)
+            return new_env, DirenvError(NOT_ALLOWED_MESSAGE % self.path)
         return self.config.runtime.load(self, previous_env)
 
 

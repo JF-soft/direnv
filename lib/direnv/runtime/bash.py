@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import os
 
-from ..core.authorization import DENIED, NOT_ALLOWED, NOT_ALLOWED_MESSAGE
-from ..core.constants import DIRENV_DIFF, DIRENV_DIR, DIRENV_FILE, DIRENV_WATCHES
-from ..core.environment import build_env_diff, to_go_env
+from ..core.constants import DIRENV_WATCHES
+from ..core.environment import to_go_env
 from ..core.errors import DirenvError
 
 # lib/direnv/runtime/bash.py -> lib/, the directory of the public entry point.
@@ -187,13 +186,6 @@ class BashRuntime:
         stdlib_is_temp = False
 
         try:
-            status = rc.allowed()
-            if status == NOT_ALLOWED:
-                err = DirenvError(NOT_ALLOWED_MESSAGE % rc.path)
-                return new_env, err
-            if status == DENIED:
-                return new_env, None
-
             import json
             import subprocess
 
@@ -249,7 +241,5 @@ class BashRuntime:
                     os.unlink(stdlib_path)
                 except OSError:
                     pass
-            # Record the context even if loading was denied or failed.
-            new_env[DIRENV_DIR] = "-" + os.path.dirname(rc.path)
-            new_env[DIRENV_FILE] = rc.path
-            new_env[DIRENV_DIFF] = build_env_diff(previous_env, new_env).serialize()
+            # Record the context even if evaluation failed.
+            rc.record_context(previous_env, new_env)
