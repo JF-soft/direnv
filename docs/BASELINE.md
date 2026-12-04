@@ -429,6 +429,47 @@ load it is within noise (415 vs B 415). The first `cd` is not measurably
 slower than a warm load; "first cd" means the first one after starting
 xonsh, with the stdlib cache already warm.
 
+### Runtime serialization prototype on Omarchy (#59)
+
+Measured 2026-12-04 with `tools/benchmark.sh -n 20`, back to back on the same
+machine and with the same scratch layout; no run was discarded. The baseline is
+the installed `direnv` 2.38.2-14 (`/usr/bin/direnv`), byte-identical to `main`
+at `3fb78c7`: `bin/direnv`, `lib/direnv/main.py` and `stdlib.sh` were verified
+by sha256. The prototype is `proto-watch-protocol` at `3f30f73`, which replaces
+the `direnv watch` and `direnv dump json` subprocesses with file channels and
+uses `#!/usr/bin/python3 -S` plus fixed cache paths. POSIX was measured with
+`DIRENV_RUNTIME=posix DIRENV_POSIX_SH=/usr/bin/dash`.
+
+Environment:
+
+- Omarchy / Arch Linux, kernel 7.2.15-4-omarchy, x86_64
+- Python 3.14.8 (`/usr/bin/python3`)
+- GNU bash 5.3.20(1)-release
+- Dash 0.5.13.4-1 (`/usr/bin/dash`)
+- xonsh 0.24.2 installed, but the xonsh hook was not part of this comparison
+
+Values are `min / median / max` in milliseconds; the median is the lower
+middle value of an even run series.
+
+| Scenario | baseline bash | baseline posix | prototype bash | prototype posix |
+| --- | ---: | ---: | ---: | ---: |
+| `version` (floor) | 11 / 11 / 11 | 11 / 11 / 12 | 8 / 8 / 11 | 8 / 8 / 8 |
+| A: no `.envrc`, no state | 18 / 19 / 19 | 18 / 18 / 19 | 13 / 13 / 16 | 13 / 13 / 14 |
+| B: authorized `.envrc`, first load | 101 / 102 / 104 | 96 / 97 / 99 | 48 / 49 / 53 | 46 / 46 / 47 |
+| C: unauthorized `.envrc` | 24 / 25 / 25 | 24 / 25 / 25 | 19 / 20 / 20 | 19 / 19 / 20 |
+| D: unchanged `.envrc`, state loaded | 23 / 25 / 25 | 24 / 24 / 25 | 19 / 19 / 20 | 19 / 19 / 20 |
+| D2: inherited `.envrc` from a subdirectory | 24 / 24 / 26 | 23 / 24 / 25 | 19 / 19 / 20 | 19 / 19 / 20 |
+| E: unload | 24 / 24 / 26 | 25 / 25 / 25 | 19 / 19 / 20 | 19 / 20 / 20 |
+
+Verdict: **proceed with the protocol, but do not tag a release from this
+prototype.** No scenario regressed in either runtime. On the median, the first
+load falls from 102 to 49 ms with Bash (-52%) and from 97 to 46 ms with POSIX
+(-53%); the floor falls from 11 to 8 ms and the other scenarios from 23-25 to
+19-20 ms. A, D, D2 and E remain well under the 250 ms target and B under the
+1 s target. The 91 project tests pass on the prototype. The prototype is a
+throwaway branch, so the final implementation (#57, #58) must be measured
+again with the same method before the release decision (#60).
+
 ## Known differences
 
 - The upstream suite is not modified: `tests/upstream/test` is a verbatim copy
