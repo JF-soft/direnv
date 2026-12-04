@@ -78,3 +78,37 @@ class PosixRuntimeTest(unittest.TestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("POSIX_VAR", result.stdout)
+
+    def test_stdlib_subset_round_trip(self) -> None:
+        (self.project / "bin").mkdir()
+        (self.project / "child.envrc").write_text(
+            "export SOURCED_VAR=sourced-ok\n", encoding="utf-8"
+        )
+        (self.project / ".env").write_text("export DOTENV_VAR=dotenv-ok\n", encoding="utf-8")
+        (self.project / ".envrc").write_text(
+            "watch_file child.envrc\n"
+            "source_env child.envrc\n"
+            "source_up_if_exists\n"
+            "dotenv\n"
+            "PATH_add bin\n"
+            "export RESULT=$SOURCED_VAR:$DOTENV_VAR\n",
+            encoding="utf-8",
+        )
+        self.allow()
+
+        result = self.run_direnv("export", "json")
+
+        data = json.loads(result.stdout)
+        self.assertEqual(data.get("SOURCED_VAR"), "sourced-ok")
+        self.assertEqual(data.get("DOTENV_VAR"), "dotenv-ok")
+        self.assertEqual(data.get("RESULT"), "sourced-ok:dotenv-ok")
+        self.assertIn("bin", data.get("PATH", ""))
+
+    def test_excluded_helper_fails_clearly(self) -> None:
+        (self.project / ".envrc").write_text("expand_path foo\n", encoding="utf-8")
+        self.allow()
+
+        result = self.run_direnv("export", "json", check=False)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("expand_path", result.stderr)
