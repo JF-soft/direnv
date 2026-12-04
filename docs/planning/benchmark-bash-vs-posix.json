@@ -1,0 +1,39 @@
+{
+  "title": "Bash vs POSIX: median execution latency",
+  "subtitle": "20 runs per measurement; same checkout and method for each platform pair (2026-12-04)",
+  "scenarios": ["version", "A", "B", "C", "D", "D2", "E"],
+  "platforms": [
+    {
+      "name": "MSYS2 msys",
+      "scenarios": ["version", "A", "B", "C", "D", "D2", "E"],
+      "series": [
+        {
+          "label": "bash",
+          "color": "#1f4e79",
+          "values": [64, 89, 631, 117, 114, 117, 116]
+        },
+        {
+          "label": "posix",
+          "color": "#e07b39",
+          "values": [67, 93, 283, 120, 114, 119, 117]
+        }
+      ]
+    },
+    {
+      "name": "WSL2 Arch Linux (native filesystem)",
+      "scenarios": ["version", "A", "B", "C", "D", "D2", "E"],
+      "series": [
+        {
+          "label": "bash",
+          "color": "#1f4e79",
+          "values": [13, 20, 126, 29, 29, 28, 29]
+        },
+        {
+          "label": "posix",
+          "color": "#e07b39",
+          "values": [14, 20, 66, 28, 29, 28, 28]
+        }
+      ]
+    }
+  ]
+}
