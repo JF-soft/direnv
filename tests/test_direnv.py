@@ -756,9 +756,7 @@ class VimShellTest(unittest.TestCase):
         # the Vim string that setenv exports as a real LF), and a
         # backslash is doubled.
         self.assertEqual(
-            self.shell.export(
-                {"FOO": "it's", "BAR": "a\nb", "DQ": 'a"b', "BS": "a\\b"}
-            ),
+            self.shell.export({"FOO": "it's", "BAR": "a\nb", "DQ": 'a"b', "BS": "a\\b"}),
             'call setenv("FOO","it\'s")\n'
             'call setenv("BAR","a\\nb")\n'
             'call setenv("DQ","a\\"b")\n'
