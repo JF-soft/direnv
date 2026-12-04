@@ -1,0 +1,75 @@
+"""The core reaches the evaluator through the Runtime contract.
+
+This keeps the Phase 0 seam demonstrable: an evaluator that satisfies the
+contract can be injected without changing the export path, and the default
+is still the traditional Bash runtime.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from test_direnv import direnv_module as dm
+
+from direnv.commands.export import cmd_export
+
+
+class FakeRuntime:
+    """Minimal evaluator that records its call and returns a marked env."""
+
+    identifier = "fake"
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, dict[str, str]]] = []
+
+    def load(self, rc, previous_env: dict[str, str]):
+        self.calls.append((rc.path, dict(previous_env)))
+        result = dict(previous_env)
+        result["FROM_FAKE_RUNTIME"] = "yes"
+        return result, None
+
+
+class RuntimeSeamTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory(prefix="direnv-seam-test-")
+        self.addCleanup(self.temp.cleanup)
+        self.base = Path(self.temp.name)
+        self.project = self.base / "project"
+        self.project.mkdir()
+        (self.project / ".envrc").write_text("export REAL_BASH=never\n", encoding="utf-8")
+        self.env = {
+            "PATH": os.environ.get("PATH", ""),
+            "HOME": str(self.base / "home"),
+            "XDG_CONFIG_HOME": str(self.base / "config"),
+            "XDG_DATA_HOME": str(self.base / "data"),
+            "XDG_CACHE_HOME": str(self.base / "cache"),
+            "TERM": "dumb",
+            "LANG": "C.UTF-8",
+        }
+        (self.base / "home").mkdir()
+        previous_cwd = os.getcwd()
+        os.chdir(self.project)
+        self.addCleanup(os.chdir, previous_cwd)
+
+    def test_export_runs_through_the_injected_runtime(self) -> None:
+        config = dm.Config(self.env)
+        fake = FakeRuntime()
+        config.runtime = fake
+
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            cmd_export(dict(self.env), ["export", "bash"], config)
+
+        self.assertEqual(len(fake.calls), 1)
+        self.assertEqual(fake.calls[0][0], str(self.project / ".envrc"))
+        self.assertIn("FROM_FAKE_RUNTIME", out.getvalue())
+        self.assertNotIn("REAL_BASH", out.getvalue())
+
+    def test_default_runtime_is_bash(self) -> None:
+        config = dm.Config(self.env)
+        self.assertEqual(config.runtime.identifier, "bash")

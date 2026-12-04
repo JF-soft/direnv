@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
+from typing import TYPE_CHECKING
 
 from .authorization import RC, find_rc
 from .constants import (
@@ -19,6 +20,9 @@ from .environment import load_env_diff
 from .errors import DirenvError
 from .logging import log_debug, log_error
 from .paths import look_path, parse_duration, xdg_cache_dir, xdg_config_dir, xdg_data_dir
+
+if TYPE_CHECKING:
+    from ..runtime.interface import Runtime
 
 
 def self_path() -> str:
@@ -51,6 +55,7 @@ class Config:
         self.strict_env = False
         self.load_dotenv = False
         self._bash_path = ""
+        self._runtime: Runtime | None = None
         self._path_env = env.get("PATH", "")
         self.rc_file = env.get(DIRENV_FILE, "")
         self.whitelist_prefix: list[str] = []
@@ -91,6 +96,20 @@ class Config:
             if not self._bash_path:
                 raise DirenvError("can't find bash")
         return self._bash_path
+
+    @property
+    def runtime(self) -> Runtime:
+        """Resolve the evaluator through the runtime contract on first use."""
+        if self._runtime is None:
+            from direnv.runtime.registry import default_runtime
+
+            self._runtime = default_runtime()
+        return self._runtime
+
+    @runtime.setter
+    def runtime(self, value: Runtime) -> None:
+        """Allow a caller to supply an evaluator that satisfies the contract."""
+        self._runtime = value
 
     def _load_toml(self) -> None:
         try:

@@ -84,11 +84,10 @@ class RC:
         Like direnv, if execution fails the partial environment is returned
         with the context already recorded, so the caller can emit a diff and
         avoid retrying on every prompt. Evaluation goes through the runtime
-        contract; the core does not know which interpreter is used.
+        contract selected by the core; the core does not know which
+        interpreter is used.
         """
-        from direnv.runtime.bash import BashRuntime
-
-        return BashRuntime().load(self, previous_env)
+        return self.config.runtime.load(self, previous_env)
 
 
 def find_rc(wd: str, config: "Config") -> "RC | None":
