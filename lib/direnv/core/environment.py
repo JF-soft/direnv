@@ -69,6 +69,8 @@ IGNORED_KEYS = {
     DIRENV_BASH,
     DIRENV_POSIX_SH,
     DIRENV_RUNTIME,
+    # PROTOTYPE (proto-watch-protocol): internal channel, not exported state.
+    "DIRENV_PROTO_WATCH_FILE",
     "DIRENV_IN_ENVRC",
     "COMP_WORDBREAKS",
     "PS1",

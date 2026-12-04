@@ -6,9 +6,10 @@ import os
 import shlex
 from typing import TYPE_CHECKING
 
-from ..core.constants import DIRENV_EXE_PATH
+from ..core.constants import DIRENV_EXE_PATH, DIRENV_WATCHES
 from ..core.environment import to_go_env
 from ..core.errors import DirenvError
+from ..core.watches import FileTimes
 from .dump import read_dump
 from .stdlib import stdlib_file, stdlib_text
 
@@ -42,6 +43,14 @@ class PosixRuntime:
         stdlib_path: str | None = None
         stdlib_is_temp = False
 
+        # PROTOTYPE (proto-watch-protocol): the POSIX stdlib appends watch
+        # paths here instead of spawning a Python process per watch_file call.
+        import tempfile
+
+        watch_fd, watch_path = tempfile.mkstemp(prefix="direnv-proto-watch-")
+        os.close(watch_fd)
+        new_env["DIRENV_PROTO_WATCH_FILE"] = watch_path
+
         try:
             import subprocess
 
@@ -68,6 +77,15 @@ class PosixRuntime:
 
             parsed, parse_error = read_dump(proc)
             return_code = proc.wait()
+
+            # PROTOTYPE: feed the collected paths into the core watch registry.
+            with open(watch_path, "rb") as pending:
+                data = pending.read()
+            for raw_path in data.split(b"\0"):
+                if raw_path:
+                    rc.times.update(raw_path.decode("utf-8", "surrogateescape"))
+            new_env[DIRENV_WATCHES] = rc.times.marshal()
+
             if return_code == 0:
                 if parsed is not None:
                     new_env = parsed
@@ -75,8 +93,20 @@ class PosixRuntime:
                     err = parse_error
             else:
                 err = DirenvError(f"failed to load {rc.path} (exit code {return_code})")
+
+            # PROTOTYPE: preserve watches from commands still using the
+            # original protocol, such as watch-dir.
+            if parsed is not None and parsed.get(DIRENV_WATCHES):
+                dumped = FileTimes.unmarshal(parsed[DIRENV_WATCHES])
+                for item in dumped.list:
+                    rc.times.new_time(item.path, item.modtime, item.exists)
+            new_env[DIRENV_WATCHES] = rc.times.marshal()
             return new_env, err
         finally:
+            try:
+                os.unlink(watch_path)
+            except OSError:
+                pass
             if stdlib_path is not None and stdlib_is_temp:
                 try:
                     os.unlink(stdlib_path)

@@ -44,9 +44,17 @@ __direnv_absolute() {
   esac
 }
 
+# PROTOTYPE (proto-watch-protocol): append paths to a core-provided file
+# instead of spawning a Python process per watch_file call.
+__direnv_watch_append() {
+  [ -n "${DIRENV_PROTO_WATCH_FILE:-}" ] || return 1
+  for __direnv_watch_path do
+    printf '%s\000' "$__direnv_watch_path" >>"$DIRENV_PROTO_WATCH_FILE" || return 1
+  done
+}
+
 watch_file() {
-  __direnv_watch_out=$("$direnv" watch posix "$@") || return $?
-  eval "$__direnv_watch_out"
+  __direnv_watch_append "$@"
 }
 
 watch_dir() {
