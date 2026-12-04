@@ -175,6 +175,32 @@ The generated hook runs `direnv export json`, applies the diff to `XSH.env`
 xonsh does not sync `XSH.env` into `os.environ`, and that state
 (`DIRENV_DIFF`, `DIRENV_WATCHES`, ...) is what keeps unload/reload working.
 
+### Nushell
+
+Nushell 0.104 or newer is supported without a dedicated `direnv hook nu`: the
+clone emits the same `export json` document that the upstream hook consumes.
+Add this to `config.nu`:
+
+```nu
+use std/config *
+
+$env.config.hooks.env_change.PWD = $env.config.hooks.env_change.PWD? | default []
+
+$env.config.hooks.env_change.PWD ++= [{||
+  if (which direnv | is-empty) {
+    return
+  }
+
+  direnv export json | from json | default {} | load-env
+  # A changed PATH becomes a string; convert it back to a list.
+  $env.PATH = do (env-conversions).path.from_string $env.PATH
+}]
+```
+
+The hook runs on directory changes and applies the diff through `load-env`.
+The snippet comes from upstream's `docs/hook.md`; there is no separate shell
+adapter to install or configure in the clone.
+
 ### PowerShell
 
 PowerShell 7.2 or newer is required. Add to your `$PROFILE`:
