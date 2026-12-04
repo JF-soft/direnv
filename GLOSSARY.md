@@ -47,6 +47,32 @@ The store into which a remote script is fetched under a name derived from its
 content, so it can be reused and verified.
 _Avoid_: CAS, cache
 
+## Runtime backends
+
+**POSIX runtime**:
+A **Runtime** that evaluates an **Envrc** with a POSIX `sh` interpreter rather
+than Bash. Its interpreter is an implementation detail of the **Runtime**, not
+a new **Shell adapter**.
+_Avoid_: dash runtime, sh runtime, POSIX shell adapter
+
+**POSIX stdlib**:
+The clone-owned **Stdlib** available while an **Envrc** is evaluated by the
+**POSIX runtime**. It is a separate implementation from the upstream
+**Stdlib**, joined only by the **Compatibility contract**.
+_Avoid_: POSIX library, sh stdlib
+
+**Compatibility contract**:
+The documented set of observable behaviours that each **Stdlib** must provide
+so an **Envrc** produces the same variables, **Watch** list and exit status
+under either **Runtime**.
+_Avoid_: parity, equivalence layer, feature matrix
+
+**Certified interpreter**:
+A POSIX `sh` implementation on which the **Compatibility contract** has been
+verified for the supported subset. Certification is per **Runtime** version,
+not a promise about arbitrary `sh` implementations.
+_Avoid_: supported shell, target shell
+
 ## Authorization and freshness
 
 **Authorization**:
