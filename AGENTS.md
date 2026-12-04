@@ -48,6 +48,8 @@ bin/direnv      # the launcher (executable, named `direnv`; tests invoke it by
 lib/direnv/     # the implementation package, with main.py as public entry
                 # point and core/, runtime/, shells/ and commands/ inside it
                 # (`python3 lib/direnv/main.py ...` runs it directly)
+stdlib_overlay.sh # clone-owned Bash overlay loaded after the verbatim stdlib.sh
+stdlib_posix.sh # clone-owned POSIX stdlib, joined by the Compatibility contract
 tests/          # project tests (unittest) and tests/upstream/test, a verbatim
                 # copy of the upstream acceptance suite
 man/            # man pages (direnv.1 adapted from upstream; stdlib/fetchurl copied)
@@ -104,7 +106,9 @@ Replicate direnv behavior unless a test requires otherwise:
   `DIRENV_WATCHES`, ...). Verify the exact names and formats against the tests
   and the real direnv, not from memory.
 - stdlib: reuse `stdlib.sh` from upstream without modifying it, and implement
-  the subcommands it calls.
+  the subcommands it calls. The Bash overlay is clone-owned and loaded after
+  the verbatim file; changing it changes the Bash Runtime identity and
+  invalidates its authorizations. It ships in the tarball and both packages.
 - Authorization: a `.envrc` (or `.env`) only runs if it was authorized with
   `allow`; if its content changes, it must be authorized again.
 

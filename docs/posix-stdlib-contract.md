@@ -29,7 +29,37 @@ Both runtimes must produce the same variables and exit status for:
 helpers are **undefined** in the POSIX Stdlib. An Envrc that calls one fails
 with a clear "not found" error. A silent no-op would not be compatible.
 
+## File-based evaluation protocol
+
+Both runtimes evaluate an authorized Envrc with a file channel provided by the
+core. The core creates two empty files in its cache directory and passes their
+paths to the evaluating shell as `DIRENV_WATCH_FILE` and `DIRENV_DUMP_FILE`.
+These are internal channel inputs: they are not part of the Diff and are not
+exported to the hook.
+
+- **Watch file.** `watch_file` appends each path as a NUL-delimited record.
+  `watch_dir` appends a record prefixed with `D:`; the core expands that
+  directory recursively and registers every file and directory beneath it.
+  Neither helper starts a `direnv` process. A Watch produced by a helper that
+  still uses the original protocol is merged from the dump's `DIRENV_WATCHES`
+  value before the single final Watch list is written.
+- **Dump file.** At exit the Bash runtime writes NUL-delimited `KEY=VALUE`
+  records with `compgen -e` and `printf`; the POSIX runtime writes the
+  `export -p` listing. The core parses both encodings in-process and does not
+  start a `direnv dump` process. The encoding is an internal choice of the
+  Runtime and is not part of this contract.
+- **Observable result.** For the same Envrc, both runtimes produce the same
+  variables, Watch list and exit status. Diagnostics go to stderr in both.
+
 ## Known limitations of the first slice
+
+- A key that is not a valid shell identifier (for example `ProgramFiles(x86)`)
+  cannot be represented by `export -p`. It is not changed by an Envrc, so the
+  core preserves it from the initial environment instead of dropping it. A
+  value containing NUL cannot be represented in the Bash watch or dump records.
+- Changing the Bash overlay or the POSIX Stdlib changes the Runtime identity
+  recorded in the Authorization. An Authorization from one Runtime is not
+  valid for the other; legacy allow files without an identity remain Bash-only.
 
 - Dotenv and watch scripts are emitted by the existing Bash export adapter.
   Values whose escaping needs Bash-only `$'...'` syntax are out of scope for
@@ -49,5 +79,7 @@ with a clear "not found" error. A silent no-op would not be compatible.
 
 The contract scenarios run from `python -m unittest discover tests`, once
 with the Bash runtime and once with the POSIX runtime, and compare the same
-observable values. `tools/posix-contract-check.sh` runs only that module for
-diagnosis against a chosen `DIRENV_POSIX_SH`.
+observable values. Alongside the supported-subset cases they cover multi-line
+values, keys that are not shell identifiers, recursive directory watches and
+the Runtime identity change caused by the overlay. `tools/posix-contract-check.sh`
+runs only that module for diagnosis against a chosen `DIRENV_POSIX_SH`.
