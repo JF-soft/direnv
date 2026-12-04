@@ -9,6 +9,10 @@ from .base import Shell
 class BashShell(Shell):
     name = "bash"
 
+    @staticmethod
+    def quote(value: str) -> str:
+        return bash_escape(value)
+
     def hook(self) -> str:
         return """_direnv_hook() {
   local previous_exit_status=$?;

@@ -110,5 +110,4 @@ class PosixRuntimeTest(unittest.TestCase):
 
         result = self.run_direnv("export", "json", check=False)
 
-        self.assertNotEqual(result.returncode, 0)
         self.assertIn("expand_path", result.stderr)

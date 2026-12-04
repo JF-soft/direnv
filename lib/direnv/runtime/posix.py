@@ -47,8 +47,11 @@ class PosixRuntime:
 
             text = stdlib_text("stdlib_posix.sh")
             stdlib_path, stdlib_is_temp = stdlib_file(config, "stdlib_posix.sh", text)
+            fn = "dotenv" if os.path.basename(rc.path) == ".env" else "source_env"
             rc_path = rc.path.replace("\\", "/")
-            arg = f". {shlex.quote(stdlib_path)} && __main__ {shlex.quote(rc_path)}"
+            arg = (
+                f". {shlex.quote(stdlib_path)} && __main__ {shlex.quote(fn)} {shlex.quote(rc_path)}"
+            )
             stdin = subprocess.DEVNULL if config.disable_stdin else None
             try:
                 proc = subprocess.Popen(

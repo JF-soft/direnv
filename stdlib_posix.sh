@@ -92,13 +92,11 @@ source_env() {
   if [ -f "./$__direnv_rcpath_base" ]; then
     log_status "loading $__direnv_rcpath"
     . "./$__direnv_rcpath_base"
-    __direnv_status=$?
   else
     log_status "referenced $__direnv_rcpath does not exist"
-    __direnv_status=1
   fi
+  # Like upstream, the final directory change decides the status.
   cd "$__direnv_oldpwd" || return 1
-  return "$__direnv_status"
 }
 
 source_env_if_exists() {
@@ -222,6 +220,66 @@ layout() {
   fi
 }
 
+env_vars_required() {
+  __direnv_ret=0
+  __direnv_environment=$(env)
+  for __direnv_var do
+    case $__direnv_environment in
+      *"$__direnv_var="*) ;;
+      *)
+        log_error "env var $__direnv_var is required but missing/empty"
+        __direnv_ret=1
+        continue
+        ;;
+    esac
+    eval "__direnv_value=\${$__direnv_var-}"
+    if [ -z "$__direnv_value" ]; then
+      log_error "env var $__direnv_var is required but missing/empty"
+      __direnv_ret=1
+    fi
+  done
+  return "$__direnv_ret"
+}
+
+require_allowed() {
+  watch_file "$@" || return $?
+  __direnv_out=$("$direnv" check-required posix "$PWD/.envrc" "$@") || return $?
+  eval "$__direnv_out"
+}
+
+PATH_rm() {
+  path_rm PATH "$@"
+}
+
+path_rm() {
+  __direnv_var=$1
+  shift
+  __direnv_rest=$(eval "printf '%s' \"\${$__direnv_var-}\"")
+  __direnv_result=
+  while [ -n "$__direnv_rest" ]; do
+    __direnv_entry=${__direnv_rest%%:*}
+    if [ "$__direnv_rest" = "$__direnv_entry" ]; then
+      __direnv_rest=
+    else
+      __direnv_rest=${__direnv_rest#*:}
+    fi
+    __direnv_discard=false
+    for __direnv_pattern do
+      case $__direnv_entry in
+        $__direnv_pattern) __direnv_discard=true; break ;;
+      esac
+    done
+    if [ "$__direnv_discard" = false ]; then
+      if [ -n "$__direnv_result" ]; then
+        __direnv_result=$__direnv_result:$__direnv_entry
+      else
+        __direnv_result=$__direnv_entry
+      fi
+    fi
+  done
+  export "$__direnv_var=$__direnv_result"
+}
+
 __main__() {
   # Reserve stdout for the environment dump and move diagnostics to stderr.
   exec 3>&1
@@ -246,5 +304,5 @@ __main__() {
     . "$HOME/.direnvrc" >&2
   fi
 
-  . "$1"
+  "$@"
 }
