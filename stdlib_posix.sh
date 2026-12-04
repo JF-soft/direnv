@@ -289,13 +289,13 @@ path_rm() {
 }
 
 __main__() {
-  # Reserve stdout for the environment dump and move diagnostics to stderr.
-  exec 3>&1
+  # PROTOTYPE: diagnostics to stderr; the environment goes to a file via the
+  # export -p builtin, so no Python process is needed at exit.
   exec 1>&2
 
   __direnv_dump_at_exit() {
     __direnv_ret=$?
-    "$direnv" dump json "" >&3
+    export -p >"$DIRENV_PROTO_DUMP_FILE"
     trap - 0
     exit "$__direnv_ret"
   }
