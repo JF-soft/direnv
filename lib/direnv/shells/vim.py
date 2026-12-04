@@ -24,11 +24,7 @@ class VimShell(Shell):
 
     @staticmethod
     def _escape(value: str) -> str:
-        value = (
-            value.replace("\\", "\\\\")
-            .replace('"', '\\"')
-            .replace("\n", "\\n")
-        )
+        value = value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
         return '"' + value + '"'
 
     def _export(self, key: str, value: str) -> str:
