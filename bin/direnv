@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """direnv entry point.
 
-A small launcher for the implementation module (lib/direnv_mod.py): the
+A small launcher for the implementation package (lib/direnv/main.py): the
 module is imported instead of run as a script, so Python reuses its
 precompiled bytecode in __pycache__ instead of compiling the full source on
 every start (see issue #22).
@@ -20,18 +20,17 @@ import sys
 _here = os.path.dirname(os.path.realpath(__file__))
 for _dir in (
     _here,
-    # checkout layout: bin/ -> ../lib
+    # checkout layout: bin/ -> ../lib, installed layout: /usr/bin -> /usr/lib
     os.path.join(_here, os.pardir, "lib"),
-    # installed layout: /usr/bin -> /usr/lib/direnv
-    os.path.join(_here, os.pardir, "lib", "direnv"),
 ):
-    if os.path.isfile(os.path.join(_dir, "direnv_mod.py")):
+    # Both layouts put the package at <dir>/direnv/, with main.py inside it.
+    if os.path.isfile(os.path.join(_dir, "direnv", "main.py")):
         sys.path.insert(0, _dir)
         break
 else:
-    sys.stderr.write("direnv: error cannot locate direnv_mod.py next to the launcher\n")
+    sys.stderr.write("direnv: error cannot locate the direnv package next to the launcher\n")
     sys.exit(1)
 
-import direnv_mod
+from direnv.main import main
 
-sys.exit(direnv_mod.main())
+sys.exit(main())

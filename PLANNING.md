@@ -26,7 +26,7 @@ further upstream defects are under report (upstream direnv/direnv#1676 and
 ### Core implementation
 
 - [x] Clone upstream direnv into `upstream/` as the reference and sync source.
-- [x] Implement the clone in Python (`lib/direnv_mod.py`, launched by
+- [x] Implement the clone in Python (`lib/direnv/main.py`, launched by
   `bin/direnv`) using only the standard library.
 - [x] Implement the direnv state protocol: `DIRENV_DIR`, `DIRENV_FILE`,
   `DIRENV_WATCHES`, `DIRENV_DIFF`, `DIRENV_REQUIRED`.
@@ -140,7 +140,7 @@ further upstream defects are under report (upstream direnv/direnv#1676 and
 - [x] Add `PKGBUILD` and verify that `makepkg` builds the package.
 - [x] Add the MSYS2 packaging in `msys2/PKGBUILD` for the `MSYSTEM=MSYS`
   environment (mirrors the AUR layout: `/usr/bin/direnv`,
-  `/usr/lib/direnv/direnv_mod.py` since 2.38.2-6,
+  `/usr/lib/direnv/main.py` since 2.38.2-6,
   `/usr/share/direnv/stdlib.sh`, man pages, tests).
 - [x] Add `LICENSE` and `BASELINE.md`.
 - [x] Release `v2.38.2-5` from a deterministic source tarball, with the
@@ -171,12 +171,12 @@ further upstream defects are under report (upstream direnv/direnv#1676 and
   to 24 ms and the first load from 196 to 128 ms; the full suite still
   passes. Recorded in `BASELINE.md`, "Benchmarks".
 - [x] #22 Avoid recompiling `bin/direnv` on every start: the implementation
-  moved to `lib/direnv_mod.py` and `bin/direnv` is a small launcher that
+  moved to `lib/direnv/main.py` and `bin/direnv` is a small launcher that
   imports it, so Python reuses the precompiled `.pyc` (`compileall` in both
   PKGBUILDs). The zipapp variant measured 2-4 ms slower at the floor and was
   rejected. On Omarchy the floor fell to 9 ms, scenario A to 9 ms, the first
   load to 75 ms and the other scenarios to ~18 ms; the xonsh `cd` latencies
-  fell accordingly. The project tests load `lib/direnv_mod.py`; the staged
+  fell accordingly. The project tests load `lib/direnv/main.py`; the staged
   install passes the project tests and the required upstream suites.
   Re-measured on MSYS2 in 2.38.2-7: the floor fell from 165 to 45 ms, the
   first load from 760 to 415 ms, and the xonsh `cd` from 780 to 415 ms.

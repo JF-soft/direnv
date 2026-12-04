@@ -1,7 +1,7 @@
 # Maintainer: JF-soft
 pkgname=direnv
 pkgver=2.38.2
-pkgrel=10
+pkgrel=11
 pkgdesc="Compatible direnv clone written in Python (standard library only)"
 arch=('any')
 url="https://github.com/JF-soft/direnv"
@@ -16,7 +16,7 @@ conflicts=('direnv')
 # the sha256 below). When upstream publishes a new stable release, bump
 # pkgver/VERSION; for clone-only changes, bump pkgrel.
 source=("$pkgname-$pkgver.tar.gz::$url/releases/download/v$pkgver-$pkgrel/$pkgname-$pkgver.tar.gz")
-sha256sums=('e7ca989b181909bc5fa3ae5fa25e8110df88ae8b05a2f766914044067fe70eaa')
+sha256sums=('61bd3524127b7ab03e2380f1bbc12a66b923006ea5a262c5639d1085e5f0507b')
 
 prepare() {
   # makepkg extracts the release tarball automatically; nothing to patch.
@@ -35,17 +35,22 @@ check() {
 package() {
   cd "$pkgname-$pkgver"
   install -Dm755 bin/direnv "$pkgdir/usr/bin/direnv"
-  install -Dm644 lib/direnv_mod.py "$pkgdir/usr/lib/direnv/direnv_mod.py"
+  mkdir -p "$pkgdir/usr/lib/direnv"
+  cp -a lib/direnv/. "$pkgdir/usr/lib/direnv/"
   install -Dm644 stdlib.sh "$pkgdir/usr/share/direnv/stdlib.sh"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   for page in man/*.1; do
     install -Dm644 "$page" "$pkgdir/usr/share/man/man1/$(basename "$page")"
   done
   # Precompile against the system python that will run direnv: the launcher
-  # imports direnv_mod, so the startup does not compile the source every
+  # imports direnv.main, so the startup does not compile the source every
   # time (issue #22). Run after the install lines so the .pyc records the
-  # installed file's mtime.
-  python3 -m compileall "$pkgdir/usr/lib/direnv"
+  # installed file's mtime. -s/-p record the installed path in the bytecode
+  # instead of the build directory, so makepkg does not warn about $pkgdir
+  # references; -f avoids reusing stale bytecode copied from a checkout.
+  python3 -m compileall -q -f \
+    -s "$pkgdir/usr/lib/direnv" -p /usr/lib/direnv \
+    "$pkgdir/usr/lib/direnv"
   install -dm755 "$pkgdir/usr/share/direnv/tests"
   install -m644 tests/*.py "$pkgdir/usr/share/direnv/tests/"
 }

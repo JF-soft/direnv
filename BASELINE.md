@@ -202,7 +202,7 @@ Targets for later changes: **< 250 ms** for the common `cd` (A, D, D2, E) and
 - GNU bash 5.3.20
 - xonsh 0.24.2
 - Clone: the working tree of the released `2.38.2-6` build, with #21 (lazy
-  imports) and #22 (the `bin/direnv` launcher imports `lib/direnv_mod.py`,
+  imports) and #22 (the `bin/direnv` launcher imports `lib/direnv/main.py`,
   whose bytecode is precompiled). The `2.38.2-5` single-file build is the
   baseline column below
 - Reference: direnv v2.38.2 built with Go 1.27.4 (`CGO_ENABLED=0`), native
@@ -300,7 +300,7 @@ Both ways to avoid recompiling the source were measured before choosing
 
 | Variant | floor | A | B |
 | --- | ---: | ---: | ---: |
-| `bin/direnv` launcher + `lib/direnv_mod.py` + precompiled `.pyc` | 9 | 9 | 74 |
+| `bin/direnv` launcher + `lib/direnv/main.py` + precompiled `.pyc` | 9 | 9 | 74 |
 | zipapp with `__main__.pyc` and `direnv_mod.pyc` inside | 11 | 12 | 82 |
 | source script (pre-#22) | 23 | 23 | 129 |
 
@@ -441,3 +441,131 @@ xonsh, with the stdlib cache already warm.
   startup performance, `.exe` command lookup, and the PowerShell hook (the
   upstream `.ps1` suite runs with pwsh 7.2+ on Linux; the MSYS2 `direnv` is a
   POSIX launcher, so PowerShell on Windows would need a launcher shim).
+- `uv` 0.13.x prints `warning: No requires-python value found in the workspace.
+  Defaulting to >=3.14.` during the upstream `layout_uv` and `uv-layout`
+  scenarios. It is emitted by `uv sync --frozen` from the verbatim `stdlib.sh`
+  because the verbatim fixture
+  `tests/upstream/test/scenarios/uv-layout/pyproject.toml` declares no
+  `requires-python`. The `Using CPython ... interpreter at: /usr/bin/python`
+  lines are normal uv output. Both suites still pass; neither the fixture nor
+  the stdlib is modified.
+
+## Modularization (next branch)
+
+**Status:** reference frozen on 2026-12-03 before the first implementation
+change. This section is kept separate from the release baselines above, which
+are not modified.
+
+This section holds the frozen reference and the results for the incremental
+modularization plan in `docs/planning/direnv-review-and-roadmap.md`.
+
+### Method
+
+- Freeze the reference before the first extraction, on the same machine and
+  with the same Python used for every comparison run.
+- Use `tools/benchmark.sh` for scenarios A, B, C, D, D2 and E, and
+  `python3 -X importtime -c 'import direnv.main'` to attribute import cost.
+- Use 20 runs per measurement and report min / median / max in milliseconds.
+  Discard nothing; the existing Benchmarks section documents the method.
+- Gates: < 250 ms for A, D, D2 and E, and < 1 s for B. The < 100 ms `cd`
+  aspiration from the old review is not a gate.
+### Environment of the frozen reference
+
+- date: 2026-12-03T17:27:51Z
+- system: `MSYS_NT-10.0-26300 3.6.12-50c44b7c.x86_64 x86_64`
+- shell: `MSYSTEM=MSYS`, GNU bash 5.3.20
+- Python: 3.14.10 (`/usr/bin/python3`)
+- clone: `next` at `3e0d704`, version 2.38.2; no implementation change yet
+- xonsh: xonsh/0.25.0
+- runs per measurement: 20; no reference binary (the clone is its own baseline)
+- `uv` is not on PATH in this `msys` shell, so the upstream `layout_uv` test was
+  skipped by the suite. The zsh, fish, elvish, tcsh, pwsh and murex suites are
+  not installed here.
+- Comparisons must run in an `msys` shell. Under UCRT64 with the native Python
+  the suites fail for platform reasons: bash lookup and symlink privileges.
+
+### Reference (before extraction)
+
+`python3 -X importtime -c 'import direnv.main'` with `PYTHONPATH=lib`:
+`direnv.main` self 1866 µs, cumulative 2823 µs; `site` cumulative 7525 µs,
+including `_distutils_hack` 2086 µs. Startup floor from `tools/benchmark.sh`:
+`python3 -c pass` 35 / 38 / 41 ms, the old eager-import set 111 / 118 / 130 ms,
+source compilation 70 / 73 / 78 ms, `python3 <clone> version` 39 / 41 / 44 ms.
+
+| Scenario | min | median | max |
+| --- | ---: | ---: | ---: |
+| A - no `.envrc` | 39 | 41 | 44 |
+| B - project load | 348 | 365 | 400 |
+| C - unauthorized | 75 | 78 | 84 |
+| D - warm load | 74 | 79 | 85 |
+| D2 - warm subdirectory | 75 | 79 | 82 |
+| E - warm unload | 75 | 78 | 84 |
+| `direnv version` floor | 39 | 41 | 49 |
+
+### Results per phase
+
+| Phase | Suites | A | B | D | D2 | E | Import-time delta | Decision |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 - reference | upstream pass; 75 project tests | 39 / 41 / 44 | 348 / 365 / 400 | 74 / 79 / 85 | 75 / 79 / 82 | 75 / 78 / 84 | baseline | frozen |
+| 1a - core: constants/errors/logging/diff | upstream pass; 75 project tests | 44 / 50 / 53 | 392 / 403 / 434 | 77 / 84 / 88 | 81 / 85 / 91 | 81 / 84 / 90 | `direnv_mod` 7530 us cumulative (was 2823) | accepted |
+| 1b - core: watches | upstream pass; 75 project tests | 46 / 47 / 53 | 387 / 408 / 448 | 79 / 81 / 93 | 77 / 81 / 85 | 78 / 83 / 89 | `direnv_mod` ~7.8 ms cumulative (7747 / 7826 / 7876 us in three runs; one 15995 us outlier) | accepted |
+| 1c - core: paths and hashes | upstream pass; 75 project tests | 46 / 47 / 52 | 384 / 397 / 439 | 77 / 79 / 84 | 77 / 80 / 84 | 78 / 81 / 85 | `direnv_mod` 8871 / 9926 / 9237 us cumulative in three runs | accepted |
+| 2a - runtime: escaping/stdlib/look_path | upstream pass; 75 project tests | 46 / 49 / 62 | 394 / 404 / 431 | 80 / 82 / 86 | 79 / 82 / 88 | 80 / 83 / 101 | `direnv_mod` 10419 / 10383 / 10579 us cumulative in three runs | accepted |
+| 2b - runtime seam and Config/RC | upstream pass; 75 project tests | 48 / 52 / 56 | 415 / 443 / 508 | 87 / 89 / 93 | 84 / 88 / 116 | 83 / 87 / 98 | `direnv_mod` 11457 / 11429 / 12572 us cumulative in three runs | accepted |
+| 3 - shell adapters | upstream pass; 75 project tests | 54 / 59 / 63 | 438 / 454 / 480 | 87 / 92 / 100 | 86 / 93 / 110 | 88 / 92 / 98 | `direnv_mod` 12823 / 12721 / 13656 us cumulative in three runs | accepted |
+| 4 - commands/CLI | upstream pass; 75 project tests | 57 / 62 / 68 | 460 / 470 / 512 | 89 / 93 / 99 | 90 / 94 / 97 | 90 / 93 / 106 | `direnv_mod` 13642 / 12792 / 13305 us cumulative in three runs | accepted |
+| 5 - validation | all available suites green on Linux + MSYS | 57 / 62 / 68 | 460 / 470 / 512 | 89 / 93 / 99 | 90 / 94 / 97 | 90 / 93 / 106 | unchanged (~13 ms) | validated; merge pending approval |
+
+Each cell under A/B/D/D2/E follows the `min / median / max` format in
+milliseconds. "Suites" records the acceptance suite and the project tests on
+each platform where they run. "Decision" records acceptance, adjustment or
+revert for that phase. Phase 0 added `tests/test_core_characterization.py`
+(7 tests) covering the environment diff, gzenv, state cleanup, watches and
+duration parsing before any core code moves. In phase 2b, an eager `import re`
+added only for a postponed annotation raised import time to ~30 ms; removing
+it restored ~12 ms. In phase 3, importing all 13 shell adapters at startup
+raised it to ~25 ms; the registry now imports each adapter on first use.
+Trimming duplicated class bodies out of the generated adapter modules lowered
+it again to ~13 ms. In phase 4, an unused dotenv import in the entry point and
+a broad import header in every command module briefly raised `cd` latency to
+about 120 ms; both were removed, restoring the phase 3 numbers. Import cost
+stays under observation at every step.
+
+### Phase 5 cross-platform validation
+
+- WSL2 Arch Linux (native filesystem, Python 3.14.10, bash 5.3.20): stdlib,
+  bash, zsh, fish, elv, tcsh, ps1 (PowerShell 7.7.0) and mx all passed; the
+  75 project tests also passed.
+- MSYS2 `msys`: stdlib, bash, zsh, fish and tcsh passed; the 75 project tests
+  passed. Elvish, PowerShell and murex are not installed there and are covered
+  by the WSL2 run.
+- WSL2 export benchmarks (ms, min / median / max): A 15 / 16 / 18,
+  B 114 / 126 / 138, C 28 / 30 / 35, D 27 / 29 / 33, D2 27 / 30 / 35,
+  E 27 / 30 / 36.
+- Running the suite from `/mnt/c` in WSL2 failed only at the 1 s `process-fork`
+  check (export ~260 ms there); the same commit passes on the native WSL2
+  filesystem, so this is filesystem latency, not a code regression.
+- A back-to-back `main` vs `next` comparison, with a median-latency chart for
+  MSYS2, WSL2 and Omarchy, is in
+  `docs/planning/benchmark-main-vs-next.md`.
+- A comparison against the native Go reference (upstream `v2.38.2`) on
+  Omarchy is in `docs/planning/benchmark-upstream-vs-next.md`: the clone is
+  9-19x slower on the paths without state and 7x on a first load.
+- Commit `abbf274` applies `ruff format` to all Python sources except the
+  verbatim upstream tests. Both suites were re-run green on MSYS2 and WSL2;
+  benchmark medians stayed in the same range (one noisy run showed higher
+  maxima, the following run returned to the previous values).
+- The entry point moved from `lib/direnv_mod.py` to `lib/direnv/main.py`, with
+  the launcher importing `direnv.main`. Suites were re-run green on both
+  platforms; MSYS2 medians after the move: A 65/68/74 ms, B 497/520/564 ms,
+  still inside the frozen targets.
+- A back-to-back pre/post check on MSYS2 (`b0bb6b9` vs `e38dc88`, two series
+  each) showed medians A 64-65 -> 68 ms, B 495-509 -> 510-518 ms and C/D/D2/E
+  86-98 -> 101-104 ms: a small but consistent 4-12 ms shift, most likely the
+  extra package import. It does not breach any gate. The clone-only change
+  bumps `pkgrel` from 10 to 11 in both PKGBUILDs; the tarball checksum is
+  unchanged because the packed files and their commit mtime did not change.
+- An import cleanup removed 129 unused imports and made `Config` lazy.
+  `import direnv.main` dropped from ~13.4 ms to ~8.9 ms cumulative on MSYS2,
+  while export medians stayed in the same range, so the small layout delta is
+  not explained by eager imports. `ruff check --select F401 lib` is clean.

@@ -21,8 +21,8 @@ jobs:
       - name: Checkout the tagged commit
         uses: actions/checkout@v4
         with:
-          # Full history: make-dist derives the tarball mtime from the last
-          # commit that touched the packed files.
+          # Full history: keep the tag's provenance available to the release
+          # job (make-dist itself uses a fixed SOURCE_DATE_EPOCH).
           fetch-depth: 0
 
       # The acceptance suite is vendored in tests/upstream/test. Clone the
@@ -30,7 +30,7 @@ jobs:
       # drifted from the tag.
       - name: Clone upstream at the tracked release
         run: |
-          VERSION=$(sed -n 's/^VERSION = "//p' lib/direnv_mod.py | tr -d '"')
+          VERSION=$(sed -n 's/^VERSION = "//p' lib/direnv/main.py | tr -d '"')
           git clone --depth 1 --branch "v$VERSION" \
             https://github.com/direnv/direnv upstream/
 
@@ -51,7 +51,7 @@ jobs:
       # BASELINE.md).
       - name: Run the vendored upstream suites
         run: |
-          chmod +x bin/direnv lib/direnv_mod.py tools/run-upstream-tests.sh
+          chmod +x bin/direnv tools/run-upstream-tests.sh
           tools/run-upstream-tests.sh all
 
       - name: Run the project tests

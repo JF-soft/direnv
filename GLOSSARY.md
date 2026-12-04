@@ -32,6 +32,11 @@ The built-in library of helper functions available while evaluating an
 **Envrc** file.
 _Avoid_: stdlib.sh, shell library
 
+**Runtime**:
+The component that evaluates an authorized **Configuration file** and produces
+the variables of the resulting **Project environment**.
+_Avoid_: evaluator, interpreter
+
 **User extension**:
 A user-owned function loaded into the same context as the **Stdlib**, extending
 it without being part of the built-in library.
@@ -86,6 +91,11 @@ _Avoid_: patch, output, env dump
 The shell-side integration that triggers direnv when the directory changes and
 applies what **Export** emits.
 _Avoid_: shell integration, prompt hook
+
+**Shell adapter**:
+The component that produces the **Hook** and the **Export** for one interactive
+shell.
+_Avoid_: shell module, hook generator
 
 **Load**:
 Evaluating a **Configuration file** with **Authorization** into a

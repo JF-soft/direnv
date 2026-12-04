@@ -1,0 +1,14 @@
+# Development tooling only: the clone has no runtime dependencies and is not
+# installed as a Python package. The version stays in lib/direnv/main.py.
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = ["ruff>=0.17"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["tests/upstream", "upstream"]
+
+[tool.ruff.format]
+quote-style = "double"

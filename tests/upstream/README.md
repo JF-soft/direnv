@@ -20,7 +20,7 @@ mkdir -p tests/upstream
 git -C upstream archive "v$VERSION" test | tar -x -C tests/upstream
 ```
 
-`VERSION` is the value in `lib/direnv_mod.py`; it must match the upstream tag
+`VERSION` is the value in `lib/direnv/main.py`; it must match the upstream tag
 and `pkgver` in `aur/PKGBUILD`. Update the tag and commit above when it
 changes.
 
