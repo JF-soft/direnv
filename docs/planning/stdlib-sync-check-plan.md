@@ -11,14 +11,10 @@ still matches upstream. The release workflow clones upstream at `v$VERSION` and
 diffs the vendored tests, but never compares the Stdlib, so a hand-edited or
 wrong-version library would ship silently.
 
-A second, smaller issue: in `README.md` the sentence about the other shells sits
-directly after the `### systemd` text without its own heading, so it reads as part
-of that subsection.
-
 ## Goal
 
-Make any drift in `stdlib.sh` fail the release, expose the same check for the
-local version-sync procedure, and give the other shells their own README heading.
+Make any drift in `stdlib.sh` fail the release and expose the same check for the
+local version-sync procedure.
 
 ## Design
 
@@ -59,12 +55,6 @@ In "Upstream version updates", step 4, run `tools/check-stdlib-sync.sh
 the verbatim upstream `stdlib.sh`: `stdlib_overlay.sh` and `stdlib_posix.sh` are
 clone-owned under ADR-0004/ADR-0005 and are deliberately excluded.
 
-### 4. README heading
-
-Give the other-shells sentence its own `### Other shells` subsection before
-`## Supported commands`. Keep the existing Nushell, PowerShell, xonsh, murex and
-systemd sections unchanged.
-
 ## Seams and testing decisions
 
 - No `unittest` test: `upstream/` is untracked and absent from the installed
@@ -82,7 +72,7 @@ systemd sections unchanged.
 
 1. Add the script and run the positive and negative checks.
 2. Add the CI step and exercise its commands locally.
-3. Update the sync procedure in `AGENTS.md` and the README heading.
+3. Update the sync procedure in `AGENTS.md`.
 4. Run the full gates: project tests, upstream acceptance suites, `make-dist.sh`
    checksum verification. The tarball is unchanged because documentation and
    tooling are not part of its file list.
@@ -92,7 +82,6 @@ systemd sections unchanged.
 - [ ] The script exits 0 for an identical Stdlib and non-zero on drift, printing both hashes.
 - [ ] The CI step fails the release when the Stdlib differs from the tag.
 - [ ] `AGENTS.md` documents both invocations and the overlay exclusion.
-- [ ] The README other-shells sentence has its own heading.
 - [ ] No change to `stdlib.sh`, the vendored upstream tests, or runtime code.
 - [ ] Full project and upstream suites stay green.
 
