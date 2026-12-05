@@ -61,10 +61,12 @@ Line references to `lib/direnv/main.py` are historical: they point into the orig
 An independent review of `docs/reviews/code-review-next-claude.md` flagged four
 behaviours that look like bugs but are **identical in upstream v2.38.2**, verified
 source by source against the read-only `upstream/` clone. The clone keeps them
-for parity. The SRI and timeout findings were reported upstream as
-[direnv/direnv#1688](https://github.com/direnv/direnv/issues/1688) and
-[direnv/direnv#1689](https://github.com/direnv/direnv/issues/1689); the other
-two remain candidates, not local fixes.
+for parity. All four were reported upstream:
+[direnv/direnv#1688](https://github.com/direnv/direnv/issues/1688) (SRI),
+[#1689](https://github.com/direnv/direnv/issues/1689) (timeout),
+[#1690](https://github.com/direnv/direnv/issues/1690) (whitelist prefix) and
+[#1691](https://github.com/direnv/direnv/issues/1691) (Watch granularity).
+No local fix was applied for any of them.
 
 - **SRI algorithms in `fetchurl`**: `pkg/sri/parse.go:9-36` accepts `sha256`,
   `sha384` and `sha512`, but `internal/cmd/cmd_fetchurl.go:32` fixes the writer
@@ -83,11 +85,13 @@ two remain candidates, not local fixes.
   `strings.HasPrefix(path, prefix)` without a directory boundary, so
   `/home/u/work` also authorizes `/home/u/workshop/.envrc`. The clone matches
   (`lib/direnv/core/authorization.py:95-101`). Documented as a warning in
-  `README.md`; not hardened locally.
+  `README.md`; not hardened locally. Reported as
+  [direnv/direnv#1690](https://github.com/direnv/direnv/issues/1690).
 - **Watch timestamp granularity**: upstream `internal/cmd/file_times.go:135`
   compares `stat.ModTime().Unix()`, so two edits within one second do not reload.
   The clone compares `int(st.st_mtime)` (`lib/direnv/core/watches.py:42`).
-  Documented in `docs/posix-stdlib-contract.md`; not changed locally.
+  Documented in `docs/posix-stdlib-contract.md`; not changed locally. Reported
+  as [direnv/direnv#1691](https://github.com/direnv/direnv/issues/1691).
 
 `bash_escape("abc")` returning `$'abc'` was also flagged: upstream
 `internal/cmd/shell_bash.go:148-195` has no lowercase branch, so this is
