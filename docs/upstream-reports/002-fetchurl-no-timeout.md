@@ -15,9 +15,10 @@ Built from the unmodified sources at tag `v2.38.2` (`CGO_ENABLED=0 go build`):
 1. Start a local HTTP server whose handler sleeps instead of replying.
 2. Run `timeout 3 direnv fetchurl http://127.0.0.1:$PORT/never`.
 
-A ready-made script is
-`tools/upstream-fetchurl-timeout-check.sh /path/to/direnv` in JF-soft/direnv; it
-exits 0 when the weakness is reproduced. The script also checks the source:
+A ready-made script is pinned at JF-soft/direnv commit `56a9bbb`:
+https://github.com/JF-soft/direnv/blob/56a9bbb/tools/upstream-fetchurl-timeout-check.sh
+Run it as `upstream-fetchurl-timeout-check.sh /path/to/direnv`; it exits 0 when
+the weakness is reproduced. The script also checks the source:
 `cmd_fetchurl.go` uses `http.Get` and mentions no `Timeout`.
 
 **Expected behavior**
@@ -56,6 +57,7 @@ the global default client.
 
 **Related**
 
-No existing upstream issue or PR was found for a `fetchurl` HTTP timeout.
-`warn_timeout` reports (#578, #1440) and PR #1681 (background `.envrc` loads)
-are different concerns and should not be used as duplicates for this report.
+No existing upstream issue or PR was found for a `fetchurl` HTTP timeout; #854
+("`direnv fetchurl` segfaults", closed) is unrelated. `warn_timeout` reports
+(#578, #1440) and PR #1681 (background `.envrc` loads) are different concerns
+and should not be used as duplicates for this report.

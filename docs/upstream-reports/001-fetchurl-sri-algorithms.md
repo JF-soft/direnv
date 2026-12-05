@@ -26,9 +26,10 @@ Built from the unmodified sources at tag `v2.38.2` (`CGO_ENABLED=0 go build`):
 3. Run `direnv fetchurl http://127.0.0.1:$PORT/payload.sh "$INTEGRITY"`.
 4. Run the same command a second time with the same integrity.
 
-A ready-made script is
-`tools/upstream-fetchurl-sri-check.sh /path/to/direnv` in JF-soft/direnv; it
-exits 0 when the weakness is reproduced.
+A ready-made script is pinned at JF-soft/direnv commit `56a9bbb`:
+https://github.com/JF-soft/direnv/blob/56a9bbb/tools/upstream-fetchurl-sri-check.sh
+Run it as `upstream-fetchurl-sri-check.sh /path/to/direnv`; it exits 0 when the
+weakness is reproduced.
 
 **Expected behavior**
 

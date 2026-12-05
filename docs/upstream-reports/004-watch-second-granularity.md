@@ -26,9 +26,10 @@ Built from the unmodified sources at tag `v2.38.2` (`CGO_ENABLED=0 go build`):
 5. Run `direnv export json` again with the saved state.
 6. As a control, bump the mtime by two seconds and repeat step 5.
 
-A ready-made script is
-`tools/upstream-watch-granularity-check.sh /path/to/direnv` in JF-soft/direnv;
-it exits 0 when the limitation is reproduced.
+A ready-made script is pinned at JF-soft/direnv commit `56a9bbb`:
+https://github.com/JF-soft/direnv/blob/56a9bbb/tools/upstream-watch-granularity-check.sh
+Run it as `upstream-watch-granularity-check.sh /path/to/direnv`; it exits 0 when
+the limitation is reproduced.
 
 **Expected behavior**
 
@@ -68,6 +69,16 @@ is unaffected: it uses content hashes, not mtimes.
 Record sub-second timestamps (nanoseconds where the filesystem supports them),
 or compare content hashes when available. This report is narrowly about the
 same-second blind spot; it is not a request to replace the whole mtime model.
+
+**Serialized-state compatibility**
+
+`FileTime.Modtime` is an `int64` currently filled from `stat.ModTime().Unix()`
+(`internal/cmd/file_times.go:15,44`) and is serialized in `DIRENV_WATCHES`.
+Switching to nanoseconds changes the meaning of that field, so already
+serialized states would look enormously stale. Any fix should either version the
+field, accept both seconds and nanoseconds when reading old states, or migrate
+existing values; this is likely the first compatibility question a maintainer
+will ask.
 
 **Related**
 
