@@ -25,7 +25,9 @@ class StdlibCacheFallbackTest(unittest.TestCase):
         cache.write_text("not a directory", encoding="utf-8")
         tmpdir = base / "tmp"
         tmpdir.mkdir()
-        os.environ["TMPDIR"] = str(tmpdir)
+        patcher = patch.dict(os.environ, {"TMPDIR": str(tmpdir)})
+        patcher.start()
+        self.addCleanup(patcher.stop)
         return _Config(str(cache)), tmpdir
 
     def test_fallback_creates_unique_private_files(self) -> None:
@@ -45,6 +47,9 @@ class StdlibCacheFallbackTest(unittest.TestCase):
             config, tmpdir = self._unusable_cache(Path(scratch))
             victim = tmpdir / "victim.sh"
             victim.write_text("echo SAFE\n", encoding="utf-8")
+            # O_EXCL is the primary guard here; O_NOFOLLOW is defence in depth.
+            # This test pins the observable property (the victim is never
+            # overwritten), not which flag rejected the path.
             target = tmpdir / f"direnv-stdlib.sh-{os.getpid()}-000000000000"
             target.symlink_to(victim)
             with (
