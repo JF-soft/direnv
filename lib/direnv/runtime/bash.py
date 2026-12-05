@@ -95,6 +95,9 @@ def bash_escape(value: str) -> str:
             out.append("\\\\")
         elif char == UNDERSCORE:
             out.append(chr(char))
+        # Upstream's BashEscape quotes lowercase letters too: its switch has no
+        # lowercase branch (internal/cmd/shell_bash.go:148-195). Do not add one
+        # here; LOWERCASE_Z is used only by the tcsh adapter.
         elif char <= CLOSE_BRACKET:
             escape = True
             out.append(chr(char))

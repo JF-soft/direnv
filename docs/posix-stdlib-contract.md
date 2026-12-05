@@ -76,6 +76,22 @@ exported to the hook.
   not part of the shared contract.
 - Only Dash is certified. BusyBox Ash is deferred to the portability phase.
 
+## Limits shared with upstream
+
+These observable limits are kept for parity with the tracked upstream release;
+they are candidates to report upstream, not local fixes (see
+`upstream-triage.md`):
+
+- `whitelist.prefix` uses plain prefix matching, so a prefix without a trailing
+  `/` also authorizes a **Configuration file** in a sibling directory that
+  shares the prefix.
+- **Watch** freshness has one-second granularity: two edits to a watched file
+  in the same second do not trigger **Reload**. **Authorization** is unaffected
+  because it uses content hashes.
+- `fetchurl` accepts SHA-384/SHA-512 integrity strings but always hashes with
+  SHA-256, so the **Content-addressed storage** lookup never matches those
+  names; its URL request has no timeout.
+
 ## Verification
 
 The contract scenarios run from `python -m unittest discover tests`, once

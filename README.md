@@ -289,6 +289,10 @@ environment to a file instead.
 files live in `$XDG_DATA_HOME/direnv/allow`, denials in `.../deny`, and
 required-file approvals in `.../allowed-required`.
 
+`whitelist.prefix` uses plain prefix matching, as upstream does: a prefix of
+`/home/u/work` also authorizes `/home/u/workshop/.envrc`. Use `whitelist.exact`
+or a prefix ending in `/` when that matters.
+
 ### Runtime selection
 
 `DIRENV_RUNTIME=posix` selects the POSIX runtime; the default is `bash`.
