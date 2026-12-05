@@ -61,7 +61,10 @@ Line references to `lib/direnv/main.py` are historical: they point into the orig
 An independent review of `docs/reviews/code-review-next-claude.md` flagged four
 behaviours that look like bugs but are **identical in upstream v2.38.2**, verified
 source by source against the read-only `upstream/` clone. The clone keeps them
-for parity; these are candidates to report upstream, not local fixes.
+for parity. The SRI and timeout findings were reported upstream as
+[direnv/direnv#1688](https://github.com/direnv/direnv/issues/1688) and
+[direnv/direnv#1689](https://github.com/direnv/direnv/issues/1689); the other
+two remain candidates, not local fixes.
 
 - **SRI algorithms in `fetchurl`**: `pkg/sri/parse.go:9-36` accepts `sha256`,
   `sha384` and `sha512`, but `internal/cmd/cmd_fetchurl.go:32` fixes the writer
@@ -69,11 +72,13 @@ for parity; these are candidates to report upstream, not local fixes.
   (`:51`, `:119`, `:160-163`). A `sha512-…` integrity downloads the body and
   then fails; the cache lookup can never hit for non-SHA-256 names. The clone
   reproduces this exactly (`lib/direnv/commands/fetchurl.py:26,42,57,60,81-93`).
+  Reported as [direnv/direnv#1688](https://github.com/direnv/direnv/issues/1688).
 - **No timeout and non-HTTP schemes in `fetchurl`**: upstream uses `http.Get`
   (`cmd_fetchurl.go:83`) with no timeout and only http/https; the clone uses
   `urlopen(url)` with no timeout and also accepts `file://`/`ftp://`
-  (`fetchurl.py:45`). A timeout would be a local improvement, not parity; the
-  scheme difference is a small divergence worth reporting/aligning upstream.
+  (`fetchurl.py:45`). The missing timeout was reported as
+  [direnv/direnv#1689](https://github.com/direnv/direnv/issues/1689); the scheme
+  difference is a local divergence, kept out of that report.
 - **Whitelist prefix boundary**: upstream `internal/cmd/rc.go:171-188` uses
   `strings.HasPrefix(path, prefix)` without a directory boundary, so
   `/home/u/work` also authorizes `/home/u/workshop/.envrc`. The clone matches

@@ -50,6 +50,7 @@ No `sha512`-named entry is ever created in the CAS directory.
 **Environment**
 
 - Linux 7.2.15-4-omarchy x86_64, Go 1.27.4, Python 3.14.8 for the local server
+- Shell: GNU bash 5.3.20(1)-release
 - `direnv version` reports `2.38.2`, built from `upstream/` at tag `v2.38.2`
 
 **Impact**
