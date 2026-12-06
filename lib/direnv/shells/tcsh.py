@@ -1,14 +1,12 @@
 """Tcsh adapter."""
 
 from .base import (
-    ACK,
     AMPERSTAND,
     BACKSLASH,
     BACKTICK,
     CLOSE_BRACKET,
     CR,
     DEL,
-    DOUBLE_QUOTE,
     LF,
     LOWERCASE_Z,
     NINE,
@@ -31,65 +29,51 @@ class TcshShell(Shell):
 
     @staticmethod
     def escape(value: str) -> str:
-        # Port of the upstream fix (direnv/direnv#1672, fork branch
-        # fix-tcsh-escape): tcsh interprets \t, \n and \r only inside double
-        # quotes, passes raw bytes through untouched, and treats a bare
-        # backslash as escaping the next character, so control and non-ASCII
-        # bytes are emitted raw between their own double quotes and a
-        # literal double quote is backslash-escaped. Byte-level evidence in
-        # tools/tcsh-escape-check.sh and issue #16. The work happens on the
-        # value's own bytes and the result carries surrogates, so the raw
-        # bytes survive the text stream (main reconfigures stdout/stderr
-        # with surrogateescape).
         if value == "":
             return "''"
-        out = bytearray()
+        out = []
         for char in value.encode("utf-8", "surrogateescape"):
-            if char == ACK:
-                out += b'"' + bytes([char]) + b'"'
-            elif char == TAB:
-                out += b'"\\t"'
+            if char == TAB:
+                out.append("\\t")
             elif char == LF:
-                out += b'"\\n"'
+                out.append("\\n")
             elif char == CR:
-                out += b'"\\r"'
+                out.append("\\r")
             elif char == SPACE:
-                out += b"\\ "
-            elif char == DOUBLE_QUOTE:
-                out += b'\\"'
+                out.append("\\ ")
             elif char <= US:
-                out += b'"' + bytes([char]) + b'"'
+                out.append("\\x%02x" % char)
             elif char <= AMPERSTAND:
-                out += b'"' + bytes([char]) + b'"'
+                out.append('"' + chr(char) + '"')
             elif char == SINGLE_QUOTE:
-                out += b"\\'"
+                out.append("\\'")
             elif char <= PLUS:
-                out += b'"' + bytes([char]) + b'"'
+                out.append('"' + chr(char) + '"')
             elif char <= NINE:
-                out += bytes([char])
+                out.append(chr(char))
             elif char <= QUESTION:
-                out += b'"' + bytes([char]) + b'"'
+                out.append('"' + chr(char) + '"')
             elif char <= UPPERCASE_Z:
-                out += bytes([char])
+                out.append(chr(char))
             elif char == OPEN_BRACKET:
-                out += b'"' + bytes([char]) + b'"'
+                out.append('"' + chr(char) + '"')
             elif char == BACKSLASH:
-                out += b"\\\\"
+                out.append("\\\\")
             elif char == UNDERSCORE:
-                out += bytes([char])
+                out.append(chr(char))
             elif char <= LOWERCASE_Z:
-                out += bytes([char])
+                out.append(chr(char))
             elif char <= CLOSE_BRACKET:
-                out += b'"' + bytes([char]) + b'"'
+                out.append('"' + chr(char) + '"')
             elif char <= BACKTICK:
-                out += b'"' + bytes([char]) + b'"'
+                out.append('"' + chr(char) + '"')
             elif char <= TILDE:
-                out += b'"' + bytes([char]) + b'"'
+                out.append('"' + chr(char) + '"')
             elif char == DEL:
-                out += b'"' + bytes([char]) + b'"'
+                out.append("\\x%02x" % char)
             else:
-                out += b'"' + bytes([char]) + b'"'
-        return out.decode("utf-8", "surrogateescape")
+                out.append("\\x%02x" % char)
+        return "".join(out)
 
     def hook(self) -> str:
         return "alias precmd 'eval `{{.SelfPath}} export tcsh`'"

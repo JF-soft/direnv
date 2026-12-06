@@ -409,11 +409,6 @@ def main(argv: list[str] | None = None) -> int:
     env = dict(os.environ)
     # direnv removes PWD from the process: it may contain symbolic links.
     os.environ.pop("PWD", None)
-    # Shell escapes pass non-UTF-8 bytes through as surrogates (for example
-    # the tcsh raw-byte emission); re-encode them unchanged on the way out.
-    for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure"):
-            stream.reconfigure(errors="surrogateescape")
     setup_logging(env)
     try:
         dispatch(env, argv)

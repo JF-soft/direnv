@@ -17,9 +17,8 @@
 #       (`Unmatched '"'`), and control/UTF-8 bytes arrive corrupted.
 #   - direnv-go fork @ fix-tcsh-escape (upstream PR direnv/direnv#1672):
 #       everything passes.
-#   - this clone: keeps byte parity with upstream on main, so PART B is
-#       expected to fail there until the upstream fix is ported to
-#       TcshShell.escape; the port on this branch passes everything.
+#   - this clone: keeps byte parity with upstream, so PART B is expected to
+#       fail until the upstream fix is ported to TcshShell.escape.
 #
 # Dependencies: tcsh, od, a direnv binary.
 set -u
@@ -55,9 +54,8 @@ check_bytes() {
 }
 
 # Run a tcsh snippet from $WORK; prints its output, returns its exit status.
-# LC_ALL=C keeps the error messages in English for the greps below.
 run_tcsh() {
-  ( cd "$WORK" && TERM=dumb LC_ALL=C tcsh -f "$1" ) 2>&1
+  ( cd "$WORK" && TERM=dumb tcsh -f "$1" ) 2>&1
 }
 
 echo "=== PART A: tcsh quoting semantics (independent of direnv) ==="
@@ -138,9 +136,6 @@ check_bytes "A8 raw UTF-8 bytes inside double quotes pass through" \
   "$WORK/a8.actual" "$WORK/a8.expected"
 
 # A real (unescaped) newline inside double quotes is a tcsh parse error.
-# The message text is localized (tcsh NLS ignores LC_ALL), so the check
-# greps the quoted '"%' part, which both the English ("Unmatched '\"'.")
-# and other translations keep.
 cat > "$WORK/a9.csh" <<'EOF'
 setenv U "a
 b"
@@ -148,12 +143,10 @@ EOF
 if out=$(run_tcsh "$WORK/a9.csh"); then
   fail "A9 real newline inside double quotes should be a parse error"
 else
-  # Both messages contain the '"%' pair: English "Unmatched '\"'." and the
-  # localized ones.
-  if echo "$out" | grep -F "\"'"; then
-    pass "A9 real newline inside double quotes fails with an unmatched-quote error"
+  if echo "$out" | grep -q "Unmatched"; then
+    pass "A9 real newline inside double quotes fails with Unmatched '\"'"
   else
-    fail "A9 failed, but not with the expected unmatched-quote error"
+    fail "A9 failed, but not with the expected Unmatched error"
     echo "  got: $out"
   fi
 fi
