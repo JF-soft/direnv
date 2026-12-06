@@ -298,7 +298,8 @@ or a prefix ending in `/` when that matters.
 ### Runtime selection
 
 `DIRENV_RUNTIME=posix` selects the POSIX runtime; the default is `bash`.
-`DIRENV_POSIX_SH` overrides the path to `dash`. `direnv allow` records the
+`DIRENV_POSIX_SH` overrides the path to `dash` with any POSIX `sh` (for example
+a BusyBox `sh` exposed through a symlink named `sh`). `direnv allow` records the
 effective runtime and library identity, so changing `stdlib.sh`, the Bash
 overlay or `stdlib_posix.sh` requires a new `direnv allow`.
 

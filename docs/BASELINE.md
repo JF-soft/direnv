@@ -593,6 +593,17 @@ keeps them in memory. The XDG cache location is therefore kept.
   lines are normal uv output. Both suites still pass; neither the fixture nor
   the stdlib is modified.
 
+## POSIX shell portability
+
+The POSIX runtime is validated against dash by default. On 2026-12-06 the
+cross-runtime contract and the full project suite were also run with BusyBox
+1.36.1-4 `sh`, exposed as `/tmp/busybox-sh/sh -> /usr/bin/busybox` (the symlink
+name must be `sh`: the runtime calls `[path, "-c", ...]` and BusyBox selects its
+applet from argv[0]). Both runs passed — the 2 contract scenarios and all 97
+project tests — with the same exported values as dash. `DIRENV_POSIX_SH` now
+selects the interpreter for the contract tests; see
+`docs/posix-stdlib-contract.md` for the command and the validated-shell table.
+
 ## Modularization (next branch)
 
 **Status:** reference frozen on 2026-12-03 before the first implementation

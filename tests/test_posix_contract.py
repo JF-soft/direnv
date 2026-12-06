@@ -9,12 +9,16 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+try:
+    from posix_shell import posix_sh
+except ImportError:  # python -m unittest tests.test_posix_contract
+    from tests.posix_shell import posix_sh
 
 ROOT = Path(__file__).resolve().parent.parent
 DIRENV = ROOT / "bin" / "direnv"
@@ -147,7 +151,7 @@ class PosixContractTest(unittest.TestCase):
             "DIRENV_RUNTIME": runtime,
         }
         if runtime == "posix":
-            env["DIRENV_POSIX_SH"] = shutil.which("dash") or ""
+            env["DIRENV_POSIX_SH"] = posix_sh()
         env.update(scenario.get("extra_env", {}))
 
         for relative, content in scenario["files"].items():
@@ -207,7 +211,7 @@ class PosixContractTest(unittest.TestCase):
 
     def test_contract_scenarios_are_equivalent(self) -> None:
         runtimes = ["bash"]
-        if shutil.which("dash") is not None:
+        if posix_sh():
             runtimes.append("posix")
         for scenario in SCENARIOS:
             for runtime in runtimes:
@@ -234,7 +238,7 @@ class PosixContractTest(unittest.TestCase):
     def test_evaluation_does_not_spawn_watch_or_dump_commands(self) -> None:
         """Watch registration and the dump use files, not CLI subprocesses."""
         runtimes = ["bash"]
-        if shutil.which("dash") is not None:
+        if posix_sh():
             runtimes.append("posix")
         for runtime in runtimes:
             with self.subTest(runtime=runtime):
@@ -275,7 +279,7 @@ class PosixContractTest(unittest.TestCase):
                     "PROTO_TEST_REAL": str(DIRENV),
                 }
                 if runtime == "posix":
-                    env["DIRENV_POSIX_SH"] = shutil.which("dash") or ""
+                    env["DIRENV_POSIX_SH"] = posix_sh()
 
                 def run(
                     *args: str,

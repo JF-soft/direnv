@@ -99,5 +99,22 @@ with the Bash runtime and once with the POSIX runtime, and compare the same
 observable values. Alongside the supported-subset cases they cover multi-line
 values, keys that are not shell identifiers and recursive directory watches.
 Project tests also assert the Runtime identity changes caused by the overlay
-and by the POSIX Stdlib. `tools/posix-contract-check.sh`
-runs only that module for diagnosis against a chosen `DIRENV_POSIX_SH`.
+and by the POSIX Stdlib. `tools/posix-contract-check.sh` runs only that module
+for diagnosis.
+
+The tests honor `DIRENV_POSIX_SH`: set it to an absolute path to run the same
+contract against another POSIX `sh`; without the variable they default to
+`dash`. The runtime invokes a single executable as `[path, "-c", ...]`, so a
+multi-call binary such as BusyBox has to be exposed through a symlink named
+`sh`:
+
+```bash
+mkdir -p /tmp/busybox-sh
+ln -s /usr/bin/busybox /tmp/busybox-sh/sh
+DIRENV_POSIX_SH=/tmp/busybox-sh/sh tools/posix-contract-check.sh
+```
+
+| POSIX `sh` | Version | Result |
+| --- | --- | --- |
+| dash | 0.5.13.4 | default; 97 project tests and the contract pass |
+| BusyBox `sh` | 1.36.1-4 | contract and all 97 project tests pass (2026-12-06) |

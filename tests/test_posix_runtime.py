@@ -2,24 +2,29 @@
 
 The highest seam is the export command: it exercises interpreter selection,
 library lookup, evaluation and the environment dump in one path. Scenarios
-are skipped when Dash is not installed.
+are skipped when no POSIX sh is installed. DIRENV_POSIX_SH selects a different
+interpreter (busybox sh, for example) for diagnosis.
 """
 
 from __future__ import annotations
 
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+try:
+    from posix_shell import posix_sh
+except ImportError:  # python -m unittest tests.test_posix_runtime
+    from tests.posix_shell import posix_sh
+
 from test_direnv import DIRENV
 
 
-@unittest.skipIf(shutil.which("dash") is None, "dash is not installed")
+@unittest.skipIf(not posix_sh(), "no POSIX sh is installed")
 class PosixRuntimeTest(unittest.TestCase):
     def setUp(self) -> None:
         temp = tempfile.TemporaryDirectory(prefix="direnv-posix-test-")
@@ -37,7 +42,7 @@ class PosixRuntimeTest(unittest.TestCase):
             "TERM": "dumb",
             "LANG": "C.UTF-8",
             "DIRENV_RUNTIME": "posix",
-            "DIRENV_POSIX_SH": shutil.which("dash") or "",
+            "DIRENV_POSIX_SH": posix_sh(),
         }
         previous_cwd = os.getcwd()
         os.chdir(self.project)
