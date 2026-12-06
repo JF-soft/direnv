@@ -604,6 +604,12 @@ project tests — with the same exported values as dash. `DIRENV_POSIX_SH` now
 selects the interpreter for the contract tests; see
 `docs/posix-stdlib-contract.md` for the command and the validated-shell table.
 
+Two 20-run POSIX benchmark passes, one per shell, found no measurable
+performance difference: the export medians agree within 1 ms (A 13 ms, B 43 ms,
+C 20 ms, D/D2/E 19-20 ms) and the startup floor is identical (~8 ms). The
+interpreter choice is below run-to-run noise; the `v2.38.2-15` gain comes from
+the protocol change, not from the shell.
+
 ## Modularization (next branch)
 
 **Status:** reference frozen on 2026-12-03 before the first implementation
