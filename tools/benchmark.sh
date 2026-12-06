@@ -196,7 +196,7 @@ print_startup_floor() {
   done <<'EOF'
 `bash -c :`|bash
 `python3 -c pass`|python
-`python3 -c "import ..."` (the modules direnv_mod imported eagerly before #21)|imports
+`python3 -c "import ..."` (the eager imports removed by #21)|imports
 `python3 -c "compile(...)"` (the implementation source only)|compile
 `python3 <clone> version`|python-tool
 `direnv version` (through the shebang)|tool

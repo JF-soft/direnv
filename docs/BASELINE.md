@@ -249,15 +249,18 @@ only 11 ms.
 | Command | min | median | max |
 | --- | ---: | ---: | ---: |
 | `bash -c :` | 0 | 0 | 0 |
-| `python3 -c pass` | 7 | 8 | 8 |
-| `python3 -c "import ..."` (the modules direnv_mod imported eagerly before #21) | 31 | 32 | 34 |
-| `python3 -c "compile(...)"` (the implementation source only) | 23 | 23 | 24 |
-| `python3 <clone> version` | 8 | 9 | 9 |
-| `direnv version` (through the shebang) | 9 | 9 | 10 |
+| `python3 -c pass` | 7 | 7 | 9 |
+| `python3 -c "import ..."` (the eager imports removed by #21) | 30 | 31 | 33 |
+| `python3 -c "compile(...)"` (the implementation source only) | 10 | 10 | 12 |
+| `python3 <clone> version` | 9 | 9 | 9 |
+| `direnv version` (through the shebang) | 8 | 8 | 9 |
 
-The floor is now the interpreter start (~8 ms) plus the launcher (~1 ms to
-import the precompiled module). The import row is the eager set before #21,
-kept as a reference point; the compile row is the cost #22 removed.
+Re-measured 2026-12-06 on the same machine with the modular layout (20 runs,
+the `tools/benchmark.sh` default). The floor is the interpreter start (~8 ms)
+plus the launcher (~1 ms to import the precompiled module). The import row is
+the eager imports removed by #21, kept as a reference point; the compile row is
+the cost #22 removed and now measures the modular entry point
+`lib/direnv/main.py` (10 ms, down from 23 ms for the old single-file module).
 
 #### `export` by scenario (after #22)
 
@@ -380,13 +383,13 @@ The gains come from the 2.38.2-6 proposal and the 2.38.2-7 interpreter fix:
 | --- | ---: | ---: | ---: |
 | `bash -c :` | 22 | 23 | 30 |
 | `python3 -c pass` | 38 | 42 | 56 |
-| `python3 -c "import ..."` (the modules direnv_mod imported eagerly before #21) | 120 | 124 | 133 |
+| `python3 -c "import ..."` (the eager imports removed by #21) | 120 | 124 | 133 |
 | `python3 -c "compile(...)"` (the implementation source only) | 74 | 76 | 90 |
 | `python3 <clone> version` | 43 | 46 | 50 |
 | `direnv version` (through the shebang) | 43 | 45 | 53 |
 
 The floor is the interpreter start (~42 ms) plus the launcher (~3 ms). The
-import row is the eager set before #21, kept as a reference point; the
+import row is the eager imports removed by #21, kept as a reference point; the
 compile row is the cost #22 removed. The absolute shebang is within noise of
 the explicit interpreter (45 vs 46 ms).
 
