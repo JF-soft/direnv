@@ -22,6 +22,25 @@ behaviour. Two implementation languages are under consideration:
 - **C**, for embedded systems in general.
 - **Zig**, for the targets supported by Zig's cross compiler.
 
+## Use cases and scope
+
+The "`cd` activates the environment" model belongs to an interactive terminal
+with a shell that can hook `cd`. It does not apply uniformly to embedded targets:
+
+| Context | Activation | Implication for the port |
+| --- | --- | --- |
+| Interactive login shell (bash, zsh, fish) | the existing hook runs on `cd` | no change; the port must emit the same hook output |
+| BusyBox `sh` / ash | no hook exists: `direnv hook sh` is an unknown target and the `posix` adapter is internal-only | automatic activation would need a new `cd` wrapper, which upstream does not have and would break parity |
+| Service / appliance (no interactive user) | `direnv exec <dir> <cmd>` or `export` from an init script | hooks are irrelevant; the port can be smaller and needs no shell integration |
+
+If the goal is services, hooks can be dropped from the first port. If the goal
+is BusyBox terminals, the activation mechanism is a design task of its own and
+should be decided before coding.
+
+This also changes the value of the port: on embedded targets the ~8 ms Python
+interpreter start matters more than on a desktop, while switching dash for
+BusyBox `sh` gives no measurable gain (see `docs/BASELINE.md`).
+
 ## Shared specification
 
 Both options are a reimplementation of the host program, not a launcher around
