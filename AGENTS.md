@@ -232,6 +232,15 @@ validates that sync and refreshes both checksums. Build it from an
 cd msys2 && makepkg -si
 ```
 
+## Release metrics
+
+Every released `v<pkgver>-<pkgrel>` gets a section in
+`docs/RELEASE-METRICS.md`: the Go reference (tag, commit, toolchain), the
+Python/bash/dash versions and kernel, and the benchmark tables (the previous
+`pkgrel` of the same `pkgver`, the Go reference and the startup floor). Append
+a new section on every release; `docs/BASELINE.md` keeps the full historical
+investigation and is not rewritten.
+
 ## Verifying an installed package
 
 The release tarball contains the code as of the tag: commits that only touch
