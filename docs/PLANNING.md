@@ -8,22 +8,23 @@ pwsh and murex suites on Linux (Omarchy during initial development; WSL2 for
 the cross-checks from Windows). The MSYS2 `msys` port passes the required
 stdlib and bash suites and the project tests (see `docs/BASELINE.md`).
 
-`v2.38.2-14` is the current release on `main`, which adds the POSIX runtime
-stdlib wave (#53) to the upstream shells (#11: `gha`, `vim`, `murex`,
-`systemd`), PowerShell support (#9), the absolute `/usr/bin/python3` shebang
-(#7) and the startup work (#21, #22). `next` carries the unreleased
-runtime-driven serialization work: watch registration and the environment
-dump use files instead of `direnv` subprocesses, so a first authorized
-`.envrc` load is now ~45 ms on Omarchy with either runtime (see issue #61 and
-`docs/BASELINE.md`). The upstream acceptance suites, the project tests and the
-cross-runtime contract scenarios pass on `next`.
+`v2.38.2-15` is the current release on `main`, which adds the runtime-driven
+serialization work to the POSIX runtime stdlib wave (#53), the upstream shells
+(#11: `gha`, `vim`, `murex`, `systemd`), PowerShell support (#9), the absolute
+`/usr/bin/python3` shebang (#7) and the startup work (#21, #22). Watch
+registration and the environment dump use files instead of `direnv`
+subprocesses, so a first authorized `.envrc` load is ~45 ms on Omarchy with
+either runtime (see issue #61 and `docs/BASELINE.md`). The upstream acceptance
+suites, the project tests and the cross-runtime contract scenarios pass on
+`main`.
 
 Three upstream defects are still open upstream (upstream direnv/direnv#1676
 and #1677: the vim `\n` and systemd `\'` escaping, tracked here as #23 and #24;
-and the tcsh export escaping, #16). Their fixes are integrated into `next` and
-covered by the project tests, the upstream suites and the escape-check tools.
-`next` is not merged into `main` until upstream resolves those bugs; released
-`main` keeps upstream byte parity until then. Release steps are tracked in #60.
+and the tcsh export escaping, #16). Their fixes are held on the
+`escaping-fixes` branch and covered by the project tests, the upstream suites
+and the escape-check tools. `main` keeps upstream byte parity until upstream
+resolves those bugs; the branch is applied after that. The release steps are
+recorded in #60.
 
 ## Completed
 
@@ -89,9 +90,10 @@ covered by the project tests, the upstream suites and the escape-check tools.
   `$HOME` values survive the real parser (upstream's single-quote path does
   not; kept as parity documentation in `docs/BASELINE.md`). Nine unit tests port
   TestExport_ok from upstream `shell_systemd_test.go`.
-- [x] Port the vim, systemd and tcsh escaping fixes into `next` (historical
-  review in `docs/reviews/escaping-fixes-review.md`). They are held out of
-  `main` until upstream resolves #1672, #1673 and #1678.
+- [x] Port the vim, systemd and tcsh escaping fixes and hold them on the
+  `escaping-fixes` branch (historical review in
+  `docs/reviews/escaping-fixes-review.md`). `main` keeps upstream byte parity
+  until upstream resolves #1672, #1673 and #1678.
 
 ### Runtimes and evaluation
 
@@ -121,8 +123,8 @@ covered by the project tests, the upstream suites and the escape-check tools.
 - [x] #3 Run the upstream elvish suite successfully (elvish 0.21.0, exit 0).
 - [x] #4 Run the upstream zsh suite successfully (zsh 5.9.2, exit 0).
 - [x] #5 Run the upstream tcsh suite successfully (tcsh 6.24.16, exit 0). The
-  escape defect for control characters, UTF-8 and `"` values is #16; its fix is
-  in `next` and held out of `main` with the other escaping ports.
+  escape defect for control characters, UTF-8 and `"` values is #16; its fix
+  is held on `escaping-fixes` while `main` keeps upstream parity.
 - [x] #12 Add tests for `direnv exec`, `direnv status`, and `direnv prune`
   beyond the upstream coverage.
 - [x] #13 Add a real xonsh integration test when xonsh is available.
@@ -183,9 +185,13 @@ covered by the project tests, the upstream suites and the escape-check tools.
   `PATH`.
 - [x] Release `v2.38.2-14` with the POSIX stdlib wave (#53): validation and
   PATH removal helpers, with both packages' checksums synchronized.
+- [x] Release `v2.38.2-15` with the runtime-driven serialization work, without
+  the escaping ports so `main` keeps upstream byte parity. The fixes are held
+  on `escaping-fixes` (#16, #23, #24) for after upstream resolves them.
 - [x] #59 Measure the protocol on Omarchy back to back against the released
   baseline (20 runs, min/median/max and versions in `docs/BASELINE.md`) and
-  record the verdict to proceed; #61 applies the review fixes on `next`.
+  record the verdict to proceed; #61 applies the review fixes on the runtime
+  work (released in `v2.38.2-15`).
 
 ### Performance
 
@@ -216,31 +222,26 @@ covered by the project tests, the upstream suites and the escape-check tools.
 
 ## Pending
 
-- [ ] #60 Release the runtime serialization change. The final design was
-  re-measured on Omarchy and `pkgrel` was bumped to 15 with refreshed checksums
-  in both packages. Still pending: resolution of the upstream escaping bugs
-  (#16, #23, #24) that gates the merge, the pull request `next → main`, and the
-  release workflow creating the `v2.38.2-15` tag and tarball. The implementation
-  and contract work (#57, #58) are on `next`; those issues stay open until the
-  release is tagged.
 The three ports below are an explicit exception to ADR-0002's "wait for the
 upstream merge" rule: they fix real bugs and are covered by the escape-check
-tools and the full acceptance suite. They live on `next`; the merge into `main`
-(#60) is gated on the upstream issues being resolved.
+tools and the full acceptance suite. They live on the `escaping-fixes` branch,
+which is based on `main`; `main` keeps upstream byte parity and the branch is
+merged only after the upstream issues are resolved.
 
-- [ ] #23 Vim `\n` escaping. The port is integrated into `next` (`bb28091`)
-  and `tools/vim-escape-check.sh` passes all checks; upstream PR
-  direnv/direnv#1673 is still open and our report #1676 was closed as a
-  duplicate in its favor. The fork branch `JF-soft/direnv-go:fix-vim-escape`
-  stays as a fallback reference.
-- [ ] #24 Systemd `\'` escaping. Ported in `next` (`2067849`); `TestExport_ok`
-  Ex1/Ex11 and the project tests cover it. Upstream PR direnv/direnv#1678
-  (report #1677) is still open. `tools/systemd-escape-check.sh` needs polkit
-  authorization for `systemd-run`, so PART B could not run in this environment.
+- [ ] #23 Vim `\n` escaping. The port is held on `escaping-fixes` (ported
+  from `bb28091`) and `tools/vim-escape-check.sh` passes all checks there;
+  upstream PR direnv/direnv#1673 is still open and our report #1676 was closed
+  as a duplicate in its favor. The fork branch
+  `JF-soft/direnv-go:fix-vim-escape` stays as a fallback reference.
+- [ ] #24 Systemd `\'` escaping. Held on `escaping-fixes` (ported from
+  `2067849`); `TestExport_ok` Ex1/Ex11 and the project tests cover it there.
+  Upstream PR direnv/direnv#1678 (report #1677) is still open.
+  `tools/systemd-escape-check.sh` needs polkit authorization for
+  `systemd-run`, so PART B could not run in this environment.
 - [ ] #16 Tcsh export escaping for control characters, UTF-8 and `"`
-  values. Ported in `next` (`d67800c`); all 15 checks of
-  `tools/tcsh-escape-check.sh` pass and the upstream tcsh suite stays green.
-  Upstream PR direnv/direnv#1672 is still open.
+  values. Held on `escaping-fixes` (ported from `d67800c`); all 15 checks of
+  `tools/tcsh-escape-check.sh` pass there and the upstream tcsh suite stays
+  green. Upstream PR direnv/direnv#1672 is still open.
 
 ### Performance follow-up
 
@@ -267,17 +268,15 @@ therefore not used; #22 covers the `.pyc`/zipapp path with the standard
 library only.
 
 Issues #1-#22 are closed and recorded in Completed, along with the later
-runtime work (#53, #59, #61). #16, #23 and #24 remain open upstream with their
-ports integrated into `next`; #60 remains open and is gated on those
-resolutions.
+runtime work (#53, #59, #61) and the #60 release. #16, #23 and #24 remain open
+upstream with their ports held on `escaping-fixes`.
 Issue tracking lives in
 https://github.com/JF-soft/direnv/issues; this file is the project plan, and
 each pending item is mirrored in its issue.
 
 ## Known limitations
-- Released `main` still has the tcsh export escape defect inherited from
-  upstream (#16); the port in `next` fixes it but is held out of `main` until
-  upstream resolves the bug.
+- Released `main` keeps the tcsh export escape defect inherited from upstream
+  (#16); the fix is held on `escaping-fixes` until upstream resolves the bug.
 - The startup floor is the Python interpreter start plus the launcher's
   module import (~8–9 ms on Omarchy); the remaining gap to the native Go
   reference is the interpreter itself. The per-run source compilation is

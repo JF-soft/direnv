@@ -1,7 +1,7 @@
 # Code review: ported escaping fixes in the modular layout (historical)
 
 - Reviewed change: the vim, systemd and tcsh escaping fixes ported to the
-  modular layout, now integrated into `next`.
+  modular layout and held on the `escaping-fixes` branch.
 - Fixed point: the release line before the port.
 - Commits in scope after integration (oldest first):
   - `bb28091` Port the vim escaping fix to the modular layout
@@ -10,7 +10,9 @@
   - `1fa5b13` Format the ported vim changes with ruff
 - Date: 2026-12-04.
 - Status: historical record. The temporary branch used during the review was
-  deleted; its findings are kept here as part of the project history.
+  deleted; its findings are kept here as part of the project history. For
+  `v2.38.2-15` the ports are held on `escaping-fixes` and `main` keeps upstream
+  byte parity, so the ADR-0002 violation below is confined to that branch.
 - Method: two independent sub-agents with fresh contexts, run in parallel. The Standards and Spec axes are reported separately and are deliberately not merged or reranked. The user is preparing a separate ChatGPT review for later comparison.
 
 ## Standards

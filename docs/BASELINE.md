@@ -474,8 +474,10 @@ again with the same method before the release decision (#60).
 
 Measured 2026-12-04 with `tools/benchmark.sh -n 20 -r /usr/bin/direnv`, back to
 back on the same machine after the prototype was consolidated into `next` and
-the review and escaping fixes were merged. No run was discarded. The baseline
-is the installed `direnv` 2.38.2-14; the final rows are the tip of `next`. Bash
+the review and escaping fixes were merged. No run was discarded. The escaping
+ports were later reverted for the upstream-parity `v2.38.2-15` release; they do
+not touch the bash/posix export paths measured here. The baseline is the
+installed `direnv` 2.38.2-14; the final rows are the tip of `next`. Bash
 is the default runtime; POSIX used `DIRENV_RUNTIME=posix
 DIRENV_POSIX_SH=/usr/bin/dash`. Environment: Omarchy, kernel
 7.2.15-4-omarchy, Python 3.14.8, GNU bash 5.3.20 and dash 0.5.13.4. The

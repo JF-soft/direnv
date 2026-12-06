@@ -6,9 +6,9 @@ Line references to `lib/direnv/main.py` are historical: they point into the orig
 
 ## Already tracked
 
-- **#16 — tcsh escaping**: upstream PR [#1672](https://github.com/direnv/direnv/pull/1672) is open and unmerged, last activity 2026-11-28; no maintainer review recorded (only a reproduction comment by the reporter). The port is in `next` and held out of `main` until upstream resolves the bug; see `PLANNING.md`.
-- **#23 — vim** `\n`: upstream PR [#1673](https://github.com/direnv/direnv/pull/1673) is open and unmerged, last activity 2026-12-01; no maintainer review, only a verification comment noting that [#1676](https://github.com/direnv/direnv/issues/1676) was closed as its duplicate. The port is in `next`, with the same release gate; see `PLANNING.md`.
-- **#24 — systemd** `\'`: our report [#1677](https://github.com/direnv/direnv/issues/1677) and fix PR [#1678](https://github.com/direnv/direnv/pull/1678) are both open; PR last activity 2026-12-01, issue 2026-12-01, no maintainer review. The port is in `next`, with the same release gate; see `PLANNING.md`.
+- **#16 — tcsh escaping**: upstream PR [#1672](https://github.com/direnv/direnv/pull/1672) is open and unmerged, last activity 2026-11-28; no maintainer review recorded (only a reproduction comment by the reporter). The port is held on `escaping-fixes` while `main` keeps upstream byte parity; see `PLANNING.md`.
+- **#23 — vim** `\n`: upstream PR [#1673](https://github.com/direnv/direnv/pull/1673) is open and unmerged, last activity 2026-12-01; no maintainer review, only a verification comment noting that [#1676](https://github.com/direnv/direnv/issues/1676) was closed as its duplicate. The port is held on `escaping-fixes`, with the same release gate; see `PLANNING.md`.
+- **#24 — systemd** `\'`: our report [#1677](https://github.com/direnv/direnv/issues/1677) and fix PR [#1678](https://github.com/direnv/direnv/pull/1678) are both open; PR last activity 2026-12-01, issue 2026-12-01, no maintainer review. The port is held on `escaping-fixes`, with the same release gate; see `PLANNING.md`.
 
 ## Accept candidates
 
