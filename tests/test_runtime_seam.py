@@ -23,6 +23,11 @@ from direnv.core.constants import DIRENV_RUNTIME
 from test_direnv import REPO_DIRENV
 from test_direnv import direnv_module as dm
 
+try:
+    from posix_shell import posix_sh
+except ImportError:  # python -m unittest tests.test_runtime_seam
+    from tests.posix_shell import posix_sh
+
 
 class FakeRuntime:
     """Minimal evaluator that records its call and returns a marked env."""
@@ -230,9 +235,9 @@ class RuntimeSeamTest(unittest.TestCase):
 
     def test_changing_posix_stdlib_invalidates_authorization(self) -> None:
         """The POSIX Runtime identity covers its own Stdlib."""
-        dash = shutil.which("dash")
-        if dash is None:
-            self.skipTest("dash is not installed")
+        shell = posix_sh()
+        if not shell:
+            self.skipTest("no POSIX sh is installed")
         temp = tempfile.TemporaryDirectory(prefix="direnv-posix-identity-")
         self.addCleanup(temp.cleanup)
         base = Path(temp.name)
@@ -242,7 +247,7 @@ class RuntimeSeamTest(unittest.TestCase):
         (project / ".envrc").write_text("export AFTER=1\n", encoding="utf-8")
         env = dict(self.env)
         env["DIRENV_RUNTIME"] = "posix"
-        env["DIRENV_POSIX_SH"] = dash
+        env["DIRENV_POSIX_SH"] = shell
         binary = tree / "bin" / "direnv"
 
         def run(*args: str) -> subprocess.CompletedProcess[str]:
