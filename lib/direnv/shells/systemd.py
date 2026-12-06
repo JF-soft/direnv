@@ -10,10 +10,8 @@ class SystemdShell(Shell):
     Not a shell: the output is a systemd ``EnvironmentFile`` and there is no
     hook. Removals are skipped because the format cannot unset variables.
     Values keep upstream's sanitizer: if the value contains a newline, a
-    backslash or a quote it is re-quoted. Port of direnv/direnv#1678 (clone
-    #24; report #1677): a value that looks already wrapped in single quotes
-    is emitted in full inside double quotes instead of the backslash-quote
-    escapes the parser does not honor.
+    backslash or a quote it is re-quoted, stripping any quoting already
+    present in the value itself.
     """
 
     name = "systemd"
@@ -33,15 +31,9 @@ class SystemdShell(Shell):
     def _sanitize(cls, value: str) -> str:
         if not any(char in value for char in "\n\\\"'"):
             return value
-        # Port of direnv/direnv#1678 (clone #24; report #1677): the
-        # EnvironmentFile parser does not honor escapes inside single quotes
-        # (neither backslash-quote nor doubled quotes), so a value that looks
-        # already wrapped in single quotes is emitted in full inside double
-        # quotes, where backslash-quote is honored and the value's own
-        # enclosing quotes stay part of it.
-        _, encapsulated = cls._cut_encapsulated(value, "'")
+        inner, encapsulated = cls._cut_encapsulated(value, "'")
         if encapsulated:
-            return '"' + value.replace('"', '\\"') + '"'
+            return "'" + inner.replace("'", "\\'") + "'"
         inner, _ = cls._cut_encapsulated(value, '"')
         return '"' + inner.replace('"', '\\"') + '"'
 
