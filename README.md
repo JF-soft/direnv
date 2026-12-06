@@ -25,6 +25,8 @@ The POSIX runtime evaluates them with `dash` and a separate clone-owned
 - `docs/BASELINE.md` records the same suites against the real direnv v2.38.2 on
   Linux; under MSYS2 the native Windows reference fails the platform-specific
   `dotenv_fifo` and `space dir` cases, while the clone passes them.
+- `docs/RELEASE-METRICS.md` records the Go reference, the Python/bash/dash
+  toolchain and the benchmark tables published with each release.
 - `docs/PLANNING.md` tracks the project status and the remaining work: the
   upstream resolution of the escaping defects (#16, #23, #24). `main` and the
   `v2.38.2-15` release keep upstream byte parity, so those fixes live on the

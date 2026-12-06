@@ -166,6 +166,10 @@ tool and passes the same suite the real direnv passes on Linux.
 
 ## Benchmarks
 
+For the metrics published with each release (Go reference version,
+Python/bash/dash toolchain and the comparison tables), see
+`docs/RELEASE-METRICS.md`. This file keeps the full investigation history.
+
 ### Method
 
 20 runs per measurement, timing with `$EPOCHREALTIME` and reporting min /
