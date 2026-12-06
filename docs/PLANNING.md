@@ -236,8 +236,10 @@ merged only after the upstream issues are resolved.
 - [ ] #24 Systemd `\'` escaping. Held on `escaping-fixes` (ported from
   `2067849`); `TestExport_ok` Ex1/Ex11 and the project tests cover it there.
   Upstream PR direnv/direnv#1678 (report #1677) is still open.
-  `tools/systemd-escape-check.sh` needs polkit authorization for
-  `systemd-run`, so the check could not run in this environment.
+  `tools/systemd-escape-check.sh` runs through a user transient service
+  (`systemd-run --user`), so it needs no root or polkit authorization: PART A
+  passes on `main`, PART B reproduces the defect there, and both pass on
+  `escaping-fixes`.
 - [ ] #16 Tcsh export escaping for control characters, UTF-8 and `"`
   values. Held on `escaping-fixes` (ported from `d67800c`); all 15 checks of
   `tools/tcsh-escape-check.sh` pass there and the upstream tcsh suite stays

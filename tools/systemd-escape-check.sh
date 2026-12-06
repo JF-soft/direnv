@@ -7,7 +7,7 @@
 # (PID 1) parses EnvironmentFile entries, and whether `direnv export systemd`
 # round-trips values byte-exactly through a transient service.
 #
-# Usage (root or polkit authorization for systemd-run):
+# Usage (needs the running user systemd manager; no root or polkit):
 #   tools/systemd-escape-check.sh [PATH_TO_DIRENV]     (default: bin/direnv)
 #
 # Exit code 0: every check passed for the tested binary.
@@ -27,7 +27,8 @@
 # survives as a real newline, so multi-line values work in the double-quote
 # form.
 #
-# Dependencies: systemd as PID 1, systemd-run, printenv, od, a direnv binary.
+# Dependencies: a running user systemd manager, systemctl, systemd-run,
+# printenv, od, a direnv binary.
 set -u
 
 DIRENV_BIN="${1:-$(dirname "$0")/../bin/direnv}"
@@ -36,11 +37,11 @@ if [ ! -x "$DIRENV_BIN" ]; then
   echo "error: $DIRENV_BIN is not an executable direnv binary" >&2
   exit 2
 fi
-for tool in systemd-run printenv od; do
+for tool in systemctl systemd-run printenv od; do
   command -v "$tool" >/dev/null || { echo "error: $tool is required" >&2; exit 2; }
 done
-if [ "$(ps -p 1 -o comm= 2>/dev/null)" != "systemd" ]; then
-  echo "error: this check needs systemd as PID 1" >&2
+if ! systemctl --user show --property=Version >/dev/null 2>&1; then
+  echo "error: this check needs a running user systemd manager (systemctl --user)" >&2
   exit 2
 fi
 
@@ -52,10 +53,10 @@ FAILURES=0
 pass() { echo "PASS: $1"; }
 fail() { echo "FAIL: $1"; FAILURES=$((FAILURES + 1)); }
 
-# Apply the current $WORK/env through a real transient service and dump the
+# Apply the current $WORK/env through a real user transient service and dump the
 # named variables' bytes (printenv adds one trailing newline per value).
 apply() {
-  systemd-run --pipe --quiet -p EnvironmentFile="$WORK/env" -- /bin/sh -c '
+  systemd-run --user --pipe --quiet -p EnvironmentFile="$WORK/env" -- /bin/sh -c '
     printenv A1 > "'"$WORK"'/a1.actual" 2>/dev/null
     printenv A2 > "'"$WORK"'/a2.actual" 2>/dev/null
     printenv A3 > "'"$WORK"'/a3.actual" 2>/dev/null
@@ -161,7 +162,7 @@ if ! ( cd "$WORK/project" && env "${envrc_args[@]}" "$DIRENV_BIN" export systemd
   exit 1
 fi
 
-if systemd-run --pipe --quiet -p EnvironmentFile="$WORK/out.env" -- /bin/sh -c '
+if systemd-run --user --pipe --quiet -p EnvironmentFile="$WORK/out.env" -- /bin/sh -c '
     printenv PLAIN > "'"$WORK"'/b1.actual"
     printenv DQUOTES > "'"$WORK"'/b2.actual"
     printenv SINGLE > "'"$WORK"'/b3.actual"
@@ -171,7 +172,7 @@ if systemd-run --pipe --quiet -p EnvironmentFile="$WORK/out.env" -- /bin/sh -c '
   ' >/dev/null 2>&1; then
   : # the comparison below reports the mismatches
 else
-  fail 'B0 the transient service could not parse the export output'
+  fail 'B0 the user transient service could not parse the export output'
   echo "  PART B aborted."
   exit 1
 fi
