@@ -1,0 +1,39 @@
+{
+  "title": "Released direnv vs final next: median latency",
+  "subtitle": "20 runs per measurement, back to back with -r /usr/bin/direnv (2026-12-04, Omarchy)",
+  "scenarios": ["version", "A", "B", "C", "D", "D2", "E"],
+  "platforms": [
+    {
+      "name": "Bash runtime",
+      "scenarios": ["version", "A", "B", "C", "D", "D2", "E"],
+      "series": [
+        {
+          "label": "released 2.38.2-14",
+          "color": "#1f4e79",
+          "values": [11, 18, 102, 25, 25, 25, 24]
+        },
+        {
+          "label": "final next",
+          "color": "#e07b39",
+          "values": [8, 13, 45, 20, 19, 19, 19]
+        }
+      ]
+    },
+    {
+      "name": "POSIX runtime (dash)",
+      "scenarios": ["version", "A", "B", "C", "D", "D2", "E"],
+      "series": [
+        {
+          "label": "released 2.38.2-14",
+          "color": "#1f4e79",
+          "values": [11, 18, 97, 25, 24, 25, 25]
+        },
+        {
+          "label": "final next",
+          "color": "#e07b39",
+          "values": [8, 13, 43, 19, 19, 19, 19]
+        }
+      ]
+    }
+  ]
+}

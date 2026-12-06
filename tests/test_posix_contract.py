@@ -102,11 +102,33 @@ SCENARIOS = [
         "exact": {"REQUIRED": "ok"},
         "required": ["secret.txt"],
     },
+    {
+        "name": "multiline_value",
+        "files": {".envrc": "export MULTI='first\nsecond'\nexport AFTER=1\n"},
+        "exact": {"MULTI": "first\nsecond", "AFTER": "1"},
+    },
+    {
+        "name": "non_shell_identifier_key",
+        "files": {".envrc": "export AFTER=1\n"},
+        "extra_env": {"ProgramFiles(x86)": "kept"},
+        "exact": {"AFTER": "1"},
+        "not_removed": ["ProgramFiles(x86)"],
+    },
+    {
+        "name": "watch_dir_recursive",
+        "files": {
+            "sub/one.txt": "one\n",
+            "sub/deep/two.txt": "two\n",
+            ".envrc": "watch_dir sub\nexport AFTER=1\n",
+        },
+        "exact": {"AFTER": "1"},
+        "watched_paths": ["sub", "sub/one.txt", "sub/deep", "sub/deep/two.txt"],
+    },
 ]
 
 
 class PosixContractTest(unittest.TestCase):
-    def run_case(self, runtime: str, scenario: dict) -> dict[str, str]:
+    def run_case(self, runtime: str, scenario: dict) -> tuple[dict[str, str], str, list[str] | None]:
         temp = tempfile.TemporaryDirectory(prefix="direnv-contract-")
         self.addCleanup(temp.cleanup)
         base = Path(temp.name)
@@ -126,6 +148,7 @@ class PosixContractTest(unittest.TestCase):
         }
         if runtime == "posix":
             env["DIRENV_POSIX_SH"] = shutil.which("dash") or ""
+        env.update(scenario.get("extra_env", {}))
 
         for relative, content in scenario["files"].items():
             path = (base / relative) if relative.startswith("config/") else (project / relative)
@@ -135,6 +158,7 @@ class PosixContractTest(unittest.TestCase):
         def run(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
             result = subprocess.run(
                 [sys.executable, str(DIRENV), *args],
+                check=False,
                 cwd=str(project),
                 env=env,
                 capture_output=True,
@@ -156,7 +180,30 @@ class PosixContractTest(unittest.TestCase):
                     env[key] = value
             run("allow")
         result = run("export", "json", check=check)
-        return json.loads(result.stdout or "{}"), result.stderr
+        data = json.loads(result.stdout or "{}")
+
+        watched: list[str] | None = None
+        if scenario.get("watched_paths") is not None:
+            child_env = dict(env)
+            for key, value in data.items():
+                if key.startswith("DIRENV_") and value is not None:
+                    child_env[key] = value
+            printed = subprocess.run(
+                [sys.executable, str(DIRENV), "watch-print", "--null"],
+                check=False,
+                cwd=str(project),
+                env=child_env,
+                capture_output=True,
+                text=True,
+            )
+            if printed.returncode != 0:
+                self.fail(f"watch-print failed: {printed.stderr}")
+            watched = [
+                os.path.relpath(path, str(project))
+                for path in printed.stdout.split("\0")
+                if path
+            ]
+        return data, result.stderr, watched
 
     def test_contract_scenarios_are_equivalent(self) -> None:
         runtimes = ["bash"]
@@ -165,12 +212,91 @@ class PosixContractTest(unittest.TestCase):
         for scenario in SCENARIOS:
             for runtime in runtimes:
                 with self.subTest(scenario=scenario["name"], runtime=runtime):
-                    data, stderr = self.run_case(runtime, scenario)
+                    data, stderr, watched = self.run_case(runtime, scenario)
                     for key, value in scenario.get("exact", {}).items():
                         self.assertEqual(data.get(key), value)
                     for key, fragment in scenario.get("contains", {}).items():
                         self.assertIn(fragment, data.get(key, ""))
                     for key, fragment in scenario.get("not_contains", {}).items():
                         self.assertNotIn(fragment, data.get(key, ""))
+                    for key in scenario.get("not_removed", []):
+                        # An unchanged key is absent from the Diff; a removed
+                        # one appears in the JSON export with a null value.
+                        self.assertNotIn(key, data, f"{runtime}: {key} was removed")
                     for fragment in scenario.get("stderr_contains", []):
                         self.assertIn(fragment, stderr)
+                    if scenario.get("watched_paths") is not None:
+                        self.assertTrue(
+                            set(scenario["watched_paths"]).issubset(set(watched or [])),
+                            f"{runtime}: {scenario['name']} watched {watched!r}",
+                        )
+
+    def test_evaluation_does_not_spawn_watch_or_dump_commands(self) -> None:
+        """Watch registration and the dump use files, not CLI subprocesses."""
+        runtimes = ["bash"]
+        if shutil.which("dash") is not None:
+            runtimes.append("posix")
+        for runtime in runtimes:
+            with self.subTest(runtime=runtime):
+                temp = tempfile.TemporaryDirectory(prefix="direnv-no-child-")
+                self.addCleanup(temp.cleanup)
+                base = Path(temp.name)
+                project = base / "project"
+                project.mkdir()
+                home = base / "home"
+                home.mkdir()
+                (project / "extra.txt").write_text("watched\n", encoding="utf-8")
+                (project / "sub").mkdir()
+                (project / "sub" / "one.txt").write_text("one\n", encoding="utf-8")
+                (project / ".envrc").write_text(
+                    "watch_file extra.txt\nwatch_dir sub\nexport AFTER=1\n", encoding="utf-8"
+                )
+                log = base / "calls.log"
+                log.touch()
+                wrapper = base / "direnv-wrapper"
+                wrapper.write_text(
+                    "#!/bin/sh\n"
+                    'printf "%s\\n" "$*" >>"$PROTO_TEST_LOG"\n'
+                    'exec "$PROTO_TEST_REAL" "$@"\n',
+                    encoding="utf-8",
+                )
+                wrapper.chmod(0o755)
+                env = {
+                    "PATH": os.environ.get("PATH", ""),
+                    "HOME": str(home),
+                    "XDG_CONFIG_HOME": str(base / "config"),
+                    "XDG_DATA_HOME": str(base / "data"),
+                    "XDG_CACHE_HOME": str(base / "cache"),
+                    "TERM": "dumb",
+                    "LANG": "C.UTF-8",
+                    "DIRENV_RUNTIME": runtime,
+                    "DIRENV_EXE_PATH": str(wrapper),
+                    "PROTO_TEST_LOG": str(log),
+                    "PROTO_TEST_REAL": str(DIRENV),
+                }
+                if runtime == "posix":
+                    env["DIRENV_POSIX_SH"] = shutil.which("dash") or ""
+
+                def run(
+                    *args: str,
+                    _project: Path = project,
+                    _env: dict[str, str] = env,
+                ) -> subprocess.CompletedProcess[str]:
+                    result = subprocess.run(
+                        [sys.executable, str(DIRENV), *args],
+                        check=False,
+                        cwd=str(_project),
+                        env=_env,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    return result
+
+                run("allow")
+                run("export", "json")
+                calls = [line.split()[0] for line in log.read_text().splitlines() if line]
+                self.assertFalse(
+                    [call for call in calls if call in {"watch", "watch-dir", "dump"}],
+                    f"{runtime}: spawned {calls!r}",
+                )

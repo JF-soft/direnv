@@ -6,9 +6,9 @@ Line references to `lib/direnv/main.py` are historical: they point into the orig
 
 ## Already tracked
 
-- **#16 — tcsh escaping**: upstream PR [#1672](https://github.com/direnv/direnv/pull/1672) is open and unmerged, last activity 2026-11-28; no maintainer review recorded (only a reproduction comment by the reporter). `PLANNING.md:201` still lists it as waiting for the upstream merge.
-- **#23 — vim** `\n`: upstream PR [#1673](https://github.com/direnv/direnv/pull/1673) is open and unmerged, last activity 2026-12-01; no maintainer review, only a verification comment noting that [#1676](https://github.com/direnv/direnv/issues/1676) was closed as its duplicate. `PLANNING.md:187` waits for the merge.
-- **#24 — systemd** `\'`: our report [#1677](https://github.com/direnv/direnv/issues/1677) and fix PR [#1678](https://github.com/direnv/direnv/pull/1678) are both open; PR last activity 2026-12-01, issue 2026-12-01, no maintainer review. `PLANNING.md:194` waits for the merge.
+- **#16 — tcsh escaping**: upstream PR [#1672](https://github.com/direnv/direnv/pull/1672) is open and unmerged, last activity 2026-11-28; no maintainer review recorded (only a reproduction comment by the reporter). The port is held on `escaping-fixes` while `main` keeps upstream byte parity; see `PLANNING.md`.
+- **#23 — vim** `\n`: upstream PR [#1673](https://github.com/direnv/direnv/pull/1673) is open and unmerged, last activity 2026-12-01; no maintainer review, only a verification comment noting that [#1676](https://github.com/direnv/direnv/issues/1676) was closed as its duplicate. The port is held on `escaping-fixes`, with the same release gate; see `PLANNING.md`.
+- **#24 — systemd** `\'`: our report [#1677](https://github.com/direnv/direnv/issues/1677) and fix PR [#1678](https://github.com/direnv/direnv/pull/1678) are both open; PR last activity 2026-12-01, issue 2026-12-01, no maintainer review. The port is held on `escaping-fixes`, with the same release gate; see `PLANNING.md`.
 
 ## Accept candidates
 
@@ -55,6 +55,47 @@ Line references to `lib/direnv/main.py` are historical: they point into the orig
 | [#1210](https://github.com/direnv/direnv/issues/1210) | Stale `.envrc` parse error from an older release; `.envrc` is executed by bash in the tracked version. | [#1210](https://github.com/direnv/direnv/issues/1210); `lib/direnv/main.py:897-910` |
 | [#1173](https://github.com/direnv/direnv/issues/1173) | Already fixed in v2.38.2 (`BashEscape` on the RC path) and in the clone via `bash_escape(rc_path)`. | [#1173](https://github.com/direnv/direnv/issues/1173); `upstream/internal/cmd/rc.go:273`; `lib/direnv/main.py:899` |
 | [#1135](https://github.com/direnv/direnv/issues/1135) | Maintainer explicitly declined: changing `nullglob` behavior would break back-compat. | [#1135](https://github.com/direnv/direnv/issues/1135) |
+
+## Possible upstream bugs from the `next` review (2026-12-05)
+
+An independent review of `docs/reviews/code-review-next-claude.md` flagged four
+behaviours that look like bugs but are **identical in upstream v2.38.2**, verified
+source by source against the read-only `upstream/` clone. The clone keeps them
+for parity. All four were reported upstream:
+[direnv/direnv#1688](https://github.com/direnv/direnv/issues/1688) (SRI),
+[#1689](https://github.com/direnv/direnv/issues/1689) (timeout),
+[#1690](https://github.com/direnv/direnv/issues/1690) (whitelist prefix) and
+[#1691](https://github.com/direnv/direnv/issues/1691) (Watch granularity).
+No local fix was applied for any of them.
+
+- **SRI algorithms in `fetchurl`**: `pkg/sri/parse.go:9-36` accepts `sha256`,
+  `sha384` and `sha512`, but `internal/cmd/cmd_fetchurl.go:32` fixes the writer
+  algorithm to `SHA256` and only uses the parsed hash for the CAS path
+  (`:51`, `:119`, `:160-163`). A `sha512-…` integrity downloads the body and
+  then fails; the cache lookup can never hit for non-SHA-256 names. The clone
+  reproduces this exactly (`lib/direnv/commands/fetchurl.py:26,42,57,60,81-93`).
+  Reported as [direnv/direnv#1688](https://github.com/direnv/direnv/issues/1688).
+- **No timeout and non-HTTP schemes in `fetchurl`**: upstream uses `http.Get`
+  (`cmd_fetchurl.go:83`) with no timeout and only http/https; the clone uses
+  `urlopen(url)` with no timeout and also accepts `file://`/`ftp://`
+  (`fetchurl.py:45`). The missing timeout was reported as
+  [direnv/direnv#1689](https://github.com/direnv/direnv/issues/1689); the scheme
+  difference is a local divergence, kept out of that report.
+- **Whitelist prefix boundary**: upstream `internal/cmd/rc.go:171-188` uses
+  `strings.HasPrefix(path, prefix)` without a directory boundary, so
+  `/home/u/work` also authorizes `/home/u/workshop/.envrc`. The clone matches
+  (`lib/direnv/core/authorization.py:95-101`). Documented as a warning in
+  `README.md`; not hardened locally. Reported as
+  [direnv/direnv#1690](https://github.com/direnv/direnv/issues/1690).
+- **Watch timestamp granularity**: upstream `internal/cmd/file_times.go:135`
+  compares `stat.ModTime().Unix()`, so two edits within one second do not reload.
+  The clone compares `int(st.st_mtime)` (`lib/direnv/core/watches.py:42`).
+  Documented in `docs/posix-stdlib-contract.md`; not changed locally. Reported
+  as [direnv/direnv#1691](https://github.com/direnv/direnv/issues/1691).
+
+`bash_escape("abc")` returning `$'abc'` was also flagged: upstream
+`internal/cmd/shell_bash.go:148-195` has no lowercase branch, so this is
+deliberate parity and is now commented in `lib/direnv/runtime/bash.py`.
 
 ## Method and limitations
 

@@ -6,7 +6,7 @@ import os
 
 from ..core.environment import to_go_env
 from ..core.errors import DirenvError
-from .dump import read_dump
+from .channel import DumpFormat, EvaluationChannel
 from .stdlib import stdlib_file, stdlib_text
 
 
@@ -95,6 +95,9 @@ def bash_escape(value: str) -> str:
             out.append("\\\\")
         elif char == UNDERSCORE:
             out.append(chr(char))
+        # Upstream's BashEscape quotes lowercase letters too: its switch has no
+        # lowercase branch (internal/cmd/shell_bash.go:148-195). Do not add one
+        # here; LOWERCASE_Z is used only by the tcsh adapter.
         elif char <= CLOSE_BRACKET:
             escape = True
             out.append(chr(char))
@@ -129,6 +132,10 @@ class BashRuntime:
 
         try:
             text = stdlib_text()
+            try:
+                text += stdlib_text("stdlib_overlay.sh")
+            except DirenvError:
+                pass
         except DirenvError:
             return "unknown"
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
@@ -136,10 +143,13 @@ class BashRuntime:
     def load(self, rc: "RC", initial_env: dict[str, str]):
         """Evaluate ``rc`` from the prepared env and return (env, error)."""
         config = rc.config
-        new_env = dict(initial_env)
+        channel = EvaluationChannel(config, DumpFormat.NUL)
+        new_env = channel.prepare_env(initial_env)
         err: Exception | None = None
         stdlib_path: str | None = None
         stdlib_is_temp = False
+        overlay_path: str | None = None
+        overlay_is_temp = False
 
         try:
             import subprocess
@@ -148,8 +158,12 @@ class BashRuntime:
             prelude = "set -euo pipefail && " if config.strict_env else ""
             rc_path = rc.path.replace("\\", "/")
             stdlib_path, stdlib_is_temp = _stdlib_file(config)
+            overlay_path, overlay_is_temp = stdlib_file(
+                config, "stdlib_overlay.sh", stdlib_text("stdlib_overlay.sh")
+            )
             arg = (
                 f"{prelude}source {bash_escape(stdlib_path)} && "
+                f"source {bash_escape(overlay_path)} && "
                 f"__main__ {fn} {bash_escape(rc_path)}"
             )
 
@@ -160,15 +174,15 @@ class BashRuntime:
                     cwd=config.work_dir,
                     env=to_go_env(new_env),
                     stdin=stdin,
-                    stdout=subprocess.PIPE,
+                    stdout=subprocess.DEVNULL,
                     stderr=None,
                 )
             except OSError as exc:
                 err = exc
                 return new_env, err
 
-            parsed, parse_error = read_dump(proc)
             return_code = proc.wait()
+            parsed, parse_error = channel.read(rc, initial_env)
 
             if return_code == 0:
                 if parsed is not None:
@@ -180,6 +194,12 @@ class BashRuntime:
 
             return new_env, err
         finally:
+            channel.cleanup()
+            if overlay_path is not None and overlay_is_temp:
+                try:
+                    os.unlink(overlay_path)
+                except OSError:
+                    pass
             if stdlib_path is not None and stdlib_is_temp:
                 try:
                     os.unlink(stdlib_path)

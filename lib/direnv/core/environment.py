@@ -8,10 +8,12 @@ from .constants import (
     DIRENV_BASH,
     DIRENV_DIFF,
     DIRENV_DIR,
+    DIRENV_DUMP_FILE,
     DIRENV_DUMP_FILE_PATH,
     DIRENV_FILE,
     DIRENV_POSIX_SH,
     DIRENV_RUNTIME,
+    DIRENV_WATCH_FILE,
     DIRENV_WATCHES,
 )
 from .errors import DirenvError
@@ -69,6 +71,9 @@ IGNORED_KEYS = {
     DIRENV_BASH,
     DIRENV_POSIX_SH,
     DIRENV_RUNTIME,
+    # File-based evaluation channel, not exported state.
+    DIRENV_WATCH_FILE,
+    DIRENV_DUMP_FILE,
     "DIRENV_IN_ENVRC",
     "COMP_WORDBREAKS",
     "PS1",

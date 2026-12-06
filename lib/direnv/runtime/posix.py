@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from ..core.constants import DIRENV_EXE_PATH
 from ..core.environment import to_go_env
 from ..core.errors import DirenvError
-from .dump import read_dump
+from .channel import DumpFormat, EvaluationChannel
 from .stdlib import stdlib_file, stdlib_text
 
 if TYPE_CHECKING:
@@ -36,7 +36,8 @@ class PosixRuntime:
     def load(self, rc: "RC", initial_env: dict[str, str]):
         """Evaluate ``rc`` from the prepared env and return (env, error)."""
         config: "Config" = rc.config
-        new_env = dict(initial_env)
+        channel = EvaluationChannel(config, DumpFormat.EXPORT)
+        new_env = channel.prepare_env(initial_env)
         new_env[DIRENV_EXE_PATH] = config.self_path
         err: Exception | None = None
         stdlib_path: str | None = None
@@ -59,15 +60,16 @@ class PosixRuntime:
                     cwd=config.work_dir,
                     env=to_go_env(new_env),
                     stdin=stdin,
-                    stdout=subprocess.PIPE,
+                    stdout=subprocess.DEVNULL,
                     stderr=None,
                 )
             except OSError as exc:
                 err = exc
                 return new_env, err
 
-            parsed, parse_error = read_dump(proc)
             return_code = proc.wait()
+            parsed, parse_error = channel.read(rc, initial_env)
+
             if return_code == 0:
                 if parsed is not None:
                     new_env = parsed
@@ -77,6 +79,7 @@ class PosixRuntime:
                 err = DirenvError(f"failed to load {rc.path} (exit code {return_code})")
             return new_env, err
         finally:
+            channel.cleanup()
             if stdlib_path is not None and stdlib_is_temp:
                 try:
                     os.unlink(stdlib_path)

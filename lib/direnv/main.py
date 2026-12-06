@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/python3 -S
 # -*- coding: utf-8 -*-
 #
 # direnv — compatible clone written in Python.

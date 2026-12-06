@@ -10,15 +10,18 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from test_direnv import direnv_module as dm
-
 from direnv.commands.export import cmd_export
 from direnv.core.authorization import ALLOWED, NOT_ALLOWED, RC
 from direnv.core.constants import DIRENV_RUNTIME
+from test_direnv import REPO_DIRENV
+from test_direnv import direnv_module as dm
 
 
 class FakeRuntime:
@@ -177,3 +180,119 @@ class RuntimeSeamTest(unittest.TestCase):
 
         with self.assertRaises(dm.DirenvError):
             _ = config.runtime
+
+    @staticmethod
+    def _copy_program_tree(base: Path) -> Path:
+        tree = base / "tree"
+        tree.mkdir()
+        source = Path(__file__).resolve().parent.parent
+        for relative in ("bin", "lib", "stdlib.sh", "stdlib_overlay.sh", "stdlib_posix.sh"):
+            path = source / relative
+            target = tree / relative
+            if path.is_dir():
+                shutil.copytree(
+                    path, target, ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
+                )
+            else:
+                shutil.copy2(path, target)
+        return tree
+
+    def test_changing_overlay_invalidates_authorization(self) -> None:
+        """A differently worded overlay is a new Runtime identity."""
+        temp = tempfile.TemporaryDirectory(prefix="direnv-overlay-")
+        self.addCleanup(temp.cleanup)
+        base = Path(temp.name)
+        tree = self._copy_program_tree(base)
+
+        project = base / "project"
+        project.mkdir()
+        (project / ".envrc").write_text("export AFTER=1\n", encoding="utf-8")
+        binary = tree / "bin" / "direnv"
+
+        def run(*args: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [sys.executable, str(binary), *args],
+                cwd=str(project),
+                env=self.env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        self.assertEqual(run("allow").returncode, 0)
+        self.assertIn('"AFTER": "1"', run("export", "json").stdout)
+
+        overlay = tree / "stdlib_overlay.sh"
+        overlay.write_text(overlay.read_text() + "\n# changed policy\n", encoding="utf-8")
+        after = run("export", "json")
+        self.assertNotIn('"AFTER"', after.stdout)
+        self.assertIn("blocked", after.stderr)
+
+    def test_changing_posix_stdlib_invalidates_authorization(self) -> None:
+        """The POSIX Runtime identity covers its own Stdlib."""
+        dash = shutil.which("dash")
+        if dash is None:
+            self.skipTest("dash is not installed")
+        temp = tempfile.TemporaryDirectory(prefix="direnv-posix-identity-")
+        self.addCleanup(temp.cleanup)
+        base = Path(temp.name)
+        tree = self._copy_program_tree(base)
+        project = base / "project"
+        project.mkdir()
+        (project / ".envrc").write_text("export AFTER=1\n", encoding="utf-8")
+        env = dict(self.env)
+        env["DIRENV_RUNTIME"] = "posix"
+        env["DIRENV_POSIX_SH"] = dash
+        binary = tree / "bin" / "direnv"
+
+        def run(*args: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [sys.executable, str(binary), *args],
+                cwd=str(project),
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        self.assertEqual(run("allow").returncode, 0)
+        self.assertIn('"AFTER": "1"', run("export", "json").stdout)
+
+        library = tree / "stdlib_posix.sh"
+        library.write_text(library.read_text() + "\n# changed helper\n", encoding="utf-8")
+        after = run("export", "json")
+        self.assertNotIn('"AFTER"', after.stdout)
+        self.assertIn("blocked", after.stderr)
+
+    def test_evaluation_does_not_import_tempfile_or_shutil(self) -> None:
+        """A first load works with both import names blocked on sys.path."""
+        temp = tempfile.TemporaryDirectory(prefix="direnv-imports-")
+        self.addCleanup(temp.cleanup)
+        base = Path(temp.name)
+        project = base / "project"
+        project.mkdir()
+        (project / ".envrc").write_text("export AFTER=1\n", encoding="utf-8")
+        blocked = base / "blocked"
+        blocked.mkdir()
+        for name in ("tempfile", "shutil"):
+            (blocked / (name + ".py")).write_text(
+                f'raise ImportError("{name} is not allowed during evaluation")\n',
+                encoding="utf-8",
+            )
+        env = dict(self.env)
+        env["PYTHONPATH"] = str(blocked)
+
+        def run(*args: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [sys.executable, "-S", str(REPO_DIRENV), *args],
+                cwd=str(project),
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        self.assertEqual(run("allow").returncode, 0)
+        result = run("export", "json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('"AFTER": "1"', result.stdout)

@@ -39,26 +39,32 @@ def stdlib_text(filename: str = "stdlib.sh") -> str:
 def stdlib_file(config: "Config", filename: str, text: str) -> "tuple[str, bool]":
     """Return a cached path for ``text`` and whether the caller must delete it.
 
-    Rewriting only when the content changes keeps evaluation cheap: it does
-    not spawn a second Python process. Falls back to a temporary file when
-    the cache directory is not usable.
+    Rewriting only when the content changes keeps evaluation cheap. Both paths
+    use fixed names and neither imports tempfile or shutil; the fallback under
+    TMPDIR is only reached when the cache directory is unusable.
     """
-    import tempfile
-
     try:
         os.makedirs(config.cache_dir, mode=0o755, exist_ok=True)
         path = os.path.join(config.cache_dir, filename)
         if _file_has_content(path, text):
             return path, False
-        fd, tmp_path = tempfile.mkstemp(
-            prefix="direnv-" + filename + "-", suffix=".sh", dir=config.cache_dir
-        )
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
+        staging = path + ".tmp"
+        with open(staging, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
-        os.replace(tmp_path, path)
+        os.replace(staging, path)
         return path, False
     except OSError:
-        fd, path = tempfile.mkstemp(prefix="direnv-" + filename + "-", suffix=".sh")
+        # The fallback directory may be world-writable and the file is later
+        # sourced by a shell. Create it exclusively, with a random name and
+        # without following symlinks, but keep tempfile/shutil out of the
+        # evaluation path (see issue #57).
+        fallback_dir = os.environ.get("TMPDIR") or "/tmp"
+        suffix = os.urandom(6).hex()
+        path = os.path.join(fallback_dir, f"direnv-{filename}-{os.getpid()}-{suffix}")
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+        if hasattr(os, "O_NOFOLLOW"):
+            flags |= os.O_NOFOLLOW
+        fd = os.open(path, flags, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
         return path, True

@@ -429,6 +429,142 @@ load it is within noise (415 vs B 415). The first `cd` is not measurably
 slower than a warm load; "first cd" means the first one after starting
 xonsh, with the stdlib cache already warm.
 
+### Runtime serialization prototype on Omarchy (#59)
+
+Measured 2026-12-04 with `tools/benchmark.sh -n 20`, back to back on the same
+machine and with the same scratch layout; no run was discarded. The baseline is
+the installed `direnv` 2.38.2-14 (`/usr/bin/direnv`), byte-identical to `main`
+at `3fb78c7`: `bin/direnv`, `lib/direnv/main.py` and `stdlib.sh` were verified
+by sha256. The prototype is `proto-watch-protocol` at `3f30f73`, which replaces
+the `direnv watch` and `direnv dump json` subprocesses with file channels and
+uses `#!/usr/bin/python3 -S` plus fixed cache paths. POSIX was measured with
+`DIRENV_RUNTIME=posix DIRENV_POSIX_SH=/usr/bin/dash`.
+
+Environment:
+
+- Omarchy / Arch Linux, kernel 7.2.15-4-omarchy, x86_64
+- Python 3.14.8 (`/usr/bin/python3`)
+- GNU bash 5.3.20(1)-release
+- Dash 0.5.13.4-1 (`/usr/bin/dash`)
+- xonsh 0.24.2 installed, but the xonsh hook was not part of this comparison
+
+Values are `min / median / max` in milliseconds; the median is the lower
+middle value of an even run series.
+
+| Scenario | baseline bash | baseline posix | prototype bash | prototype posix |
+| --- | ---: | ---: | ---: | ---: |
+| `version` (floor) | 11 / 11 / 11 | 11 / 11 / 12 | 8 / 8 / 11 | 8 / 8 / 8 |
+| A: no `.envrc`, no state | 18 / 19 / 19 | 18 / 18 / 19 | 13 / 13 / 16 | 13 / 13 / 14 |
+| B: authorized `.envrc`, first load | 101 / 102 / 104 | 96 / 97 / 99 | 48 / 49 / 53 | 46 / 46 / 47 |
+| C: unauthorized `.envrc` | 24 / 25 / 25 | 24 / 25 / 25 | 19 / 20 / 20 | 19 / 19 / 20 |
+| D: unchanged `.envrc`, state loaded | 23 / 25 / 25 | 24 / 24 / 25 | 19 / 19 / 20 | 19 / 19 / 20 |
+| D2: inherited `.envrc` from a subdirectory | 24 / 24 / 26 | 23 / 24 / 25 | 19 / 19 / 20 | 19 / 19 / 20 |
+| E: unload | 24 / 24 / 26 | 25 / 25 / 25 | 19 / 19 / 20 | 19 / 20 / 20 |
+
+Verdict: **proceed with the protocol, but do not tag a release from this
+prototype.** No scenario regressed in either runtime. On the median, the first
+load falls from 102 to 49 ms with Bash (-52%) and from 97 to 46 ms with POSIX
+(-53%); the floor falls from 11 to 8 ms and the other scenarios from 23-25 to
+19-20 ms. A, D, D2 and E remain well under the 250 ms target and B under the
+1 s target. The 91 project tests pass on the prototype. The prototype is a
+throwaway branch, so the final implementation (#57, #58) must be measured
+again with the same method before the release decision (#60).
+
+#### Final implementation on Omarchy (#60)
+
+Measured 2026-12-04 with `tools/benchmark.sh -n 20 -r /usr/bin/direnv`, back to
+back on the same machine after the prototype was consolidated into `next` and
+the review and escaping fixes were merged. No run was discarded. The escaping
+ports were later reverted for the upstream-parity `v2.38.2-15` release; they do
+not touch the bash/posix export paths measured here. The baseline is the
+installed `direnv` 2.38.2-14; the final rows are the tip of `next`. Bash
+is the default runtime; POSIX used `DIRENV_RUNTIME=posix
+DIRENV_POSIX_SH=/usr/bin/dash`. Environment: Omarchy, kernel
+7.2.15-4-omarchy, Python 3.14.8, GNU bash 5.3.20 and dash 0.5.13.4. The
+`version` floor was timed separately (the `-r` comparison covers export only).
+
+Values are `min / median / max` in milliseconds.
+
+| Scenario | baseline bash | final bash | baseline posix | final posix |
+| --- | ---: | ---: | ---: | ---: |
+| `version` (floor) | 11 / 11 / 11 | 8 / 8 / 8 | 11 / 11 / 12 | 8 / 8 / 9 |
+| A: no `.envrc`, no state | 18 / 18 / 19 | 13 / 13 / 14 | 17 / 18 / 18 | 13 / 13 / 14 |
+| B: authorized `.envrc`, first load | 100 / 102 / 104 | 45 / 45 / 47 | 95 / 97 / 101 | 42 / 43 / 43 |
+| C: unauthorized `.envrc` | 24 / 25 / 25 | 19 / 20 / 20 | 24 / 25 / 26 | 19 / 19 / 20 |
+| D: unchanged `.envrc`, state loaded | 24 / 25 / 26 | 19 / 19 / 20 | 23 / 24 / 25 | 19 / 19 / 20 |
+| D2: inherited `.envrc` from a subdirectory | 24 / 25 / 25 | 19 / 19 / 20 | 25 / 25 / 25 | 19 / 19 / 20 |
+| E: unload | 24 / 24 / 25 | 19 / 19 / 20 | 25 / 25 / 26 | 19 / 19 / 21 |
+
+On the median the first load falls from 102 to 45 ms with Bash (-56%) and from
+97 to 43 ms with POSIX (-56%); no scenario regressed. These numbers supersede
+the prototype table for the release decision in #60; the README's ~45 ms first
+load refers to this run. The charts and tables in
+`docs/planning/benchmark-baseline-vs-next.md` and
+`docs/planning/benchmark-upstream-vs-next.md` use the same medians.
+
+#### Against upstream direnv (Go)
+
+The same prototype was also measured against the real direnv, built from the
+read-only `upstream/` clone at tag `v2.38.2` (`28a73d1`) with Go 1.27.4 and
+`CGO_ENABLED=0`. Both binaries were run back to back on 2026-12-04 with
+`tools/benchmark.sh -n 20 --reference /tmp/opencode/direnv-upstream`, once with
+the Bash runtime and once with the POSIX runtime (`DIRENV_RUNTIME=posix`,
+`DIRENV_POSIX_SH=/usr/bin/dash`). No run was discarded. The prototype code is
+still `3f30f73` (HEAD `5cfee98` only adds documentation).
+
+Values are `min / median / max` in milliseconds. The upstream `version` row is
+not printed by the script (the startup-floor table applies to the Python clone
+only); the separately timed reference floor is 1 ms.
+
+| Scenario | upstream (Go) | prototype bash | prototype posix |
+| --- | ---: | ---: | ---: |
+| A: no `.envrc`, no state | 1 / 1 / 1 | 13 / 13 / 14 | 13 / 13 / 14 |
+| B: authorized `.envrc`, first load | 10 / 11 / 12 | 48 / 49 / 50 | 45 / 46 / 47 |
+| C: unauthorized `.envrc` | 1 / 1 / 2 | 19 / 20 / 20 | 19 / 20 / 20 |
+| D: unchanged `.envrc`, state loaded | 1 / 1 / 1 | 19 / 19 / 20 | 19 / 20 / 20 |
+| D2: inherited `.envrc` from a subdirectory | 1 / 1 / 1 | 19 / 19 / 20 | 19 / 19 / 20 |
+| E: unload | 1 / 1 / 1 | 19 / 19 / 20 | 19 / 19 / 20 |
+
+The two reference passes differed by 1 ms on C (max 2 ms in the Bash pass, 1 ms
+in the POSIX pass); the upstream row above uses the higher value.
+
+On the median, the prototype is 13-20x slower than upstream on every path that
+does not load state, and 4.5x (Bash) or 4.2x (POSIX) slower on the first load.
+The released clone was ~9x slower on B (102 vs 11 ms), so the protocol roughly
+halves the gap to the native binary. Upstream also launches `direnv watch` and
+`direnv dump json`, but they are Go processes at the 1 ms floor; their cost is
+large only on MSYS2. On Omarchy the remaining Python gap is the ~8 ms
+interpreter start plus the evaluation work, which this protocol does not
+remove. All ratios are lower bounds because upstream sits at the timer floor.
+
+#### Cache location: disk vs tmpfs
+
+The prototype writes `direnv-proto-watch-<pid>` and `direnv-proto-dump-<pid>`
+into `$XDG_CACHE_HOME/direnv` (`~/.cache/direnv` by default), not into `/tmp`.
+On Omarchy `/tmp` is a 16 GB tmpfs while `~/.cache` is on btrfs. The earlier
+Omarchy runs in this section already had the cache in RAM: the benchmark
+scratch was created under `/tmp/opencode`, so `XDG_CACHE_HOME` pointed into
+tmpfs.
+
+To isolate the effect, the two paths were temporarily changed to `/tmp` and
+measured against the unpatched code with the scratch on btrfs in both cases
+(`tools/benchmark.sh -n 20`, back to back, 2026-12-04). The patch was reverted
+afterwards; no prototype code changed. Values are `min / median / max` in ms.
+
+| Scenario | disk / bash | `/tmp` / bash | disk / posix | `/tmp` / posix |
+| --- | ---: | ---: | ---: | ---: |
+| A: no `.envrc`, no state | 13 / 13 / 14 | 13 / 13 / 14 | 13 / 13 / 13 | 13 / 13 / 14 |
+| B: authorized `.envrc`, first load | 50 / 51 / 55 | 50 / 50 / 51 | 46 / 46 / 47 | 46 / 46 / 47 |
+| C: unauthorized `.envrc` | 19 / 19 / 21 | 19 / 20 / 20 | 19 / 20 / 20 | 19 / 20 / 20 |
+| D: unchanged `.envrc`, state loaded | 19 / 19 / 20 | 19 / 20 / 20 | 18 / 19 / 20 | 19 / 19 / 20 |
+| D2: inherited `.envrc` from a subdirectory | 19 / 19 / 20 | 19 / 19 / 20 | 19 / 19 / 20 | 19 / 19 / 20 |
+| E: unload | 19 / 20 / 20 | 19 / 19 / 20 | 19 / 19 / 20 | 19 / 20 / 20 |
+
+The medians are identical for POSIX and differ by 1 ms for Bash on B; every
+other scenario is unchanged. Placing the small dump and watch files in RAM has
+no measurable gain: they are written and read once, and the page cache already
+keeps them in memory. The XDG cache location is therefore kept.
+
 ## Known differences
 
 - The upstream suite is not modified: `tests/upstream/test` is a verbatim copy
@@ -558,12 +694,12 @@ stays under observation at every step.
   runs with `'A' == 'B'` or `'world' == 'goodbye'`. Unmodified `next`
   (`7772925`) shows the same failure rate, so this is mtime/timing sensitivity
   in the fixtures, not a regression from the runtime-seam work.
-- A back-to-back `main` vs `next` comparison, with a median-latency chart for
-  MSYS2, WSL2 and Omarchy, is in
-  `docs/planning/benchmark-main-vs-next.md`.
-- A comparison against the native Go reference (upstream `v2.38.2`) on
+- The back-to-back comparison of the released direnv against the final `next`
+  is in `docs/planning/benchmark-baseline-vs-next.md`: the first load falls by
+  56% in both runtimes and no scenario regresses.
+- The comparison against the native Go reference (upstream `v2.38.2`) on
   Omarchy is in `docs/planning/benchmark-upstream-vs-next.md`: the clone is
-  9-19x slower on the paths without state and 7x on a first load.
+  8-20x slower on the paths without state and ~4x on a first load.
 - Commit `abbf274` applies `ruff format` to all Python sources except the
   verbatim upstream tests. Both suites were re-run green on MSYS2 and WSL2;
   benchmark medians stayed in the same range (one noisy run showed higher
