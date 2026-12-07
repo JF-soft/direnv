@@ -11,8 +11,9 @@ decision is `docs/adr/0004-posix-runtime-and-stdlib.md`.
   **Shell adapter**: the interactive adapters are unchanged.
 - `stdlib.sh` stays verbatim from upstream. `stdlib_posix.sh` is clone-owned;
   the two libraries share only a documented **Compatibility contract**.
-- The first version certifies Dash only. BusyBox Ash is deferred to the
-  portability phase.
+- The first version certified Dash only. BusyBox Ash was verified later
+  (1.36.1-4, 2026-12-06; see `../posix-stdlib-contract.md`); other POSIX shells
+  remain outside the verified set.
 - The interpreter path is explicit via `DIRENV_POSIX_SH`, defaulting to
   `dash` on `PATH`. An unavailable interpreter is an error; there is no
   fallback to Bash.
@@ -20,13 +21,17 @@ decision is `docs/adr/0004-posix-runtime-and-stdlib.md`.
   `watch_file`, `watch_dir`, `find_up`, `source_up`, `source_up_if_exists`,
   `source_env`, `source_env_if_exists`, `dotenv`, `dotenv_if_exists`,
   `PATH_add`, `path_add`, `MANPATH_add`, `direnv_layout_dir`, `layout`,
-  `direnv_version`, `semver_search`.
+  `direnv_version`, `semver_search`. `PATH_rm`, `path_rm`,
+  `env_vars_required` and `require_allowed` were added later and are part of
+  the current contract (see `../posix-stdlib-contract.md`).
 - Bash-specific helpers (`strict_env`, `unstrict_env`, `expand_path`,
-  `join_args`, `PATH_rm`, `fetchurl`, `source_url`, `use_*`, specific layouts,
-  `require_allowed`) are excluded, not stubbed. An Envrc using one fails with
-  a clear error; that failure is part of the contract.
-- Environment capture reuses `direnv dump json "" >&3` from a POSIX
-  `__main__`, with the same JSON parsing as the Bash runtime.
+  `join_args`, `fetchurl`, `source_url`, `use_*`, `on_git_branch`, specific
+  layouts, `direnv_load`, `direnv_apply_dump`) are excluded, not stubbed. An
+  Envrc using one fails with a clear error; that failure is part of the
+  contract.
+- Environment capture was initially planned as `direnv dump json "" >&3`
+  from a POSIX `__main__`; ADR-0005 replaced it with the shared file channel,
+  so no `direnv dump` subprocess is started during evaluation.
 - The POSIX library version (hash of `stdlib_posix.sh`) is part of the
   **Authorization** identity: changing it requires re-approval.
 - The contract suite runs from `python -m unittest discover tests` and has a
@@ -65,7 +70,8 @@ decision is `docs/adr/0004-posix-runtime-and-stdlib.md`.
 
 ## Explicitly out of scope for this round
 
-- BusyBox Ash certification and cross-platform portability.
+- Certification of POSIX shells other than Dash and BusyBox Ash, and
+  cross-platform portability.
 - Replacing Bash as the default runtime.
 - Parsing Bash syntax or interpreting Bash-only Envrc files under POSIX.
 - Adding or changing interactive shell adapters.

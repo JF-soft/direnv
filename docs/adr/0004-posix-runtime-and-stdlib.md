@@ -14,3 +14,4 @@ The POSIX runtime evaluates Envrc files with Dash, not Bash, and uses a clone-ow
 - Changing `stdlib_posix.sh` changes the POSIX runtime identity and invalidates POSIX authorizations.
 - An Envrc that uses an excluded helper fails with a clear error; this is part of the compatibility contract, not a defect.
 - Dash must be available for POSIX mode; the interpreter path is explicit (`DIRENV_POSIX_SH`) with no fallback to Bash.
+- BusyBox Ash 1.36.1-4 was verified later (2026-12-06) with the same contract suite; see `../posix-stdlib-contract.md`.

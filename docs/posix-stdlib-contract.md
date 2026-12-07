@@ -23,11 +23,12 @@ Both runtimes must produce the same variables and exit status for:
 
 ## Excluded helpers
 
-`strict_env`, `unstrict_env`, `expand_path`, `join_args`, `PATH_rm`,
-`fetchurl`, `source_url`, `use_*`, `on_git_branch`, `env_vars_required`,
-`require_allowed`, `direnv_load`, `direnv_apply_dump` and the specific layout
-helpers are **undefined** in the POSIX Stdlib. An Envrc that calls one fails
-with a clear "not found" error. A silent no-op would not be compatible.
+`strict_env`, `unstrict_env`, `expand_path`, `join_args`, `fetchurl`,
+`source_url`, `use_*`, `on_git_branch`, `direnv_load`, `direnv_apply_dump`
+and the specific layout helpers are **undefined** in the POSIX Stdlib. An
+Envrc that calls one fails with a clear "not found" error. A silent no-op
+would not be compatible. `PATH_rm`/`path_rm`, `env_vars_required` and
+`require_allowed` are supported (see "Supported subset").
 
 ## File-based evaluation protocol
 
@@ -74,7 +75,8 @@ exported to the hook.
 - POSIX mode uses `trap ... 0` rather than `trap ... EXIT`, and resolves the
   direnv executable from `DIRENV_EXE_PATH`. These are interpreter details,
   not part of the shared contract.
-- Only Dash is certified. BusyBox Ash is deferred to the portability phase.
+- Dash is the default interpreter. BusyBox Ash has also been verified (see the
+  table below); other POSIX shells remain outside the verified set.
 
 ## Limits shared with upstream
 

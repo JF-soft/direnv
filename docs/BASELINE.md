@@ -702,8 +702,9 @@ stays under observation at every step.
 - POSIX runtime with Dash: 91 project tests and the full upstream suite pass
   on the native WSL2 filesystem; MSYS2 with Dash passes as well. The seven
   cross-runtime contract scenarios pass under both the Bash and POSIX
-  runtimes. Dash is the only certified interpreter; BusyBox Ash is deferred
-  to the portability phase. The CI run exposed a real incompatibility: dash
+  runtimes. Dash was the only certified interpreter at this phase; BusyBox
+  Ash was verified later (1.36.1-4, 2026-12-06; see `posix-stdlib-contract.md`).
+  The CI run exposed a real incompatibility: dash
   0.5.12 does not accept the Bash `$'...'` quoting used by dotenv/watch
   snippets, while dash 0.5.13 and MSYS2 dash do. Those internal snippets now
   use a POSIX-safe serialization target with shlex.quote.
