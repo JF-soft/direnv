@@ -203,9 +203,11 @@ the project suite; Ticket 4 runs the whole matrix.
 ## 7. Risks and mitigations
 
 - **Non-shell identifier keys**: `PosixShell.export()` uses `shlex.quote(key)`,
-  but `export 'ProgramFiles(x86)'=...` is not valid POSIX. Contract scenarios
-  must assert the documented limitation; a general fix belongs to a separate
-  ticket, not an improvised change inside Tickets 1-3.
+  but `export 'ProgramFiles(x86)'=...` is not valid POSIX. This stays a
+  documented limitation in `docs/posix-stdlib-contract.md`: POSIX sh cannot
+  name such a key, so it cannot appear as a changed value in a shell-produced
+  dump. The existing `non_shell_identifier_key` contract scenario asserts the
+  core preservation path; a general fix belongs to a separate ticket.
 - **`mktemp -d`** is a widely available utility, not POSIX-specified. Already
   covered by the contract's "utility portability is a separate phase" note; keep
   it because upstream uses it and both certified platforms provide it.
@@ -253,3 +255,19 @@ only file touched outside the three implementation tickets' allowed lists; the
 sub-agent then completed Slices 1-3 without further deviations. All contract
 scenarios pass under Bash, dash and BusyBox Ash, and the project suite is at
 101 tests.
+
+## 10. Verification results (2026-12-07)
+
+Recorded after the final commit, on Linux with Python 3.14.10 and Dash 0.5.13.4:
+
+| Command | Result |
+| --- | --- |
+| `python -m unittest discover tests` | 101 tests, OK |
+| `DIRENV_POSIX_SH=/tmp/opencode/busybox-sh/sh python -m unittest discover tests` | 101 tests, OK |
+| `tools/posix-contract-check.sh` | OK (Bash + dash) |
+| `DIRENV_POSIX_SH=/tmp/opencode/busybox-sh/sh tools/posix-contract-check.sh` | OK (Bash + BusyBox Ash 1.36.1-4) |
+| `tools/run-upstream-tests.sh` | stdlib + bash passed |
+| `tools/run-upstream-tests.sh all` | all installed suites passed (bash, zsh, fish, elv, tcsh, ps1, mx) |
+| `python -m compileall -q lib tests` | OK |
+| `uv run --frozen ruff check --select F,E9 <changed Python files>` | All checks passed |
+| `git diff --check c08a8aa HEAD` | clean |
