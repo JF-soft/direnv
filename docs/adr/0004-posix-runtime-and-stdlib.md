@@ -15,3 +15,4 @@ The POSIX runtime evaluates Envrc files with Dash, not Bash, and uses a clone-ow
 - An Envrc that uses an excluded helper fails with a clear error; this is part of the compatibility contract, not a defect.
 - Dash must be available for POSIX mode; the interpreter path is explicit (`DIRENV_POSIX_SH`) with no fallback to Bash.
 - BusyBox Ash 1.36.1-4 was verified later (2026-12-06) with the same contract suite; see `../posix-stdlib-contract.md`.
+- A later slice added `fetchurl`, `source_url`, `direnv_apply_dump` and `direnv_load` to the POSIX Stdlib through the POSIX `apply_dump` adapter; the group 1 helpers remain undefined. See `../planning/posix-excluded-helpers-phase-2.md`.

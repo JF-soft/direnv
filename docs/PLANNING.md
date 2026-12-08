@@ -114,6 +114,10 @@ recorded in #60.
 - [x] Extend the Compatibility contract and cross-runtime scenarios for
   multi-line values, non-shell identifier keys and recursive directory
   watches; verify the identity changes for both runtimes (#61, #58).
+- [x] Move `fetchurl`, `source_url`, `direnv_apply_dump` and `direnv_load` into
+  the POSIX Stdlib through the POSIX `apply_dump` target, with contract
+  scenarios for child dumps, Watch restoration and `file://` fixtures. Group 1
+  helpers remain excluded (`docs/planning/posix-excluded-helpers-phase-2.md`).
 
 ### Tests and acceptance
 

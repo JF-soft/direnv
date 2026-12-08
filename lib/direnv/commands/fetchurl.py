@@ -43,8 +43,11 @@ def cmd_fetchurl(env: dict[str, str], args: list[str], config: Config) -> None:
         with os.fdopen(fd, "wb") as tmp_file:
             try:
                 with urllib.request.urlopen(url) as response:
-                    if getattr(response, "status", 200) != 200:
-                        raise DirenvError(f"expected status code 200 but got {response.status}")
+                    # Local-file and data URLs have no HTTP status; only reject
+                    # an explicit non-200 status from an HTTP response.
+                    status = getattr(response, "status", None)
+                    if status is not None and status != 200:
+                        raise DirenvError(f"expected status code 200 but got {status}")
                     while True:
                         chunk = response.read(65536)
                         if not chunk:

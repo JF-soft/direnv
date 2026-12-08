@@ -196,9 +196,9 @@ COMMANDS = [
     ),
     Command(
         "apply_dump",
-        "Accepts a filename containing `direnv dump` output and generates a series of bash export statements to apply the given env",
+        "Accepts a filename containing `direnv dump` output and generates a series of shell export statements to apply the given env",
         "apply_dump",
-        ["FILE"],
+        ["FILE", "[SHELL]"],
         [],
         True,
     ),

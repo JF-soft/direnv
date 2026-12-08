@@ -18,17 +18,19 @@ Both runtimes must produce the same variables and exit status for:
   `semver_search`.
 - `env_vars_required` and `require_allowed`, including their diagnostics and
   exit status.
+- `fetchurl` and `source_url`; fetched content must be POSIX-compatible.
+- `direnv_apply_dump` and `direnv_load` through the POSIX `apply_dump` target.
 - `layout` and `direnv_layout_dir` (the CACHEDIR.TAG behaviour).
 - Loading user extensions from `direnvrc` and `lib/*.sh` before the Envrc.
 
 ## Excluded helpers
 
-`strict_env`, `unstrict_env`, `expand_path`, `join_args`, `fetchurl`,
-`source_url`, `use_*`, `on_git_branch`, `direnv_load`, `direnv_apply_dump`
-and the specific layout helpers are **undefined** in the POSIX Stdlib. An
-Envrc that calls one fails with a clear "not found" error. A silent no-op
-would not be compatible. `PATH_rm`/`path_rm`, `env_vars_required` and
-`require_allowed` are supported (see "Supported subset").
+`strict_env`, `unstrict_env`, `expand_path`, `join_args`, `use_*`,
+`on_git_branch` and the specific layout helpers are **undefined** in the
+POSIX Stdlib. An Envrc that calls one fails with a clear "not found" error.
+A silent no-op would not be compatible. `PATH_rm`/`path_rm`,
+`env_vars_required`, `require_allowed`, `fetchurl`, `source_url`,
+`direnv_apply_dump` and `direnv_load` are supported (see "Supported subset").
 
 ## File-based evaluation protocol
 
@@ -50,8 +52,10 @@ exported to the hook.
   Runtime and is not part of this contract.
 - **Observable result.** For the same Envrc, both runtimes produce the same
   variables, Watch list and exit status. Diagnostics go to stderr in both.
-  Evaluation neither imports `tempfile`/`shutil` nor starts `direnv watch`,
-  `direnv watch-dir` or `direnv dump` as a subprocess.
+  Core evaluation neither imports `tempfile`/`shutil` nor starts `direnv watch`,
+  `direnv watch-dir` or `direnv dump` as a subprocess. An Envrc that explicitly
+  calls `direnv_load` does start its own child that writes a dump, as upstream
+  does; that is not a core evaluation step.
 
 ## Known limitations of the first slice
 
@@ -66,9 +70,20 @@ exported to the hook.
 - Dotenv and watch scripts are emitted by the existing Bash export adapter.
   Values whose escaping needs Bash-only `$'...'` syntax are out of scope for
   the first slice; the contract scenarios use ordinary quoted values.
-- `semver_search` uses `find -maxdepth`/`-mindepth`, which are widely
-  available but not specified by POSIX. Utility portability is a separate
-  phase; the contract is currently verified on Linux and MSYS2.
+- `apply_dump posix` emits `export`/`unset` statements through the POSIX
+  adapter, which quotes with `shlex.quote`. A key that is not a valid shell
+  identifier cannot be represented there either; the core still preserves such
+  keys from the initial environment.
+- `source_url` can only evaluate POSIX-compatible fetched content; a fetched
+  Bash-only snippet is out of scope. It does not require `require_allowed`,
+  matching the tracked upstream release.
+- The clone's `fetchurl` treats a missing HTTP status as success so local
+  `file://` URLs can be tested without network; an explicit non-200 HTTP status
+  is still rejected. The upstream SHA-384/512 and no-timeout limits below are
+  unchanged.
+- `semver_search` uses `find -maxdepth`/`-mindepth` and `direnv_load` uses
+  `mktemp`; both are widely available but not specified by POSIX. Utility
+  portability is a separate phase; the contract is verified on Linux and MSYS2.
 - `PATH_rm` matches entries with POSIX shell patterns in a `case` statement;
   upstream's extglob `+(...)` form is not part of this contract. `require_allowed`
   uses an internal POSIX serialization target for `check-required` diagnostics.
@@ -99,10 +114,11 @@ they are candidates to report upstream, not local fixes (see
 The contract scenarios run from `python -m unittest discover tests`, once
 with the Bash runtime and once with the POSIX runtime, and compare the same
 observable values. Alongside the supported-subset cases they cover multi-line
-values, keys that are not shell identifiers and recursive directory watches.
-Project tests also assert the Runtime identity changes caused by the overlay
-and by the POSIX Stdlib. `tools/posix-contract-check.sh` runs only that module
-for diagnosis.
+values, keys that are not shell identifiers, recursive directory watches,
+`apply_dump`/`direnv_load` (including Watch restoration), and `fetchurl`/
+`source_url` with `file://` fixtures and computed SRI hashes. Project tests
+also assert the Runtime identity changes caused by the overlay and by the POSIX
+Stdlib. `tools/posix-contract-check.sh` runs only that module for diagnosis.
 
 The tests honor `DIRENV_POSIX_SH`: set it to an absolute path to run the same
 contract against another POSIX `sh`; without the variable they default to
@@ -118,5 +134,5 @@ DIRENV_POSIX_SH=/tmp/busybox-sh/sh tools/posix-contract-check.sh
 
 | POSIX `sh` | Version | Result |
 | --- | --- | --- |
-| dash | 0.5.13.4 | default; 97 project tests and the contract pass |
-| BusyBox `sh` | 1.36.1-4 | contract and all 97 project tests pass (2026-12-06) |
+| dash | 0.5.13.4 | default; all 101 project tests and the contract pass (2026-12-07) |
+| BusyBox `sh` | 1.36.1-4 | contract and all 101 project tests pass (re-verified 2026-12-07) |

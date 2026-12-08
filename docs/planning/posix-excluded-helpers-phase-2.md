@@ -1,8 +1,9 @@
 # Phase 2 plan: move four excluded helpers into the POSIX contract
 
-Status: **plan only**. No implementation has been started. The decisions below
-were settled with the user on 2026-12-07 and are locked; the implementation is
-meant to be delegated to narrow, directed sub-agents, one ticket at a time.
+Status: **implemented on 2026-12-07**. The decisions below were settled with
+the user and locked, then implemented by three directed sub-agents, one ticket
+at a time, with the main agent running the final checks. See section 9 for the
+single deviation from the original ticket boundaries.
 
 ## 1. Goal and scope
 
@@ -235,3 +236,20 @@ and any deviation or blocker. The main agent reviews the diff, runs the wider
 suite, and only then opens the next ticket. Tickets 1, 2 and 3 are sequential:
 2 and 3 both edit `stdlib_posix.sh` and `tests/test_posix_contract.py`, so they
 must not run in parallel. Ticket 4 runs the full matrix.
+
+## 9. Deviation from the ticket boundaries
+
+Ticket 3's `file://` fixture design was blocked by a pre-existing clone bug in
+`cmd_fetchurl` (`lib/direnv/commands/fetchurl.py`): it used
+`getattr(response, "status", 200)`, but `urllib` returns an `addinfourl` with
+`.status = None` for `file://` and `data:` URLs. Both runtimes failed, so the
+no-network test design could not work. The sub-agent stopped and reported
+instead of improvising, as required.
+
+The main agent applied the minimum prerequisite fix: treat a missing HTTP
+status as success and only reject an explicit non-200 status. HTTP behaviour
+and the upstream SHA-384/512 and no-timeout limits are unchanged. This was the
+only file touched outside the three implementation tickets' allowed lists; the
+sub-agent then completed Slices 1-3 without further deviations. All contract
+scenarios pass under Bash, dash and BusyBox Ash, and the project suite is at
+101 tests.

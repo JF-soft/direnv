@@ -7,6 +7,8 @@ State keys are not compared: their encoding differs by design.
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
 import os
 import subprocess
@@ -22,6 +24,40 @@ except ImportError:  # python -m unittest tests.test_posix_contract
 
 ROOT = Path(__file__).resolve().parent.parent
 DIRENV = ROOT / "bin" / "direnv"
+
+
+def write_fetch_fixture(project: Path) -> tuple[str, str]:
+    """Write a local fixture and return its file:// URL and sha256 integrity.
+
+    The URL and hash are computed from the current temp dir on every call: the
+    contract runs each scenario once per runtime, in a different temp dir. No
+    network access is involved; fetchurl reads the file:// URL from disk.
+    """
+    content = b"export FETCHED=ok\n"
+    fixture = project / "fetched.sh"
+    fixture.write_bytes(content)
+    url = fixture.as_uri()
+    integrity = "sha256-" + base64.b64encode(hashlib.sha256(content).digest()).decode("ascii")
+    return url, integrity
+
+
+def setup_fetchurl(project: Path, base: Path) -> None:
+    url, integrity = write_fetch_fixture(project)
+    (project / ".envrc").write_text(
+        f'CAS=$(fetchurl "{url}" "{integrity}")\n'
+        'export CAS_PATH="$CAS"\n'
+        'export FETCHED_CONTENT="$(cat "$CAS")"\n',
+        encoding="utf-8",
+    )
+
+
+def setup_source_url(project: Path, base: Path) -> None:
+    url, integrity = write_fetch_fixture(project)
+    (project / ".envrc").write_text(
+        f'source_url "{url}" "{integrity}"\nexport AFTER=1\n',
+        encoding="utf-8",
+    )
+
 
 SCENARIOS = [
     {
@@ -128,6 +164,68 @@ SCENARIOS = [
         "exact": {"AFTER": "1"},
         "watched_paths": ["sub", "sub/one.txt", "sub/deep", "sub/deep/two.txt"],
     },
+    {
+        "name": "direnv_apply_dump",
+        "files": {
+            ".envrc": "FOO=bar direnv dump > env.dump\ndirenv_apply_dump env.dump\nexport RESULT=$FOO\n",
+        },
+        "path_prepend": [str(ROOT / "bin")],
+        "exact": {"RESULT": "bar"},
+    },
+    {
+        "name": "direnv_load_child_env",
+        "files": {
+            ".envrc": (
+                "direnv_load bash -c 'export CHILD=1; unset REMOVE_ME; direnv dump'\n"
+                "export AFTER=1\n"
+            ),
+        },
+        "extra_env": {"REMOVE_ME": "remove-me"},
+        "path_prepend": [str(ROOT / "bin")],
+        "exact": {"CHILD": "1", "AFTER": "1"},
+        "removed": ["REMOVE_ME"],
+    },
+    {
+        "name": "direnv_load_restores_watches",
+        "files": {
+            "extra.txt": "watched\n",
+            ".envrc": (
+                "watch_file extra.txt\n"
+                "direnv_load bash -c 'unset DIRENV_WATCHES; direnv dump'\n"
+                "export AFTER=1\n"
+            ),
+        },
+        "path_prepend": [str(ROOT / "bin")],
+        "exact": {"AFTER": "1"},
+        "watched_paths": ["extra.txt"],
+    },
+    {
+        "name": "fetchurl",
+        "files": {},
+        "setup": setup_fetchurl,
+        "path_prepend": [str(ROOT / "bin")],
+        "exact": {"FETCHED_CONTENT": "export FETCHED=ok"},
+        "contains": {"CAS_PATH": "cas"},
+    },
+    {
+        "name": "source_url",
+        "files": {},
+        "setup": setup_source_url,
+        "path_prepend": [str(ROOT / "bin")],
+        "exact": {"FETCHED": "ok", "AFTER": "1"},
+    },
+    {
+        "name": "source_url_missing_args",
+        "files": {
+            ".envrc": 'source_url\nsource_url "file:///nonexistent"\nexport AFTER=1\n',
+        },
+        "path_prepend": [str(ROOT / "bin")],
+        "fails": True,
+        "stderr_contains": [
+            "source_url: <url> argument missing",
+            "source_url: <integrity-hash> argument missing",
+        ],
+    },
 ]
 
 
@@ -153,11 +251,15 @@ class PosixContractTest(unittest.TestCase):
         if runtime == "posix":
             env["DIRENV_POSIX_SH"] = posix_sh()
         env.update(scenario.get("extra_env", {}))
+        if scenario.get("path_prepend"):
+            env["PATH"] = os.pathsep.join([*scenario["path_prepend"], env["PATH"]])
 
         for relative, content in scenario["files"].items():
             path = (base / relative) if relative.startswith("config/") else (project / relative)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
+        if "setup" in scenario:
+            scenario["setup"](project, base)
 
         def run(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
             result = subprocess.run(
@@ -227,6 +329,10 @@ class PosixContractTest(unittest.TestCase):
                         # An unchanged key is absent from the Diff; a removed
                         # one appears in the JSON export with a null value.
                         self.assertNotIn(key, data, f"{runtime}: {key} was removed")
+                    for key in scenario.get("removed", []):
+                        # A removed key appears in the JSON export with a null value.
+                        self.assertIn(key, data, f"{runtime}: {key} absent from the diff")
+                        self.assertIsNone(data[key], f"{runtime}: {key} was not removed")
                     for fragment in scenario.get("stderr_contains", []):
                         self.assertIn(fragment, stderr)
                     if scenario.get("watched_paths") is not None:

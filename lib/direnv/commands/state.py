@@ -55,15 +55,21 @@ def cmd_dump(env: dict[str, str], args: list[str]) -> None:
 def cmd_apply_dump(env: dict[str, str], args: list[str]) -> None:
     if len(args) < 2:
         raise DirenvError("not enough arguments")
-    if len(args) > 2:
+    if len(args) > 3:
         raise DirenvError("too many arguments")
+    if len(args) > 2:
+        shell = detect_shell(args[2])
+        if shell is None:
+            raise DirenvError(f"unknown target shell '{args[2]}'")
+    else:
+        shell = get_shell("bash")
     with open(args[1], "r", encoding="utf-8") as fh:
         dumped = fh.read()
     dumped_env = gzenv_unmarshal(dumped)
     if not isinstance(dumped_env, dict):
         raise DirenvError("invalid dump")
     diff = build_env_diff(env, {str(k): str(v) for k, v in dumped_env.items()})
-    print(diff.to_shell(get_shell("bash")))
+    print(diff.to_shell(shell))
 
 
 def cmd_show_dump(env: dict[str, str], args: list[str]) -> None:

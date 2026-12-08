@@ -25,10 +25,11 @@ decision is `docs/adr/0004-posix-runtime-and-stdlib.md`.
   `env_vars_required` and `require_allowed` were added later and are part of
   the current contract (see `../posix-stdlib-contract.md`).
 - Bash-specific helpers (`strict_env`, `unstrict_env`, `expand_path`,
-  `join_args`, `fetchurl`, `source_url`, `use_*`, `on_git_branch`, specific
-  layouts, `direnv_load`, `direnv_apply_dump`) are excluded, not stubbed. An
-  Envrc using one fails with a clear error; that failure is part of the
-  contract.
+  `join_args`, `use_*`, `on_git_branch`, specific layouts) are excluded, not
+  stubbed. An Envrc using one fails with a clear error; that failure is part
+  of the contract. `fetchurl`, `source_url`, `direnv_load` and
+  `direnv_apply_dump` were excluded in the first slice and added later in
+  `posix-excluded-helpers-phase-2.md`.
 - Environment capture was initially planned as `direnv dump json "" >&3`
   from a POSIX `__main__`; ADR-0005 replaced it with the shared file channel,
   so no `direnv dump` subprocess is started during evaluation.
