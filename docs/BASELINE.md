@@ -163,6 +163,15 @@ tool and passes the same suite the real direnv passes on Linux.
 - `direnv exec` resolves commands both with and without the `.exe` extension
   (Cygwin stat appends it) and `os.execve` replaces the process under the
   msys Python; validated with `cmd //c` and `cmd.exe //c`.
+- File modes: the msys mounts use `noacl` (`mount` reports
+  `ntfs (binary,noacl,auto)`), so POSIX permission bits are not representable.
+  With msys Python 3.15.2 (2026-12-09), `open(..., 0o600)` and
+  `os.chmod(..., 0o600)` both leave a writable file at `0o644` (`0o444` when
+  the read-only attribute is set), regardless of the umask. The stdlib cache
+  fallback still creates its temporary file with `O_EXCL | O_NOFOLLOW` and a
+  random suffix; `tests/test_stdlib_cache.py` checks the exact `0o600` mode
+  only where the platform can express it, and asserts the portable property
+  (no group or world write bits) everywhere.
 
 ## Benchmarks
 

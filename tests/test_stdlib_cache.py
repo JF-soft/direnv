@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import stat
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -40,7 +41,16 @@ class StdlibCacheFallbackTest(unittest.TestCase):
             self.assertNotEqual(first, second)
             for path, text in ((first, "echo one\n"), (second, "echo two\n")):
                 self.assertEqual(Path(path).read_text(encoding="utf-8"), text)
-                self.assertEqual(stat.S_IMODE(os.stat(path).st_mode), 0o600)
+                mode = stat.S_IMODE(os.stat(path).st_mode)
+                # MSYS2 mounts with `noacl`, where open/chmod only toggle the
+                # Windows read-only attribute: a writable file is always 0o644
+                # and 0o600 cannot be represented. Assert the portable part
+                # (no group/world write bits) everywhere and the exact mode
+                # on platforms that support it. O_EXCL/O_NOFOLLOW creation is
+                # covered by the other test.
+                self.assertEqual(mode & 0o022, 0)
+                if sys.platform != "cygwin":
+                    self.assertEqual(mode, 0o600)
 
     def test_fallback_does_not_follow_a_symlink(self) -> None:
         with tempfile.TemporaryDirectory(prefix="direnv-stdlib-") as scratch:
