@@ -1,0 +1,12 @@
+# Force LF line endings for all text files on every platform.
+# This overrides a global core.autocrlf=true (the Git for Windows default),
+# which would otherwise rewrite PKGBUILDs, shell scripts and the vendored
+# test suite to CRLF at checkout. Files Git detects as binary are left
+# untouched, and symlinks (mode 120000) are never converted.
+* text=auto eol=lf
+
+# Both PKGBUILDs are read by bash when makepkg builds the package, so they
+# must stay POSIX text on every platform. They are already covered by the
+# rule above; these entries make that intent explicit.
+aur/PKGBUILD    text eol=lf
+msys2/PKGBUILD  text eol=lf
