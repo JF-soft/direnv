@@ -78,6 +78,11 @@ tools/make-dist.sh
 ```
 
 ### MSYS2 (MSYS environment)
+Make sure you have installed the `base-devel` package:
+
+```bash
+pacman -S base-devel
+```
 
 The `msys2/PKGBUILD` consumes the same release tarball and installs the same
 layout under `/usr`. Build it from an `MSYSTEM=MSYS` shell, not from UCRT64 or
